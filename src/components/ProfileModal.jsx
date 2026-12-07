@@ -2,6 +2,7 @@ import { useState, useEffect, useId, useRef } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { isValidPartitaIva } from '../utils/validation'
 import { SETTORI_ATECO, FASCE_DIPENDENTI } from '../data/azienda-options'
+import { buildBackup, parseBackup, MAX_BACKUP_BYTES } from '../utils/backup'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import ConfirmModal from './ConfirmModal'
 import styles from './ProfileModal.module.css'
@@ -21,6 +22,7 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
   const importInputRef = useRef()
   const panelRef = useRef(null)
   const titleId = useId()
+  const fieldId = useId()
   useFocusTrap(panelRef, isOpen)
 
   useEffect(() => {
@@ -56,13 +58,7 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
   }
 
   function handleExport() {
-    const backup = {
-      _version: 1,
-      _exportedAt: new Date().toISOString(),
-      eb_organization: JSON.parse(localStorage.getItem('eb_organization') || 'null'),
-      eb_inputs: JSON.parse(localStorage.getItem('eb_inputs') || 'null'),
-      eb_history: JSON.parse(localStorage.getItem('eb_history') || '[]'),
-    }
+    const backup = buildBackup()
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -77,32 +73,32 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
     e.target.value = ''
     if (!file) return
     setImportError(null)
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      try {
-        const data = JSON.parse(ev.target.result)
-        if (typeof data._version !== 'number' || !data.eb_organization?.id) {
-          setImportError(t.importError)
-          return
-        }
-        setPendingImport(data)
-        setConfirmImport(true)
-      } catch {
-        setImportError(t.importError)
-      }
+    if (file.size > MAX_BACKUP_BYTES) {
+      setImportError(t.importError)
+      return
     }
-    reader.readAsText(file)
+    file.text().then((text) => {
+      const data = parseBackup(text)
+      if (!data) {
+        setImportError(t.importError)
+        return
+      }
+      setPendingImport(data)
+      setConfirmImport(true)
+    }, () => setImportError(t.importError))
   }
 
   function executeImport() {
     if (!pendingImport) return
-    if (pendingImport.eb_organization) localStorage.setItem('eb_organization', JSON.stringify(pendingImport.eb_organization))
-    if (pendingImport.eb_inputs)       localStorage.setItem('eb_inputs',       JSON.stringify(pendingImport.eb_inputs))
-    if (pendingImport.eb_history)      localStorage.setItem('eb_history',      JSON.stringify(pendingImport.eb_history))
+    // pendingImport contiene solo dati già validati e normalizzati da parseBackup
+    for (const [key, value] of Object.entries(pendingImport)) {
+      if (value !== null) localStorage.setItem(key, JSON.stringify(value))
+    }
     window.location.reload()
   }
 
   const canSave = draft.nome.trim().length > 0
+    && (!draft.partitaIva || isValidPartitaIva(draft.partitaIva))
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -122,8 +118,9 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
 
         <div className={styles.fields}>
           <div className={styles.field}>
-            <label className={styles.label}>{t.nome}</label>
+            <label className={styles.label} htmlFor={`${fieldId}-nome`}>{t.nome}</label>
             <input
+              id={`${fieldId}-nome`}
               type="text"
               value={draft.nome}
               onChange={e => setDraft(d => ({ ...d, nome: e.target.value }))}
@@ -132,10 +129,13 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label}>{t.piva}</label>
+            <label className={styles.label} htmlFor={`${fieldId}-piva`}>{t.piva}</label>
             <input
+              id={`${fieldId}-piva`}
               type="text"
+              inputMode="numeric"
               value={draft.partitaIva}
+              aria-invalid={Boolean(draft.partitaIva) && !isValidPartitaIva(draft.partitaIva)}
               onChange={e => setDraft(d => ({ ...d, partitaIva: e.target.value }))}
               placeholder={t.pivaPh}
             />
@@ -145,8 +145,9 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label}>{t.settore}</label>
+            <label className={styles.label} htmlFor={`${fieldId}-settore`}>{t.settore}</label>
             <select
+              id={`${fieldId}-settore`}
               className={styles.select}
               value={draft.settoreAteco}
               onChange={e => setDraft(d => ({ ...d, settoreAteco: e.target.value }))}
@@ -159,8 +160,9 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
           </div>
 
           <div className={styles.field}>
-            <label className={styles.label}>{t.dipendenti}</label>
+            <label className={styles.label} htmlFor={`${fieldId}-dipendenti`}>{t.dipendenti}</label>
             <select
+              id={`${fieldId}-dipendenti`}
               className={styles.select}
               value={draft.numeroDipendenti ?? ''}
               onChange={e => setDraft(d => ({

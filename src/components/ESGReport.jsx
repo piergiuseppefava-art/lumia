@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useOrganization } from '../store/organization.store'
-import claudeClient from '../services/claude.client'
-import { ESG_INDICATORS, getColorByClass } from '../data/esg-indicators'
-import { generatePDF } from '../utils/pdf'
+import { generateEsgReport } from '../services/ai'
+import { getColorByClass } from '../data/esg-indicators'
+import { generatePDF, safeFilename } from '../utils/pdf'
 import MarkdownView from './MarkdownView'
 import styles from './ESGReport.module.css'
 
@@ -17,17 +17,11 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     setStato('generating')
     setErrore(null)
     try {
-      const content = await claudeClient.generateReportESG(
-        organizzazione,
-        risposte,
-        score,
-        ESG_INDICATORS
-      )
+      const content = await generateEsgReport(organizzazione, risposte)
       store.setESGReport(content)
-      setStato('idle')
     } catch (e) {
-      console.error(e)
       setErrore(e.message)
+    } finally {
       setStato('idle')
     }
   }
@@ -41,7 +35,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
         `Generato: ${new Date(reportEsistente.generatedAt).toLocaleDateString('it-IT')}`,
       ],
       content: reportEsistente.content,
-      filename: `Report_ESG_${organizzazione.nome.replace(/\s+/g, '_')}.pdf`,
+      filename: safeFilename(`Report_ESG_${organizzazione.nome}`, 'pdf'),
     })
   }
 
@@ -82,7 +76,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
           <div className={styles.emptyIcon}>📄</div>
           <div className={styles.emptyTitle}>{t.noReportYet}</div>
           <div className={styles.emptySub}>{t.noReportSub}</div>
-          {errore && <div className={styles.error}>{errore}</div>}
+          {errore && <div className={styles.error} role="alert">{errore}</div>}
           <button className={styles.primaryBtn} onClick={handleGenerate}>
             {t.generateReport} →
           </button>
@@ -107,6 +101,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
               {t.regenerate}
             </button>
           </div>
+          {errore && <div className={styles.error} role="alert">{errore}</div>}
 
           <div className={styles.reportContent}>
             <MarkdownView content={reportEsistente.content} />

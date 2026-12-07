@@ -76,38 +76,39 @@ export default function CERTab({ t }) {
       ) : (
         <div className={styles.grid}>
           {cerList.map(cer => (
-            <div
+            <button
+              type="button"
               key={cer.id}
               className={styles.card}
               onClick={() => { setSelectedCERId(cer.id); setView('detail') }}
             >
-              <div className={styles.cardHeader}>
+              <span className={styles.cardHeader}>
                 <span className={styles.cardName}>{cer.nome}</span>
                 <span className={`${styles.statusBadge} ${styles[`status_${cer.stato}`]}`}>
                   {t.status[cer.stato] || cer.stato}
                 </span>
-              </div>
-              <div className={styles.cardBody}>
-                <div className={styles.cardRow}>
+              </span>
+              <span className={styles.cardBody}>
+                <span className={styles.cardRow}>
                   <span className={styles.cardLabel}>{t.power}</span>
                   <span className={styles.cardValue}>{cer.potenzaTotaleKw} kW</span>
-                </div>
-                <div className={styles.cardRow}>
+                </span>
+                <span className={styles.cardRow}>
                   <span className={styles.cardLabel}>{t.members}</span>
                   <span className={styles.cardValue}>{cer.numeroMembri}</span>
-                </div>
-                <div className={styles.cardRow}>
+                </span>
+                <span className={styles.cardRow}>
                   <span className={styles.cardLabel}>{t.cabin}</span>
                   <span className={styles.cardValue}>{cer.cabinaPrimaria || '—'}</span>
-                </div>
-              </div>
-              <div className={styles.cardFooter}>
+                </span>
+              </span>
+              <span className={styles.cardFooter}>
                 <span className={styles.docs}>
-                  {Object.values(cer.documentiGenerati).filter(Boolean).length}/4 {t.docsLabel}
+                  {Object.values(cer.documentiGenerati ?? {}).filter(Boolean).length}/4 {t.docsLabel}
                 </span>
                 <span className={styles.openLink}>{t.open} →</span>
-              </div>
-            </div>
+              </span>
+            </button>
           ))}
         </div>
       )}

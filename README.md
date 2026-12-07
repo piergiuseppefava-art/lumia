@@ -1,85 +1,146 @@
-# ⚡ Lumia — PMI Energy Tool
+# ⚡ Lumia — Energy tool per PMI italiane
 
 ![CI](https://github.com/piergiuseppefava-art/lumia/actions/workflows/ci.yml/badge.svg)
 
-Strumento web per aiutare le PMI italiane a scegliere l'offerta energetica giusta, valutare l'accesso a una Comunità Energetica Rinnovabile e misurare il proprio profilo ESG — in un'unica interfaccia.
-
 **Demo live:** [lumia-energy.vercel.app](https://lumia-energy.vercel.app)
+
+Lumia aiuta le piccole e medie imprese italiane in tre decisioni: **quale offerta luce scegliere**, **come costituire una Comunità Energetica Rinnovabile** e **come misurare il proprio profilo ESG** per l'accesso al credito. L'interfaccia è unica e bilingue (IT/EN).
+
+> *A web app that helps Italian SMEs compare business electricity offers, set up a Renewable Energy Community and generate an AI-assisted ESG report for banks.*
+
+![Anteprima di Lumia](public/og-image.png)
 
 ## Funzionalità
 
-- **Consumi & Offerte** — analisi dei consumi per fascia oraria F1/F2/F3, confronto tra contratto attuale e riferimento PUN, ranking automatico delle offerte di mercato con calcolo del risparmio annuo stimato
-- **CER Navigator** — guida alla valutazione di una Comunità Energetica Rinnovabile: requisiti, stato di avanzamento e badge green
-- **ESG Scoring** — questionario ESG guidato con generazione di un report (assistita da AI) esportabile in PDF
+| Modulo | Cosa fa |
+|---|---|
+| **Consumi & Offerte** | Estrae i consumi F1/F2/F3 da una bolletta (PDF o foto) con l'AI. Confronta il contratto attuale con il PUN di riferimento e classifica 16 offerte business reali per costo annuo. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
+| **CER Navigator** | Procedura guidata per costituire una Comunità Energetica Rinnovabile. Genera con l'AI statuto, regolamento, lettera al distributore e checklist GSE, esportabili in PDF, e segue l'avanzamento dello stato della CER. |
+| **ESG Scoring** | Questionario di 40 indicatori ispirato alle linee guida MEF-ABI, con precompilazione dai dati già inseriti. Calcola lo scoring E/S/G con classe A–E e genera un report per la banca, esportabile in PDF. |
+
+## Architettura
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[React 19 SPA] --> LS[(localStorage)]
+    UI -- "task + dati strutturati" --> API
+  end
+  subgraph Vercel
+    API["/api/ai<br/>funzione serverless"] --> V[Validazione input]
+    V --> RL[Rate limit<br/>Upstash Redis]
+    RL --> P[Prompt server-side]
+  end
+  P -- "@anthropic-ai/sdk" --> C[Claude API]
+```
+
+- **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON.
+- **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
+- **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
+
+## Sicurezza
+
+L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endpoint è protetto su più livelli:
+
+- **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
+- **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
+- **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
+- **Rate limiting.** 20 richieste ogni 10 minuti per IP, più un tetto giornaliero globale contro i picchi di costo. I contatori sono su Upstash Redis, con un limitatore in memoria come ripiego se Redis non è configurato o non risponde.
+- **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
+- **Errori senza dettagli interni.** Al client arrivano codici generici (`rate_limited`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
+- **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+- **Font self-hosted.** Nessuna richiesta a Google Fonts, quindi nessun dato inviato a terzi (GDPR).
+- **Contenuti AI resi in sicurezza.** `react-markdown` non interpreta HTML grezzo e neutralizza gli URL `javascript:`. I link si aprono con `noopener`.
+- **Backup validati.** Un file importato viene ricostruito campo per campo prima di essere salvato.
+- **Dipendenze controllate.** `npm audit` gira in CI e risulta pulito.
 
 ## Stack tecnico
 
-- **React 19 + Vite** — UI e build tool
-- **Anthropic Claude API** — generazione del report ESG, tramite funzione serverless su Vercel (`/api`)
-- **Recharts** — grafici e visualizzazione dello storico consumi
-- **jsPDF** — export del report ESG in PDF
-- **react-markdown** — rendering dei contenuti generati dall'AI
-- **Upstash Redis** — rate limiting delle chiamate API
-- **localStorage** — persistenza locale dei dati, zero backend/database richiesto
+- **React 19 + Vite 8**: UI e build
+- **Claude API** tramite `@anthropic-ai/sdk`, in una funzione serverless Vercel
+- **Upstash Redis**: rate limiting distribuito
+- **Recharts**: grafici dello storico
+- **jsPDF**: export PDF di documenti e report
+- **react-markdown**: rendering dei contenuti generati
+- **Vitest + ESLint**: test e lint bloccanti in CI (GitHub Actions)
 
-## Fonte dati
-
-Le offerte energetiche business incluse nell'app provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data). Il valore PUN di riferimento è aggiornato manualmente e non in tempo reale — vedi note sotto.
-
-## Come avviare in locale
+## Avvio in locale
 
 ```bash
 npm install
-npm run dev
+cp .env.example .env.local   # inserisci ANTHROPIC_API_KEY
+npm run dev                  # http://localhost:5173
 ```
 
-> Le funzionalità basate su AI (generazione report ESG) richiedono le funzioni serverless in `/api` e funzionano solo dopo il deploy su Vercel (o con `vercel dev` in locale) — il solo dev server di Vite non le esegue.
+In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non serve la Vercel CLI. Senza `ANTHROPIC_API_KEY` l'app funziona e le funzioni AI mostrano un messaggio chiaro.
+
+| Comando | Descrizione |
+|---|---|
+| `npm run dev` | Dev server con API locale |
+| `npm run test` | Test (Vitest) |
+| `npm run lint` | ESLint, zero warning ammessi |
+| `npm run build` | Build di produzione |
+| `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione |
+| `npm run check` | Lint + test + build, come in CI |
+
+### Variabili d'ambiente
+
+| Variabile | Obbligatoria | Descrizione |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | sì (per l'AI) | Chiave API Claude |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | consigliate | Rate limiting condiviso tra le istanze |
+| `ANTHROPIC_MODEL` | no | Modello Claude (default `claude-sonnet-4-6`) |
+| `AI_DAILY_LIMIT` | no | Tetto giornaliero globale di richieste AI (default 300) |
+| `ALLOWED_ORIGINS` | no | Origini aggiuntive autorizzate, separate da virgola |
 
 ## Test
 
-Test automatici sulle funzioni di calcolo core (`src/utils/calc.js`), con [Vitest](https://vitest.dev):
+I test coprono la logica di business e la sicurezza dell'API:
+
+- calcolo dei costi delle offerte, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
+- validazione della Partita IVA con cifra di controllo
+- import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
+- endpoint `/api/ai`: origine, metodo, content type, task non ammessi, rate limit, errori upstream non esposti, modello e limiti imposti dal server
+- rate limiter in memoria (finestra per IP e tetto giornaliero)
 
 ```bash
 npm run test
 ```
 
-## Deploy su Vercel
+## Struttura
 
-### Opzione 1 — Vercel CLI (raccomandato)
-```bash
-npm install -g vercel
-vercel
+```
+api/
+  ai.js              endpoint AI: routing dei task, chiamata a Claude, gestione errori
+  _lib/validate.js   validazione dei payload e dell'output del modello
+  _lib/prompts.js    costruzione dei prompt (solo server-side)
+  _lib/rate-limit.js rate limiting Upstash + fallback in memoria
+src/
+  components/        UI dei tre moduli
+  services/ai.js     client dell'endpoint AI con errori localizzati
+  store/             stato dell'organizzazione (localStorage)
+  data/              offerte, indicatori ESG e scoring
+  utils/             calcoli, validazione, backup, PDF
+tests/api/           test dell'endpoint e dei moduli server
+                     (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
 ```
 
-### Opzione 2 — GitHub + Vercel UI
-1. Carica questo progetto su un repository GitHub
-2. Vai su [vercel.com](https://vercel.com) → "Add New Project"
-3. Importa il repository
-4. Lascia le impostazioni di default (Vite viene rilevato automaticamente)
-5. Clicca "Deploy"
+## Fonte dati
 
-### Opzione 3 — Drag & Drop
-1. Esegui `npm run build`
-2. Vai su [vercel.com/new](https://vercel.com/new)
-3. Trascina la cartella `dist/` nella pagina
+Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026. Il PUN di riferimento è inserito manualmente e non è in tempo reale: i prezzi reali sono su [mercatoelettrico.org](https://www.mercatoelettrico.org), e l'uso commerciale dei dati GME richiede un accordo con il Gestore.
 
-## Note sul dominio energia
-
-- **PUN** (Prezzo Unico Nazionale): prezzo di riferimento del mercato all'ingrosso GME
-- **Fasce F1/F2/F3**: suddivisione oraria ARERA per la tariffazione dell'energia
-- I prezzi PUN reali sono disponibili su [mercatoelettrico.org](https://www.mercatoelettrico.org)
-- Per uso commerciale dei dati GME è richiesto un accordo ufficiale con il Gestore
+**Glossario.** **PUN**: Prezzo Unico Nazionale, il prezzo all'ingrosso dell'energia elettrica. **F1/F2/F3**: fasce orarie ARERA. **CER**: Comunità Energetica Rinnovabile (D.Lgs. 199/2021). **GSE**: Gestore dei Servizi Energetici.
 
 ## Roadmap
 
-- [ ] Integrazione dati PUN in tempo reale via API GME
-- [ ] Export PDF del report mensile
+- [ ] PUN in tempo reale tramite le API GME
+- [ ] Calcolo di oneri di sistema e imposte
 - [ ] Supporto multi-azienda
-- [ ] Calcolo oneri di sistema e imposte
+- [ ] Test end-to-end dei flussi principali
 
 ## Disclaimer
 
-Progetto dimostrativo/portfolio, non ancora pronto per uso commerciale. I prezzi dei fornitori, i valori PUN e i dati ESG mostrati sono indicativi e non aggiornati in tempo reale. Lumia non è un consulente energetico autorizzato: per decisioni contrattuali consulta un professionista o verifica i dati direttamente sul [Portale Offerte](https://www.ilportaleofferte.it).
+Progetto dimostrativo/portfolio, non destinato all'uso commerciale. I prezzi, i valori PUN e i dati ESG mostrati sono indicativi. Lumia non è un consulente energetico autorizzato: per decisioni contrattuali consulta un professionista. I documenti generati dall'AI vanno sempre rivisti da un esperto prima dell'uso.
 
 ---
 

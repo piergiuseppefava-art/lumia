@@ -148,3 +148,12 @@
 .root tr:nth-child(even) td {
   background: var(--bg2);
 }
+
+.root a {
+  color: var(--amber);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.root a:hover {
+  text-decoration-thickness: 2px;
+}

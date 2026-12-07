@@ -15,6 +15,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .logo { font-size: 20px; }
@@ -68,6 +69,11 @@
 }
 
 .orgName {
+  min-width: 0;
+  max-width: 280px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -94,4 +100,8 @@
 .hamburger:hover {
   border-color: var(--amber);
   color: var(--amber);
+}
+
+@media (max-width: 480px) {
+  .orgName, .divider { display: none; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { T } from '../i18n'
 import styles from './Landing.module.css'
 import { useScrollReveal } from '../hooks/useScrollReveal'
@@ -68,34 +68,40 @@ export default function Landing({ onEntra, lang, setLang }) {
           <div className={styles.pill} style={{ animationDelay: '0ms' }}>{t.pill}</div>
           <h1 className={styles.heroTitle}>
             {line1.map((word, i) => (
-              <span
-                key={`l1-${i}`}
-                className={styles.heroWord}
-                style={{ animationDelay: `${i * 80 + 100}ms` }}
-              >
-                {word}{' '}
-              </span>
+              <Fragment key={`l1-${i}`}>
+                {i > 0 && ' '}
+                <span
+                  className={styles.heroWord}
+                  style={{ animationDelay: `${i * 80 + 100}ms` }}
+                >
+                  {word}
+                </span>
+              </Fragment>
             ))}
             <br />
             {line2.map((word, i) => (
-              <span
-                key={`l2-${i}`}
-                className={styles.heroWord}
-                style={{ animationDelay: `${(line1.length + i) * 80 + 100}ms` }}
-              >
-                {word}{' '}
-              </span>
+              <Fragment key={`l2-${i}`}>
+                {i > 0 && ' '}
+                <span
+                  className={styles.heroWord}
+                  style={{ animationDelay: `${(line1.length + i) * 80 + 100}ms` }}
+                >
+                  {word}
+                </span>
+              </Fragment>
             ))}
             <br />
             <span className={styles.heroAccent}>
               {line3.map((word, i) => (
-                <span
-                  key={`l3-${i}`}
-                  className={styles.heroWord}
-                  style={{ animationDelay: `${(line1.length + line2.length + i) * 80 + 100}ms` }}
-                >
-                  {word}{' '}
-                </span>
+                <Fragment key={`l3-${i}`}>
+                  {i > 0 && ' '}
+                  <span
+                    className={styles.heroWord}
+                    style={{ animationDelay: `${(line1.length + line2.length + i) * 80 + 100}ms` }}
+                  >
+                    {word}
+                  </span>
+                </Fragment>
               ))}
             </span>
           </h1>

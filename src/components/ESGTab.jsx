@@ -27,7 +27,7 @@ export default function ESGTab({ t }) {
   const datiAutomatici = useMemo(() => {
     const dati = {}
 
-    // Da consumo annuo dichiarato (Profilo Consumi — manuale o da bolletta) o, in mancanza, stima da bollette EnergyBid
+    // Da consumo annuo dichiarato (Profilo Consumi — manuale o da bolletta) o, in mancanza, stima dalle bollette caricate
     let totalKwhAnnuo = null
     if (org.consumoAnnuoDichiarato) {
       totalKwhAnnuo = org.consumoAnnuoDichiarato

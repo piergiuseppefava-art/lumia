@@ -1,0 +1,170 @@
+/**
+ * Validazione e normalizzazione dei payload in ingresso a /api/ai.
+ *
+ * Il client non invia mai prompt né parametri del modello: solo dati
+ * strutturati, controllati qui campo per campo (tipo, lunghezza, enum).
+ * Ogni funzione restituisce un oggetto pulito oppure lancia ValidationError.
+ */
+
+import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
+import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
+
+export class ValidationError extends Error {
+  constructor(message) {
+    super(message)
+    this.name = 'ValidationError'
+  }
+}
+
+export const BILL_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
+// Vercel accetta body fino a 4,5 MB: ~3 MB di file diventano ~4 MB in base64
+export const MAX_BILL_BYTES = 3 * 1024 * 1024
+const MAX_BILL_BASE64_CHARS = Math.ceil(MAX_BILL_BYTES / 3) * 4
+
+export const CER_DOC_TYPES = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
+const LEGAL_FORMS = ['associazione', 'cooperativa', 'consorzio', 'altro']
+const PLANT_TYPES = ['fotovoltaico', 'eolico', 'idroelettrico', 'biogas', 'misto']
+const ATECO_CODES = ['C', 'G', 'I', 'F', 'M', 'H', 'J', 'altro']
+
+const INDICATORS_BY_ID = new Map(ESG_INDICATORS.map((ind) => [ind.id, ind]))
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+}
+
+/**
+ * Testo libero dell'utente: rimuove caratteri di controllo e i delimitatori
+ * usati nel prompt, comprime gli spazi e impone una lunghezza massima.
+ */
+export function cleanText(value, { field, max, required = false }) {
+  if (value === undefined || value === null || value === '') {
+    if (required) throw new ValidationError(`${field} è obbligatorio`)
+    return ''
+  }
+  if (typeof value !== 'string') throw new ValidationError(`${field} deve essere una stringa`)
+  const cleaned = value
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (required && cleaned.length === 0) throw new ValidationError(`${field} è obbligatorio`)
+  if (cleaned.length > max) throw new ValidationError(`${field} supera ${max} caratteri`)
+  return cleaned
+}
+
+function number(value, { field, min, max, integer = false }) {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value
+  if (typeof n !== 'number' || !Number.isFinite(n)) throw new ValidationError(`${field} deve essere un numero`)
+  if (integer && !Number.isInteger(n)) throw new ValidationError(`${field} deve essere un intero`)
+  if (n < min || n > max) throw new ValidationError(`${field} fuori intervallo (${min}–${max})`)
+  return n
+}
+
+function oneOf(value, allowed, field) {
+  if (!allowed.includes(value)) throw new ValidationError(`${field} non valido`)
+  return value
+}
+
+function organization(raw) {
+  if (!isPlainObject(raw)) throw new ValidationError('org mancante')
+  const piva = normalizePartitaIva(raw.partitaIva)
+  return {
+    nome: cleanText(raw.nome, { field: 'org.nome', max: 120, required: true }),
+    // Una P.IVA non valida non blocca la richiesta: viene semplicemente omessa dal prompt
+    partitaIva: isValidPartitaIva(piva) ? piva : '',
+    settoreAteco: ATECO_CODES.includes(raw.settoreAteco) ? raw.settoreAteco : 'altro',
+    numeroDipendenti: Number.isInteger(raw.numeroDipendenti) && raw.numeroDipendenti > 0
+      ? Math.min(raw.numeroDipendenti, 100_000)
+      : null,
+  }
+}
+
+export function validateBillPayload(payload) {
+  if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
+  const mediaType = oneOf(payload.mediaType, BILL_MEDIA_TYPES, 'mediaType')
+  const { data } = payload
+  if (typeof data !== 'string' || data.length === 0) throw new ValidationError('file mancante')
+  if (data.length > MAX_BILL_BASE64_CHARS) throw new ValidationError('file troppo grande')
+  if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+    throw new ValidationError('file non codificato correttamente')
+  }
+  return { mediaType, data }
+}
+
+export function validateCerPayload(payload) {
+  if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
+  const docType = oneOf(payload.docType, CER_DOC_TYPES, 'docType')
+  const raw = payload.cer
+  if (!isPlainObject(raw)) throw new ValidationError('cer mancante')
+
+  const cap = String(raw.cap ?? '').trim()
+  if (!/^\d{5}$/.test(cap)) throw new ValidationError('CAP non valido')
+  const provincia = String(raw.provincia ?? '').trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(provincia)) throw new ValidationError('provincia non valida')
+
+  const cer = {
+    nome: cleanText(raw.nome, { field: 'cer.nome', max: 120, required: true }),
+    formaGiuridica: oneOf(raw.formaGiuridica, LEGAL_FORMS, 'cer.formaGiuridica'),
+    indirizzoSede: cleanText(raw.indirizzoSede, { field: 'cer.indirizzoSede', max: 200, required: true }),
+    cap,
+    provincia,
+    cabinaPrimaria: cleanText(raw.cabinaPrimaria, { field: 'cer.cabinaPrimaria', max: 120, required: true }),
+    potenzaTotaleKw: number(raw.potenzaTotaleKw, { field: 'cer.potenzaTotaleKw', min: 0.1, max: 100_000 }),
+    tipologiaImpianto: oneOf(raw.tipologiaImpianto, PLANT_TYPES, 'cer.tipologiaImpianto'),
+    numeroMembri: number(raw.numeroMembri, { field: 'cer.numeroMembri', min: 1, max: 100_000, integer: true }),
+  }
+  return { docType, cer, org: organization(payload.org) }
+}
+
+/**
+ * Le risposte ESG sono accettate solo per indicatori noti e con il tipo atteso:
+ * il testo delle domande nel prompt viene dal catalogo server-side, mai dal client.
+ */
+export function validateEsgPayload(payload) {
+  if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
+  const rawAnswers = payload.answers
+  if (!isPlainObject(rawAnswers)) throw new ValidationError('answers mancante')
+
+  const answers = {}
+  for (const [id, value] of Object.entries(rawAnswers)) {
+    const ind = INDICATORS_BY_ID.get(id)
+    if (!ind) throw new ValidationError(`indicatore sconosciuto: ${id}`)
+    if (value === null || value === undefined || value === '') continue
+    switch (ind.type) {
+      case 'boolean':
+        if (typeof value !== 'boolean') throw new ValidationError(`${id} deve essere sì/no`)
+        answers[id] = value
+        break
+      case 'percentage':
+        answers[id] = number(value, { field: id, min: 0, max: 100 })
+        break
+      case 'number':
+        answers[id] = number(value, { field: id, min: 0, max: 1e9 })
+        break
+      case 'select':
+        answers[id] = oneOf(value, ind.options, id)
+        break
+      default:
+        throw new ValidationError(`${id} ha un tipo non gestito`)
+    }
+  }
+  if (Object.keys(answers).length === 0) throw new ValidationError('nessuna risposta ESG fornita')
+  return { answers, org: organization(payload.org) }
+}
+
+/**
+ * Valida il JSON estratto dal modello dalla bolletta prima di restituirlo al client.
+ */
+export function validateBillExtraction(raw) {
+  if (!isPlainObject(raw)) return null
+  const kwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e8 ? v : null)
+  const f1 = kwh(raw.f1)
+  const f2 = kwh(raw.f2)
+  const f3 = kwh(raw.f3)
+  const pc = typeof raw.pc === 'number' && Number.isFinite(raw.pc) && raw.pc > 0 && raw.pc < 5 ? raw.pc : null
+  if (f1 === null || f2 === null || f3 === null || pc === null) return null
+  if (f1 + f2 + f3 === 0) return null
+  const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
+  return { f1, f2, f3, pc, fornitore: text(raw.fornitore), periodo: text(raw.periodo) }
+}

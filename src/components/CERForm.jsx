@@ -24,8 +24,8 @@ export default function CERForm({ onCreated, onCancel, t }) {
   const totalSteps = 4
   const canProceed = {
     1: data.nome.trim().length > 0 && data.formaGiuridica,
-    2: data.indirizzoSede && data.cap && data.provincia,
-    3: data.cabinaPrimaria && data.potenzaTotaleKw > 0,
+    2: data.indirizzoSede.trim() && /^\d{5}$/.test(data.cap) && /^[A-Z]{2}$/.test(data.provincia),
+    3: data.cabinaPrimaria.trim() && data.potenzaTotaleKw > 0,
     4: data.numeroMembri >= 1 && data.tipologiaImpianto,
   }
 
@@ -51,8 +51,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
             <h2 className={styles.title}>{t.formStep1Title}</h2>
             <p className={styles.subtitle}>{t.formStep1Sub}</p>
             <div className={styles.field}>
-              <label>{t.cerName}</label>
+              <label htmlFor="cer-nome">{t.cerName}</label>
               <input
+                id="cer-nome"
                 type="text"
                 value={data.nome}
                 onChange={(e) => setData({ ...data, nome: e.target.value })}
@@ -65,7 +66,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
               <div className={styles.options}>
                 {LEGAL_FORM_VALS.map(val => (
                   <button
+                    type="button"
                     key={val}
+                    aria-pressed={data.formaGiuridica === val}
                     className={`${styles.option} ${data.formaGiuridica === val ? styles.optionActive : ''}`}
                     onClick={() => setData({ ...data, formaGiuridica: val })}
                   >
@@ -82,8 +85,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
             <h2 className={styles.title}>{t.formStep2Title}</h2>
             <p className={styles.subtitle}>{t.formStep2Sub}</p>
             <div className={styles.field}>
-              <label>{t.address}</label>
+              <label htmlFor="cer-indirizzo">{t.address}</label>
               <input
+                id="cer-indirizzo"
                 type="text"
                 value={data.indirizzoSede}
                 onChange={(e) => setData({ ...data, indirizzoSede: e.target.value })}
@@ -93,21 +97,24 @@ export default function CERForm({ onCreated, onCancel, t }) {
             </div>
             <div className={styles.row2}>
               <div className={styles.field}>
-                <label>{t.cap}</label>
+                <label htmlFor="cer-cap">{t.cap}</label>
                 <input
+                id="cer-cap"
                   type="text"
                   value={data.cap}
-                  onChange={(e) => setData({ ...data, cap: e.target.value })}
+                  onChange={(e) => setData({ ...data, cap: e.target.value.replace(/\D/g, '') })}
+                  inputMode="numeric"
                   placeholder="20100"
                   maxLength={5}
                 />
               </div>
               <div className={styles.field}>
-                <label>{t.province}</label>
+                <label htmlFor="cer-provincia">{t.province}</label>
                 <input
+                id="cer-provincia"
                   type="text"
                   value={data.provincia}
-                  onChange={(e) => setData({ ...data, provincia: e.target.value.toUpperCase() })}
+                  onChange={(e) => setData({ ...data, provincia: e.target.value.replace(/[^a-z]/gi, '').toUpperCase() })}
                   placeholder="MI"
                   maxLength={2}
                 />
@@ -121,8 +128,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
             <h2 className={styles.title}>{t.formStep3Title}</h2>
             <p className={styles.subtitle}>{t.formStep3Sub}</p>
             <div className={styles.field}>
-              <label>{t.cabin}</label>
+              <label htmlFor="cer-cabina">{t.cabin}</label>
               <input
+                id="cer-cabina"
                 type="text"
                 value={data.cabinaPrimaria}
                 onChange={(e) => setData({ ...data, cabinaPrimaria: e.target.value })}
@@ -131,8 +139,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
               />
             </div>
             <div className={styles.field}>
-              <label>{t.power}</label>
+              <label htmlFor="cer-potenza">{t.power}</label>
               <input
+                id="cer-potenza"
                 type="number"
                 value={data.potenzaTotaleKw}
                 onChange={(e) => setData({ ...data, potenzaTotaleKw: parseFloat(e.target.value) || 0 })}
@@ -153,7 +162,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
               <div className={styles.options}>
                 {PLANT_TYPE_VALS.map(val => (
                   <button
+                    type="button"
                     key={val}
+                    aria-pressed={data.tipologiaImpianto === val}
                     className={`${styles.option} ${data.tipologiaImpianto === val ? styles.optionActive : ''}`}
                     onClick={() => setData({ ...data, tipologiaImpianto: val })}
                   >
@@ -163,8 +174,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
               </div>
             </div>
             <div className={styles.field}>
-              <label>{t.members}</label>
+              <label htmlFor="cer-membri">{t.members}</label>
               <input
+                id="cer-membri"
                 type="number"
                 value={data.numeroMembri}
                 onChange={(e) => setData({ ...data, numeroMembri: parseInt(e.target.value) || 1 })}

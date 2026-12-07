@@ -13,8 +13,19 @@ export function calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale 
   return consumoAnnuo * prezzoAttuale + quotaFissaAttuale
 }
 
+const formatters = new Map()
+
+/** Formato numerico italiano con separatore delle migliaia: 12345.6 → "12.345,60". */
 export function fmt(n, d = 2) {
-  return Number(n).toFixed(d).replace('.', ',')
+  if (!formatters.has(d)) {
+    formatters.set(d, new Intl.NumberFormat('it-IT', {
+      minimumFractionDigits: d,
+      maximumFractionDigits: d,
+      useGrouping: 'always',
+    }))
+  }
+  const value = Number(n)
+  return formatters.get(d).format(Number.isFinite(value) ? value : 0)
 }
 
 export function fmtSign(n) {

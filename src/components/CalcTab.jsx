@@ -38,7 +38,9 @@ function CompareBar({ label, attualeCost, punCost }) {
 }
 
 export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, t, tUpload }) {
-  const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: parseFloat(e.target.value) || 0 }))
+  // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
+  const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
+  const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: toNonNegative(e.target.value) }))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
 
   function toggleFasceAvanzate() {
@@ -52,7 +54,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
 
   function setFascia(k) {
     return (e) => {
-      const val = parseFloat(e.target.value) || 0
+      const val = toNonNegative(e.target.value)
       setInputs((p) => {
         const next = { ...p, [k]: val }
         next.consumoAnnuo = next.f1 + next.f2 + next.f3
@@ -126,7 +128,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             <div className={styles.hint}>{t.fasceToggleOn}</div>
             <div className={styles.field}>
               <label>{t.consumoAnnuo}</label>
-              <div className={styles.readonlyBox}>{Math.round(consumoAnnuo)} kWh</div>
+              <div className={styles.readonlyBox}>{fmt(consumoAnnuo, 0)} kWh</div>
             </div>
           </>
         ) : (
@@ -145,20 +147,20 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label>{t.prezzoAttuale}</label>
             <div className={styles.inputWrap}>
-              <input type="number" value={prezzoAttuale} step="0.001" onChange={setNum('prezzoAttuale')} />
+              <input type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setNum('prezzoAttuale')} />
               <span className={styles.unit}>€/kWh</span>
             </div>
           </div>
           <div className={styles.field}>
             <label>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
-              <input type="number" value={quotaFissaAttuale} step="1" onChange={setNum('quotaFissaAttuale')} />
+              <input type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setNum('quotaFissaAttuale')} />
               <span className={styles.unit}>€/anno</span>
             </div>
           </div>
           <div className={styles.field}>
             <label>{t.punRiferimentoLabel}</label>
-            <div className={styles.readonlyBox}>{PUN_RIFERIMENTO} €/kWh</div>
+            <div className={styles.readonlyBox}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</div>
           </div>
         </div>
 
@@ -189,8 +191,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           {statusLabel}
         </div>
         <div className={styles.grid3}>
-          <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${Math.round(consumoAnnuo)} ${t.kwhTotali}`} />
-          <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={`${t.fonte} ${PUN_RIFERIMENTO} €/kWh`} />
+          <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali}`} />
+          <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={`${t.fonte} ${fmt(PUN_RIFERIMENTO, 4)} €/kWh`} />
           <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={statusColor} />
         </div>
 

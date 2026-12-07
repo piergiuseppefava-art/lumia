@@ -1,0 +1,178 @@
+import Anthropic from '@anthropic-ai/sdk'
+import { getRateLimiter } from './_lib/rate-limit.js'
+import {
+  ValidationError,
+  validateBillExtraction,
+  validateBillPayload,
+  validateCerPayload,
+  validateEsgPayload,
+} from './_lib/validate.js'
+import { buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_lib/prompts.js'
+
+/**
+ * POST /api/ai — unico punto di accesso all'AI.
+ *
+ * Il client indica solo il task e i dati strutturati; modello, prompt e limiti
+ * di token sono decisi qui. In questo modo la chiave Anthropic non può essere
+ * usata come proxy generico verso il modello.
+ *
+ * Body: { task: 'bill-extract' | 'cer-document' | 'esg-report', payload: {...} }
+ * Risposta OK:     { data } | { text } | { text, score }
+ * Risposta errore: { error: { code, message } }
+ */
+
+const DEFAULT_MODEL = 'claude-sonnet-4-6'
+const PRODUCTION_ORIGIN = 'https://lumia-energy.vercel.app'
+const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:4173', 'http://localhost:3000']
+
+export function allowedOrigins(env = process.env) {
+  const origins = new Set([PRODUCTION_ORIGIN])
+  for (const o of (env.ALLOWED_ORIGINS ?? '').split(',')) if (o.trim()) origins.add(o.trim())
+  if (env.VERCEL_URL) origins.add(`https://${env.VERCEL_URL}`)
+  if (env.VERCEL_BRANCH_URL) origins.add(`https://${env.VERCEL_BRANCH_URL}`)
+  if (env.VERCEL_ENV !== 'production') DEV_ORIGINS.forEach((o) => origins.add(o))
+  return origins
+}
+
+function clientIp(req) {
+  const header = req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || ''
+  return String(header).split(',')[0].trim() || req.socket?.remoteAddress || 'unknown'
+}
+
+function send(res, status, body, extraHeaders = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    ...extraHeaders,
+  })
+  res.end(JSON.stringify(body))
+}
+
+function fail(res, status, code, message, extraHeaders) {
+  send(res, status, { error: { code, message } }, extraHeaders)
+}
+
+function textOf(message) {
+  return message.content
+    .filter((block) => block.type === 'text')
+    .map((block) => block.text)
+    .join('')
+    .trim()
+}
+
+function parseJsonObject(text) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    const match = text.match(/\{[\s\S]*\}/)
+    if (!match) return null
+    try { return JSON.parse(match[0]) } catch { return null }
+  }
+}
+
+const TASKS = {
+  'bill-extract': {
+    validate: validateBillPayload,
+    build: buildBillPrompt,
+    respond(message) {
+      const data = validateBillExtraction(parseJsonObject(textOf(message)))
+      if (!data) return { status: 422, error: { code: 'unreadable_bill', message: 'Impossibile leggere i consumi dalla bolletta' } }
+      return { status: 200, body: { data } }
+    },
+  },
+  'cer-document': {
+    validate: validateCerPayload,
+    build: buildCerPrompt,
+    respond: (message) => ({ status: 200, body: { text: textOf(message), truncated: message.stop_reason === 'max_tokens' } }),
+  },
+  'esg-report': {
+    validate: validateEsgPayload,
+    build: buildEsgPrompt,
+    respond: (message, prompt) => ({
+      status: 200,
+      body: { text: textOf(message), score: prompt.score, truncated: message.stop_reason === 'max_tokens' },
+    }),
+  },
+}
+
+export function createAiHandler({ getClient, getLimiter, env = process.env }) {
+  return async function handler(req, res) {
+    if (req.method !== 'POST') {
+      return fail(res, 405, 'method_not_allowed', 'Metodo non consentito', { Allow: 'POST' })
+    }
+
+    // Solo il frontend dell'app può chiamare l'endpoint (difesa contro l'uso cross-site;
+    // i client non-browser sono contenuti dal rate limiting e dal tetto giornaliero)
+    const origin = req.headers.origin
+    if (!origin || !allowedOrigins(env).has(origin)) {
+      return fail(res, 403, 'forbidden_origin', 'Origine non autorizzata')
+    }
+    if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) {
+      return fail(res, 415, 'unsupported_media_type', 'Content-Type deve essere application/json')
+    }
+
+    const body = typeof req.body === 'string' ? parseJsonObject(req.body) : req.body
+    const task = TASKS[body?.task]
+    if (!task) return fail(res, 400, 'invalid_request', 'Task non valido')
+
+    let input
+    try {
+      input = task.validate(body.payload)
+    } catch (err) {
+      if (err instanceof ValidationError) return fail(res, 400, 'invalid_request', err.message)
+      throw err
+    }
+
+    const rate = await getLimiter().check(clientIp(req))
+    if (!rate.ok) {
+      const retryAfter = Math.max(1, Math.ceil(rate.retryAfterMs / 1000))
+      return fail(res, 429, 'rate_limited', 'Troppe richieste, riprova più tardi', { 'Retry-After': String(retryAfter) })
+    }
+
+    const client = getClient()
+    if (!client) return fail(res, 503, 'not_configured', 'Servizio AI non configurato')
+
+    const prompt = task.build(input)
+    try {
+      const message = await client.messages
+        .stream({
+          model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+          max_tokens: prompt.maxTokens,
+          system: prompt.system,
+          messages: prompt.messages,
+        })
+        .finalMessage()
+
+      if (message.stop_reason === 'refusal') {
+        return fail(res, 422, 'refused', 'La richiesta non può essere elaborata')
+      }
+      const result = task.respond(message, prompt)
+      if (result.error) return fail(res, result.status, result.error.code, result.error.message)
+      return send(res, result.status, result.body)
+    } catch (err) {
+      // I dettagli restano nei log del server: al client arriva solo un codice generico
+      if (err instanceof Anthropic.RateLimitError) {
+        console.warn('[ai] rate limit upstream')
+        return fail(res, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
+      }
+      if (err instanceof Anthropic.APIError) {
+        console.error('[ai] errore API', err.status, err.message)
+      } else {
+        console.error('[ai] errore inatteso', err)
+      }
+      return fail(res, 502, 'upstream_error', 'Il servizio AI non ha risposto correttamente')
+    }
+  }
+}
+
+let anthropic = null
+
+export default createAiHandler({
+  getClient() {
+    if (!process.env.ANTHROPIC_API_KEY) return null
+    anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 })
+    return anthropic
+  },
+  getLimiter: getRateLimiter,
+})

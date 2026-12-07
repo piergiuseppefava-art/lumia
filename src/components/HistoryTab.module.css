@@ -81,6 +81,14 @@
   padding: 1.75rem;
 }
 
+/* Su schermi stretti la tabella scorre orizzontalmente invece di allargare la pagina */
+.tableCard { overflow-x: auto; }
+.tableHead, .tableRow { min-width: 460px; }
+
+@media (max-width: 600px) {
+  .chartCard, .tableCard { padding: 1.25rem; }
+}
+
 .cardTitle {
   font-size: 10px;
   font-weight: 600;

@@ -66,7 +66,7 @@ export default function AlertContratto({ inputs, t }) {
             <span className={styles.sogliaUnit}>{t.unit}</span>
           </div>
         </div>
-        <button className={styles.closeBtn} onClick={() => setChiuso(true)}>×</button>
+        <button className={styles.closeBtn} onClick={() => setChiuso(true)} aria-label={t.close}>×</button>
       </div>
     </div>
   )

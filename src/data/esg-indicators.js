@@ -342,13 +342,15 @@ export function calcolaScoreESG(risposte) {
     } else if (ind.type === 'percentage') {
       points = (parseFloat(risp) / 100) * maxPoints
     } else if (ind.type === 'number') {
-      // Per numeri usiamo logica semplice: se >0 metà punti, scaling custom in futuro
+      // Per i valori assoluti (es. tCO₂, ore di formazione) non esiste un benchmark
+      // universale: un dato dichiarato e positivo vale il 60% dei punti
       points = parseFloat(risp) > 0 ? maxPoints * 0.6 : 0
     } else if (ind.type === 'select') {
       const idx = ind.options.indexOf(risp)
       points = idx >= 0 ? (idx / (ind.options.length - 1)) * maxPoints : 0
     }
-    categorie[ind.category].score += Math.min(points, maxPoints)
+    if (!Number.isFinite(points)) points = 0
+    categorie[ind.category].score += Math.min(Math.max(points, 0), maxPoints)
   })
 
   const E = Math.round((categorie.E.score / categorie.E.max) * 100)

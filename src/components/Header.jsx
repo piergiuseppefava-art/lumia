@@ -12,7 +12,7 @@ export default function Header({ lang, setLang, onMenuOpen }) {
         {org.nome && (
           <>
             <span className={styles.divider}>/</span>
-            <span className={styles.orgName}>{org.nome}</span>
+            <span className={styles.orgName} title={org.nome}>{org.nome}</span>
           </>
         )}
       </div>
@@ -20,15 +20,19 @@ export default function Header({ lang, setLang, onMenuOpen }) {
         <div className={styles.langSwitch}>
           <button
             className={`${styles.langBtn} ${lang === 'it' ? styles.langActive : ''}`}
+            aria-pressed={lang === 'it'}
+            aria-label="Italiano"
             onClick={() => setLang('it')}
           >IT</button>
           <span className={styles.langDivider}>|</span>
           <button
             className={`${styles.langBtn} ${lang === 'en' ? styles.langActive : ''}`}
+            aria-pressed={lang === 'en'}
+            aria-label="English"
             onClick={() => setLang('en')}
           >EN</button>
         </div>
-        <button className={styles.hamburger} onClick={onMenuOpen} title="Menu">☰</button>
+        <button className={styles.hamburger} onClick={onMenuOpen} title="Menu" aria-label="Menu" aria-haspopup="dialog">☰</button>
       </div>
     </header>
   )

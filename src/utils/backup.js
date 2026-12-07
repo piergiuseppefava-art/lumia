@@ -1,0 +1,159 @@
+/**
+ * Export / import dei dati locali dell'app (localStorage).
+ *
+ * Un backup è un file JSON scelto dall'utente, quindi non affidabile: prima di
+ * scriverlo in localStorage ogni campo viene ricostruito con il tipo atteso,
+ * scartando chiavi sconosciute e valori malformati.
+ */
+
+import { ESG_INDICATORS } from '../data/esg-indicators'
+
+export const BACKUP_VERSION = 1
+export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
+export const STORAGE_KEYS = {
+  organization: 'eb_organization',
+  inputs: 'eb_inputs',
+  history: 'eb_history',
+}
+
+const CER_STATES = ['in_costituzione', 'in_attivazione', 'attiva', 'sospesa']
+const CER_DOC_KEYS = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
+const INDICATOR_IDS = new Set(ESG_INDICATORS.map((i) => i.id))
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '')
+const num = (v, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const isoDate = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
+const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : [])
+
+function generatedDoc(v) {
+  if (!isObj(v) || typeof v.content !== 'string') return null
+  return { content: v.content.slice(0, 200_000), generatedAt: isoDate(v.generatedAt) }
+}
+
+function cer(v) {
+  if (!isObj(v) || typeof v.id !== 'string' || !v.nome) return null
+  const docs = isObj(v.documentiGenerati) ? v.documentiGenerati : {}
+  return {
+    id: str(v.id, 64),
+    nome: str(v.nome, 120),
+    formaGiuridica: str(v.formaGiuridica, 40),
+    cabinaPrimaria: str(v.cabinaPrimaria, 120),
+    indirizzoSede: str(v.indirizzoSede, 200),
+    provincia: str(v.provincia, 2),
+    cap: str(v.cap, 5),
+    potenzaTotaleKw: num(v.potenzaTotaleKw),
+    tipologiaImpianto: str(v.tipologiaImpianto, 40),
+    numeroMembri: Math.max(1, Math.round(num(v.numeroMembri, 1))),
+    stato: CER_STATES.includes(v.stato) ? v.stato : 'in_costituzione',
+    documentiGenerati: Object.fromEntries(CER_DOC_KEYS.map((k) => [k, generatedDoc(docs[k])])),
+    dataCreazione: isoDate(v.dataCreazione),
+    dataCostituzione: isoDate(v.dataCostituzione),
+  }
+}
+
+function esgAnswers(v) {
+  if (!isObj(v)) return {}
+  const out = {}
+  for (const [k, val] of Object.entries(v)) {
+    if (!INDICATOR_IDS.has(k)) continue
+    if (typeof val === 'boolean' || (typeof val === 'number' && Number.isFinite(val))) out[k] = val
+    else if (typeof val === 'string') out[k] = val.slice(0, 60)
+  }
+  return out
+}
+
+function esgScore(v) {
+  if (!isObj(v)) return null
+  const n = (x) => Math.min(100, Math.max(0, Math.round(num(x))))
+  return { E: n(v.E), S: n(v.S), G: n(v.G), total: n(v.total), classe: ['A', 'B', 'C', 'D', 'E'].includes(v.classe) ? v.classe : 'E' }
+}
+
+function organization(v) {
+  if (!isObj(v) || typeof v.id !== 'string') return null
+  const esg = isObj(v.esg) ? v.esg : {}
+  return {
+    id: str(v.id, 64),
+    nome: str(v.nome, 120),
+    partitaIva: str(v.partitaIva, 16),
+    settoreAteco: str(v.settoreAteco, 10),
+    numeroDipendenti: numOrNull(v.numeroDipendenti),
+    bollette: list(v.bollette, 24).filter(isObj).map((b) => ({
+      kwh: num(b.kwh), f1: num(b.f1), f2: num(b.f2), f3: num(b.f3), pc: num(b.pc),
+      fornitore: str(b.fornitore, 80), periodo: str(b.periodo, 80),
+    })),
+    contrattoAttuale: null,
+    consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
+    cerAssociate: list(v.cerAssociate, 50).map(cer).filter(Boolean),
+    esg: {
+      risposte: esgAnswers(esg.risposte),
+      score: esgScore(esg.score),
+      ultimoReport: generatedDoc(esg.ultimoReport),
+      storico: list(esg.storico, 12).filter(isObj).map((s) => ({ score: esgScore(s.score), date: isoDate(s.date) })),
+    },
+    createdAt: isoDate(v.createdAt),
+    updatedAt: isoDate(v.updatedAt),
+  }
+}
+
+function inputs(v) {
+  if (!isObj(v)) return null
+  const pos = (x, fallback) => Math.max(0, num(x, fallback))
+  return {
+    consumoAnnuo: pos(v.consumoAnnuo, 15000),
+    fasceAvanzate: v.fasceAvanzate === true,
+    f1: pos(v.f1, 0), f2: pos(v.f2, 0), f3: pos(v.f3, 0),
+    prezzoAttuale: pos(v.prezzoAttuale, 0.18),
+    quotaFissaAttuale: pos(v.quotaFissaAttuale, 0),
+    numeroPod: str(v.numeroPod, 20),
+  }
+}
+
+function history(v) {
+  return list(v, 24).filter(isObj).map((h) => ({
+    id: num(h.id, Date.now()),
+    label: str(h.label, 20),
+    consumoAnnuo: num(h.consumoAnnuo),
+    costoAttuale: num(h.costoAttuale),
+    costoPunRiferimento: num(h.costoPunRiferimento),
+  }))
+}
+
+/**
+ * Converte il testo di un file di backup in dati sicuri da salvare.
+ * Ritorna null se il file non è un backup Lumia valido.
+ */
+export function parseBackup(text) {
+  let raw
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (!isObj(raw) || raw._version !== BACKUP_VERSION) return null
+  const org = organization(raw.eb_organization)
+  if (!org) return null
+  return {
+    [STORAGE_KEYS.organization]: org,
+    [STORAGE_KEYS.inputs]: inputs(raw.eb_inputs),
+    [STORAGE_KEYS.history]: history(raw.eb_history),
+  }
+}
+
+export function buildBackup(storage = localStorage) {
+  const read = (key, fallback) => {
+    try {
+      return JSON.parse(storage.getItem(key)) ?? fallback
+    } catch {
+      return fallback
+    }
+  }
+  return {
+    _version: BACKUP_VERSION,
+    _exportedAt: new Date().toISOString(),
+    [STORAGE_KEYS.organization]: read(STORAGE_KEYS.organization, null),
+    [STORAGE_KEYS.inputs]: read(STORAGE_KEYS.inputs, null),
+    [STORAGE_KEYS.history]: read(STORAGE_KEYS.history, []),
+  }
+}

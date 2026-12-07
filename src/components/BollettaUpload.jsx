@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import claudeClient from '../services/claude.client'
+import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
 import styles from './BollettaUpload.module.css'
 
 export default function BollettaUpload({ onDatiEstratti, t }) {
@@ -8,10 +8,9 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
   const [datiEstratti, setDatiEstratti] = useState(null)
   const inputRef = useRef()
 
-  const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
-
   async function handleFile(file) {
-    if (!file || !ACCEPTED_TYPES.includes(file.type)) {
+    if (!file) return
+    if (!BILL_MEDIA_TYPES.includes(file.type)) {
       setErrore(t.error)
       return
     }
@@ -20,37 +19,20 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
     setDatiEstratti(null)
 
     try {
-      const base64 = await toBase64(file)
-      const dati = await claudeClient.extractBolletta(base64, file.type)
-
-      const campiNumerici = [dati.f1, dati.f2, dati.f3, dati.pc]
-      const totale = dati.f1 + dati.f2 + dati.f3
-      if (!campiNumerici.every(Number.isFinite) || totale === 0) {
-        throw new Error('Nessun consumo trovato nella bolletta.')
-      }
-
+      // Il server valida già i valori estratti: qui arrivano solo numeri coerenti
+      const dati = await extractBill(file)
       setDatiEstratti(dati)
       onDatiEstratti(dati)
       setStato('successo')
     } catch (e) {
-      console.error('Errore:', e)
-      setErrore(`${e.message}`)
+      setErrore(e instanceof AiError ? e.message : t.error)
       setStato('idle')
     }
   }
 
-  function toBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result.split(',')[1])
-      reader.onerror = reject
-      reader.readAsDataURL(file)
-    })
-  }
-
   function handleDrop(e) {
     e.preventDefault()
-    handleFile(e.dataTransfer.files[0])
+    if (stato !== 'caricamento') handleFile(e.dataTransfer.files[0])
   }
 
   function handleDropzoneKeyDown(e) {
@@ -76,6 +58,7 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
         role="button"
         tabIndex={0}
         aria-label={dropzoneLabel}
+        aria-busy={stato === 'caricamento'}
         onKeyDown={handleDropzoneKeyDown}
       >
         <input
@@ -83,7 +66,12 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
           type="file"
           accept="application/pdf,image/jpeg,image/png"
           style={{ display: 'none' }}
-          onChange={(e) => handleFile(e.target.files[0])}
+          onChange={(e) => {
+            const file = e.target.files[0]
+            // Reset: permette di ricaricare lo stesso file dopo un errore
+            e.target.value = ''
+            handleFile(file)
+          }}
         />
         {stato === 'idle' && (
           <>
@@ -111,17 +99,13 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
               <span>F3: <strong>{datiEstratti.f3} kWh</strong></span>
               <span>€/kWh: <strong>{datiEstratti.pc}</strong></span>
             </div>
-            <div
-              className={styles.sub}
-              onClick={(e) => { e.stopPropagation(); inputRef.current.click() }}
-              style={{ cursor: 'pointer', textDecoration: 'underline', marginTop: 8 }}
-            >
+            <div className={styles.sub} style={{ textDecoration: 'underline', marginTop: 8 }}>
               {t.another}
             </div>
           </>
         )}
       </div>
-      {errore && <div className={styles.errore}>{errore}</div>}
+      {errore && <div className={styles.errore} role="alert">{errore}</div>}
       <div className={styles.disclaimerUpload}>{t.disclaimer}</div>
     </div>
   )

@@ -1,30 +1,47 @@
 {
   "name": "lumia",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Energy tool per PMI italiane: confronto offerte luce, Comunità Energetiche Rinnovabili e scoring ESG con AI.",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
-    "test": "vitest run"
-  },
-  "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.7.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.7.0",
-    "vite": "^8.0.1",
-    "vitest": "^4.1.10"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run test && npm run build"
   },
   "dependencies": {
-    "@upstash/ratelimit": "^2.0.8",
-    "@upstash/redis": "^1.38.0",
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "jspdf": "^4.2.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
-    "recharts": "^3.8.1"
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "vite": "^8.4.1",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "zod": "^4.6.7",
+    "dompurify": "^3.5.1",
+    "fflate": "^0.8.3",
+    "cross-spawn": "^7.0.7",
+    "browserslist": "^4.29.6",
+    "baseline-browser-mapping": "^2.11.42"
   }
 }

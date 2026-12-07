@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { fmt, fmtSign } from '../utils/calc'
+import ConfirmModal from './ConfirmModal'
 import styles from './HistoryTab.module.css'
 
 const CustomTooltip = ({ active, payload, label }) => {
@@ -17,6 +19,8 @@ const CustomTooltip = ({ active, payload, label }) => {
 }
 
 export default function HistoryTab({ history, onClear, t }) {
+  const [confirmClear, setConfirmClear] = useState(false)
+
   if (!history.length) {
     return (
       <div className={styles.empty}>
@@ -48,7 +52,7 @@ export default function HistoryTab({ history, onClear, t }) {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t.consumo}</div>
-          <div className={styles.statVal}>{avgKwh}</div>
+          <div className={styles.statVal}>{fmt(avgKwh, 0)}</div>
           <div className={styles.statSub}>{t.consumoSub}</div>
         </div>
       </div>
@@ -77,7 +81,7 @@ export default function HistoryTab({ history, onClear, t }) {
           return (
             <div key={h.id} className={styles.tableRow}>
               <span className={styles.tMonth}>{h.label}</span>
-              <span className={styles.tNum}>{h.consumoAnnuo}</span>
+              <span className={styles.tNum}>{fmt(h.consumoAnnuo, 0)}</span>
               <span className={styles.tNum}>{fmt(h.costoAttuale)} €</span>
               <span className={styles.tNum}>{fmt(h.costoPunRiferimento)} €</span>
               <span className={styles.tNum} style={{ color: Math.abs(delta) < 0.5 ? 'var(--text3)' : delta > 0 ? 'var(--green)' : 'var(--red)' }}>
@@ -89,10 +93,19 @@ export default function HistoryTab({ history, onClear, t }) {
       </div>
 
       <div style={{ paddingBottom: '2rem' }}>
-        <button className={styles.clearBtn} onClick={() => { if (confirm(t.conferma)) onClear() }}>
+        <button className={styles.clearBtn} onClick={() => setConfirmClear(true)}>
           {t.cancella}
         </button>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmClear}
+        message={t.conferma}
+        onConfirm={() => { setConfirmClear(false); onClear() }}
+        onCancel={() => setConfirmClear(false)}
+        confirmLabel={t.cancella}
+        cancelLabel={t.annulla}
+      />
     </div>
   )
 }

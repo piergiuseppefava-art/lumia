@@ -1,5 +1,16 @@
 export const T = {
   it: {
+    aiErrors: {
+      rate_limited: 'Hai raggiunto il limite di richieste AI. Riprova tra qualche minuto.',
+      upstream_busy: 'Il servizio AI è momentaneamente sovraccarico. Riprova tra poco.',
+      unreadable_bill: 'Non riesco a leggere i consumi da questo file. Prova con una scansione più nitida o con il PDF originale.',
+      file_too_large: 'Il file supera i 3 MB. Carica una versione più leggera.',
+      invalid_request: 'Alcuni dati non sono validi. Controlla i campi e riprova.',
+      not_configured: 'Le funzioni AI non sono attive in questo ambiente.',
+      refused: 'La richiesta non può essere elaborata.',
+      network: 'Connessione non riuscita. Controlla la rete e riprova.',
+      generic: 'Si è verificato un errore. Riprova tra qualche istante.',
+    },
     header: {
       calc: 'Calcolo',
       compare: 'Offerte',
@@ -13,6 +24,7 @@ export const T = {
       profile: 'Profilo azienda',
     },
     alert: {
+      close: 'Chiudi avviso',
       notOptimal: 'Contratto non ottimale',
       optimal: 'Contratto ottimale',
       notOptimalDesc: (nome, risparmio, soglia) => `Passando a ${nome} risparmieresti ${risparmio} €/anno — sopra la tua soglia di ${soglia} €.`,
@@ -50,7 +62,7 @@ export const T = {
       attuale: 'attuale',
       pun: 'PUN riferimento',
       note: '* Solo componente energia. Escluse: trasmissione, oneri di sistema, imposte.',
-      salva: (mese) => `Salva nel storico → ${mese}`,
+      salva: (mese) => `Salva nello storico → ${mese}`,
       tariffeSim: 'Tariffe simili',
       risparmio: '↓ Risparmio potenziale con PUN',
       conveniente: '↑ Contratto attuale più conveniente',
@@ -59,7 +71,7 @@ export const T = {
     },
     upload: {
       label: 'Carica PDF o foto della bolletta',
-      sub: 'Trascina qui o clicca · PDF, JPG, PNG',
+      sub: 'Trascina qui o clicca · PDF, JPG, PNG · max 3 MB',
       loading: 'Analisi in corso...',
       loadingSub: 'Estraggo i dati dalla bolletta',
       success: (fornitore, periodo) => `Dati estratti — ${fornitore} · ${periodo}`,
@@ -108,7 +120,7 @@ export const T = {
     },
     history: {
       empty: 'Nessun dato salvato',
-      emptySub: 'Vai su "Calcolo" e premi "Salva nel storico" per registrare un periodo.',
+      emptySub: 'Vai su "Calcolo" e premi "Salva nello storico" per registrare un periodo.',
       risparmio: 'Risparmio/costo cumulativo',
       risparmioSub: 'vs PUN nei periodi salvati',
       mesi: 'Periodi registrati',
@@ -124,8 +136,10 @@ export const T = {
       diff: 'Diff.',
       cancella: 'Cancella storico',
       conferma: 'Cancellare tutto lo storico?',
+      annulla: 'Annulla',
     },
     cer: {
+      close: 'Chiudi',
       title: 'CER NAVIGATOR',
       subtitle: 'Costituisci e gestisci la tua Comunità Energetica Rinnovabile',
       newCER: 'Crea nuova CER',
@@ -347,10 +361,21 @@ export const T = {
       importConfirm: 'Questa operazione sovrascriverà tutti i dati attuali. Continuare?',
       importError: 'File non valido — seleziona un backup Lumia valido.',
     },
-    disclaimer: 'Demo dimostrativa. I prezzi dei fornitori, i valori PUN e i dati ESG sono indicativi e non aggiornati in tempo reale. Lumia non è un consulente energetico autorizzato. Per decisioni contrattuali consulta un professionista o verifica i dati su',
+    disclaimer: 'I prezzi dei fornitori, i valori PUN e i dati ESG sono indicativi e non aggiornati in tempo reale. Lumia non è un consulente energetico autorizzato. Per decisioni contrattuali consulta un professionista o verifica i dati su',
     saved: '✓ Mese salvato nello storico',
   },
   en: {
+    aiErrors: {
+      rate_limited: 'You have reached the AI request limit. Please try again in a few minutes.',
+      upstream_busy: 'The AI service is temporarily overloaded. Please try again shortly.',
+      unreadable_bill: 'Could not read consumption data from this file. Try a sharper scan or the original PDF.',
+      file_too_large: 'The file exceeds 3 MB. Please upload a smaller version.',
+      invalid_request: 'Some data is not valid. Check the fields and try again.',
+      not_configured: 'AI features are not enabled in this environment.',
+      refused: 'This request cannot be processed.',
+      network: 'Connection failed. Check your network and try again.',
+      generic: 'Something went wrong. Please try again in a moment.',
+    },
     header: {
       calc: 'Calculator',
       compare: 'Offers',
@@ -364,6 +389,7 @@ export const T = {
       profile: 'Company profile',
     },
     alert: {
+      close: 'Dismiss alert',
       notOptimal: 'Contract not optimal',
       optimal: 'Optimal contract',
       notOptimalDesc: (nome, risparmio, soglia) => `Switching to ${nome} would save you ${risparmio} €/year — above your threshold of ${soglia} €.`,
@@ -404,7 +430,7 @@ export const T = {
     },
     upload: {
       label: 'Upload PDF or photo of your bill',
-      sub: 'Drag here or click · PDF, JPG, PNG',
+      sub: 'Drag here or click · PDF, JPG, PNG · max 3 MB',
       loading: 'Analysing...',
       loadingSub: 'Extracting data from your bill',
       success: (fornitore, periodo) => `Data extracted — ${fornitore} · ${periodo}`,
@@ -464,8 +490,10 @@ export const T = {
       attuale: 'Current', pun: 'PUN reference', diff: 'Diff.',
       cancella: 'Clear history',
       conferma: 'Clear all history?',
+      annulla: 'Cancel',
     },
     cer: {
+      close: 'Close',
       title: 'CER NAVIGATOR',
       subtitle: 'Set up and manage your Renewable Energy Community',
       newCER: 'Create new REC',
@@ -675,7 +703,7 @@ export const T = {
       importConfirm: 'This will overwrite all current data. Continue?',
       importError: 'Invalid file — select a valid Lumia backup.',
     },
-    disclaimer: 'Demo version. Supplier prices, PUN values and ESG data are indicative and not updated in real time. Lumia is not an authorised energy consultant. For contractual decisions consult a professional or verify data at',
+    disclaimer: 'Supplier prices, PUN values and ESG data are indicative and not updated in real time. Lumia is not an authorised energy consultant. For contractual decisions consult a professional or verify data at',
     saved: '✓ Month saved to history',
   },
 }

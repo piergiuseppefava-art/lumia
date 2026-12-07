@@ -19,14 +19,11 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
   const [filtroGreen, setFiltroGreen] = useState(false)
   const { consumoAnnuo } = inputs
 
-  const offerte = filtroGreen ? OFFERTE.filter(o => o.green) : OFFERTE
-
   const results = useMemo(() =>
-    offerte.map((o) => ({
-      ...o,
-      annual: calcCostoOfferta(consumoAnnuo, o, PUN_RIFERIMENTO),
-    })).sort((a, b) => a.annual - b.annual),
-    [consumoAnnuo, offerte]
+    (filtroGreen ? OFFERTE.filter(o => o.green) : OFFERTE)
+      .map((o) => ({ ...o, annual: calcCostoOfferta(consumoAnnuo, o, PUN_RIFERIMENTO) }))
+      .sort((a, b) => a.annual - b.annual),
+    [consumoAnnuo, filtroGreen]
   )
 
   const best = results[0]?.annual ?? 0
@@ -74,7 +71,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <span style={{ fontSize: 12, color: 'var(--text3)', fontFamily: 'DM Mono, monospace' }}>PUN</span>
-              <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'DM Mono, monospace', color: 'var(--amber)' }}>{PUN_RIFERIMENTO} €/kWh</span>
+              <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'DM Mono, monospace', color: 'var(--amber)' }}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text3)', fontFamily: 'DM Mono, monospace', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
               {t.fonte} <a href={FONTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', textDecoration: 'none' }}>{FONTE_DATI}</a> · {ULTIMO_AGGIORNAMENTO}

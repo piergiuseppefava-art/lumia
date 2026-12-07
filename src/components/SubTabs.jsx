@@ -13,6 +13,7 @@ export default function SubTabs({ subTab, setSubTab, t }) {
         {TABS.map(tb => (
           <button
             key={tb.id}
+            aria-current={subTab === tb.id ? 'page' : undefined}
             className={`${styles.tab} ${subTab === tb.id ? styles.active : ''}`}
             onClick={() => setSubTab(tb.id)}
           >

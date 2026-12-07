@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react'
-import './index.css'
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useStorage } from './hooks/useStorage'
 import { calcCostoAttuale, calcCostoRiferimentoPun, monthLabel } from './utils/calc'
 import { PUN_RIFERIMENTO } from './data/offerte'
@@ -9,10 +8,6 @@ import Header from './components/Header'
 import Drawer from './components/Drawer'
 import SubTabs from './components/SubTabs'
 import CalcTab from './components/CalcTab'
-import CompareTab from './components/CompareTab'
-import HistoryTab from './components/HistoryTab'
-import CERTab from './components/CERTab'
-import ESGTab from './components/ESGTab'
 import AlertContratto from './components/AlertContratto'
 import Landing from './components/Landing'
 import Disclaimer from './components/Disclaimer'
@@ -20,6 +15,17 @@ import Onboarding from './components/Onboarding'
 import WelcomeHub from './components/WelcomeHub'
 import ServiceSelector from './components/ServiceSelector'
 import ProfileModal from './components/ProfileModal'
+import ErrorBoundary from './components/ErrorBoundary'
+
+// I moduli secondari (grafici, markdown, PDF) vengono scaricati solo quando servono
+const CompareTab = lazy(() => import('./components/CompareTab'))
+const HistoryTab = lazy(() => import('./components/HistoryTab'))
+const CERTab = lazy(() => import('./components/CERTab'))
+const ESGTab = lazy(() => import('./components/ESGTab'))
+
+function TabFallback() {
+  return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text3)' }} aria-busy="true">…</div>
+}
 
 const DEFAULT_INPUTS = {
   consumoAnnuo: 15000,
@@ -32,8 +38,9 @@ const DEFAULT_INPUTS = {
 
 export default function App() {
   const [view, setView] = useState('landing')
-  const [lang, setLang] = useState('it')
-  const [modulo, setModulo] = useState('energybid')   // 'energybid' | 'cer' | 'esg'
+  const [storedLang, setLang] = useStorage('eb_lang', 'it')
+  const lang = storedLang === 'en' ? 'en' : 'it'
+  const [modulo, setModulo] = useState('consumi')   // 'consumi' | 'cer' | 'esg'
   const [subTab, setSubTab] = useState('calc')         // 'calc' | 'compare' | 'history'
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)
@@ -42,6 +49,7 @@ export default function App() {
   const [savedMsg, setSavedMsg] = useState(false)
   const [org, store] = useOrganization()
   const t = T[lang]
+  const clearHistory = useCallback(() => setHistory([]), [setHistory])
 
   useEffect(() => {
     document.documentElement.lang = lang
@@ -71,7 +79,7 @@ export default function App() {
   // and from Drawer (same ids, from hub.selector.services)
   function handleSelectService(svcId) {
     if (svcId === 'calc') {
-      setModulo('energybid')
+      setModulo('consumi')
       setSubTab('calc')
     } else if (svcId === 'cer') {
       setModulo('cer')
@@ -142,7 +150,7 @@ export default function App() {
         onResetAll={handleResetAll}
         t={t.profile}
       />
-      {modulo === 'energybid' && (
+      {modulo === 'consumi' && (
         <>
           <SubTabs subTab={subTab} setSubTab={setSubTab} t={t.header} />
           <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.5rem 2rem 0', width: '100%' }}>
@@ -151,7 +159,7 @@ export default function App() {
         </>
       )}
       {savedMsg && (
-        <div style={{
+        <div role="status" style={{
           position: 'fixed', bottom: 24, right: 24, zIndex: 999,
           background: '#2ecc71', color: '#0d0d0d', padding: '10px 20px',
           borderRadius: 6, fontWeight: 700, fontSize: 13,
@@ -160,19 +168,35 @@ export default function App() {
           {t.saved}
         </div>
       )}
-      <div style={{ flex: 1 }}>
-        {modulo === 'energybid' && subTab === 'calc' && (
-          <CalcTab inputs={inputs} setInputs={setInputs} onSave={handleSave} onBollettaEstratta={handleBollettaEstratta} t={t.calc} tUpload={t.upload} />
+      <main style={{ flex: 1 }}>
+        <Suspense fallback={<TabFallback />}>
+        {modulo === 'consumi' && subTab === 'calc' && (
+          <ErrorBoundary variant="inline">
+            <CalcTab inputs={inputs} setInputs={setInputs} onSave={handleSave} onBollettaEstratta={handleBollettaEstratta} t={t.calc} tUpload={t.upload} />
+          </ErrorBoundary>
         )}
-        {modulo === 'energybid' && subTab === 'compare' && (
-          <CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} lang={lang} />
+        {modulo === 'consumi' && subTab === 'compare' && (
+          <ErrorBoundary variant="inline">
+            <CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} lang={lang} />
+          </ErrorBoundary>
         )}
-        {modulo === 'energybid' && subTab === 'history' && (
-          <HistoryTab history={history} onClear={() => setHistory([])} t={t.history} />
+        {modulo === 'consumi' && subTab === 'history' && (
+          <ErrorBoundary variant="inline">
+            <HistoryTab history={history} onClear={clearHistory} t={t.history} />
+          </ErrorBoundary>
         )}
-        {modulo === 'cer' && <CERTab t={t.cer} />}
-        {modulo === 'esg' && <ESGTab t={t.esg} />}
-      </div>
+        {modulo === 'cer' && (
+          <ErrorBoundary variant="inline">
+            <CERTab t={t.cer} />
+          </ErrorBoundary>
+        )}
+        {modulo === 'esg' && (
+          <ErrorBoundary variant="inline">
+            <ESGTab t={t.esg} />
+          </ErrorBoundary>
+        )}
+        </Suspense>
+      </main>
       <Disclaimer t={t} lang={lang} />
     </div>
   )

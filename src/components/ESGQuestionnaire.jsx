@@ -66,6 +66,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
           return (
             <button
               key={cat}
+              aria-pressed={activeCategory === cat}
               className={`${styles.tab} ${activeCategory === cat ? styles.tabActive : ''}`}
               onClick={() => setActiveCategory(cat)}
             >
@@ -94,12 +95,14 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                 {ind.type === 'boolean' && (
                   <div className={styles.boolGroup}>
                     <button
+                      aria-pressed={value === true}
                       className={`${styles.boolBtn} ${value === true ? styles.boolActive : ''}`}
                       onClick={() => handleChange(ind.id, true)}
                     >
                       {t.yes}
                     </button>
                     <button
+                      aria-pressed={value === false}
                       className={`${styles.boolBtn} ${value === false ? styles.boolActive : ''}`}
                       onClick={() => handleChange(ind.id, false)}
                     >
@@ -142,6 +145,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                     {ind.options.map(opt => (
                       <button
                         key={opt}
+                        aria-pressed={value === opt}
                         className={`${styles.selectBtn} ${value === opt ? styles.selectActive : ''}`}
                         onClick={() => handleChange(ind.id, opt)}
                       >

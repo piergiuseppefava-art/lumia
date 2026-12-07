@@ -7,6 +7,20 @@ function sanitizeForPDF(text) {
     .replace(/…/g, '...')
 }
 
+/**
+ * Nome file sicuro per il download: solo lettere, cifre, "-" e "_".
+ */
+export function safeFilename(name, ext) {
+  const base = String(name)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 80)
+  return `${base || 'documento'}.${ext}`
+}
+
 export async function generatePDF({ title, headerLines = [], content, filename }) {
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF()

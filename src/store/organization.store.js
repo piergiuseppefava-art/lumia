@@ -1,7 +1,7 @@
 /**
  * Organization Store
  * Stato globale dell'organizzazione loggata.
- * Tutti e tre i moduli (EnergyBid, CER Navigator, ESG) leggono da qui.
+ * Tutti e tre i moduli (Consumi & Offerte, CER Navigator, ESG) leggono da qui.
  */
 
 import { useEffect, useState } from 'react'
@@ -16,7 +16,7 @@ const DEFAULT_ORG = {
   settoreAteco: '',
   numeroDipendenti: null,
 
-  // Modulo EnergyBid
+  // Modulo Consumi & Offerte
   bollette: [],
   contrattoAttuale: null,
   consumoAnnuoDichiarato: null,
@@ -46,18 +46,26 @@ class OrganizationStore {
   _load() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
-      const parsed = stored ? JSON.parse(stored) : DEFAULT_ORG
-      // Migration: aggiungi esg se manca
-      if (!parsed.esg) parsed.esg = DEFAULT_ORG.esg
-      return parsed
+      if (!stored) return structuredClone(DEFAULT_ORG)
+      const parsed = JSON.parse(stored)
+      // Migrazione: i salvataggi più vecchi non hanno tutte le sezioni
+      return {
+        ...structuredClone(DEFAULT_ORG),
+        ...parsed,
+        esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
+      }
     } catch {
-      return DEFAULT_ORG
+      return structuredClone(DEFAULT_ORG)
     }
   }
 
   _save() {
-    this.state.updatedAt = new Date().toISOString()
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state))
+    this.state = { ...this.state, updatedAt: new Date().toISOString() }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state))
+    } catch (err) {
+      console.warn('[store] impossibile salvare su localStorage', err)
+    }
     this._notify()
   }
 
@@ -85,7 +93,7 @@ class OrganizationStore {
     })
   }
 
-  // EnergyBid
+  // CONSUMI & OFFERTE
   addBolletta(bolletta) {
     this.update({
       bollette: [bolletta, ...this.state.bollette].slice(0, 24),
@@ -194,13 +202,17 @@ class OrganizationStore {
   }
 
   reset() {
-    this.state = DEFAULT_ORG
-    localStorage.removeItem(STORAGE_KEY)
+    this.state = structuredClone(DEFAULT_ORG)
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // storage non disponibile: lo stato in memoria è comunque azzerato
+    }
     this._notify()
   }
 
   _generateId() {
-    return `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`
+    return crypto.randomUUID()
   }
 }
 

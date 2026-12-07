@@ -19,7 +19,7 @@ export default function Onboarding({ onComplete, lang }) {
   const totalSteps = 4
   const canProceed = {
     1: data.nome.trim().length > 0,
-    2: true,
+    2: !data.partitaIva || isValidPartitaIva(data.partitaIva),
     3: data.settoreAteco !== '',
     4: data.numeroDipendenti !== null,
   }
@@ -52,8 +52,9 @@ export default function Onboarding({ onComplete, lang }) {
             <h1 className={styles.title}>{t.title}</h1>
             <p className={styles.subtitle}>{t.subtitle}</p>
             <div className={styles.field}>
-              <label>{t.step1}</label>
+              <label htmlFor="onboarding-nome">{t.step1}</label>
               <input
+                id="onboarding-nome"
                 type="text"
                 value={data.nome}
                 onChange={(e) => setData({ ...data, nome: e.target.value })}
@@ -71,6 +72,9 @@ export default function Onboarding({ onComplete, lang }) {
               <input
                 type="text"
                 value={data.partitaIva}
+                inputMode="numeric"
+                aria-label={t.step2}
+                aria-invalid={Boolean(data.partitaIva) && !isValidPartitaIva(data.partitaIva)}
                 onChange={(e) => setData({ ...data, partitaIva: e.target.value })}
                 placeholder={t.step2ph}
                 autoFocus
@@ -89,6 +93,8 @@ export default function Onboarding({ onComplete, lang }) {
               {SETTORI_ATECO.map(s => (
                 <button
                   key={s.code}
+                  type="button"
+                  aria-pressed={data.settoreAteco === s.code}
                   className={`${styles.option} ${data.settoreAteco === s.code ? styles.optionActive : ''}`}
                   onClick={() => setData({ ...data, settoreAteco: s.code })}
                 >
@@ -106,6 +112,8 @@ export default function Onboarding({ onComplete, lang }) {
               {FASCE_DIPENDENTI.map(f => (
                 <button
                   key={f.val}
+                  type="button"
+                  aria-pressed={data.numeroDipendenti === f.val}
                   className={`${styles.option} ${data.numeroDipendenti === f.val ? styles.optionActive : ''}`}
                   onClick={() => setData({ ...data, numeroDipendenti: f.val })}
                 >

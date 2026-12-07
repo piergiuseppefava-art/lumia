@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { calcCostoOfferta, calcCostoRiferimentoPun, calcCostoAttuale } from './calc.js'
+import { calcCostoOfferta, calcCostoRiferimentoPun, calcCostoAttuale, fmt, fmtSign } from './calc.js'
 import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte.js'
 
 const offertaFissa = OFFERTE.find((o) => o.id === 'sorgenia-next-ebusiness')
@@ -38,5 +38,22 @@ describe('calcCostoRiferimentoPun', () => {
   it('calcola il costo di riferimento al solo PUN', () => {
     // 50000 * 0.1195 = 5975
     expect(calcCostoRiferimentoPun(50000, PUN_RIFERIMENTO)).toBeCloseTo(5975, 5)
+  })
+})
+
+describe('fmt', () => {
+  it('usa il formato italiano con separatore delle migliaia', () => {
+    expect(fmt(2880)).toBe('2.880,00')
+    expect(fmt(1234567.891, 1)).toBe('1.234.567,9')
+    expect(fmt(0.5, 0)).toBe('1')
+  })
+
+  it('gestisce valori non numerici senza mostrare NaN', () => {
+    expect(fmt(NaN)).toBe('0,00')
+  })
+
+  it('fmtSign aggiunge il segno ai valori positivi', () => {
+    expect(fmtSign(1087.5)).toBe('+1.087,50')
+    expect(fmtSign(-12)).toBe('-12,00')
   })
 })

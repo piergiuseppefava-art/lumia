@@ -24,8 +24,8 @@ export default function Drawer({ open, onClose, modulo, onSelectModulo, onHome, 
   }, [open, onClose])
 
   const services = t.hub.selector.services
-  // service ids: 'calc' → modulo 'energybid', 'cer' → 'cer', 'esg' → 'esg'
-  const activeServiceId = modulo === 'energybid' ? 'calc' : modulo
+  // service ids: 'calc' → modulo 'consumi', 'cer' → 'cer', 'esg' → 'esg'
+  const activeServiceId = modulo === 'consumi' ? 'calc' : modulo
 
   return (
     <div
