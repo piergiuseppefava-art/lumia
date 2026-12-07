@@ -22,7 +22,7 @@ export class AiError extends Error {
 }
 
 function messageFor(code) {
-  const lang = document.documentElement.lang === 'en' ? 'en' : 'it'
+  const lang = globalThis.document?.documentElement.lang === 'en' ? 'en' : 'it'
   const messages = T[lang].aiErrors
   return messages[code] ?? messages.generic
 }
@@ -41,7 +41,9 @@ async function callAi(task, payload) {
 
   const body = await response.json().catch(() => null)
   if (!response.ok) {
-    const code = response.status === 413 ? 'file_too_large' : body?.error?.code ?? 'generic'
+    // 413 e 429 possono arrivare dalla piattaforma (limite body, firewall) senza il nostro JSON
+    const code = response.status === 413 ? 'file_too_large'
+      : body?.error?.code ?? (response.status === 429 ? 'rate_limited' : 'generic')
     throw new AiError(code, response.status)
   }
   if (!body) throw new AiError('generic', response.status)
