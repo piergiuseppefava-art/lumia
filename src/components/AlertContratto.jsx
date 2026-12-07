@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte'
 import { calcCostoOfferta, calcCostoAttuale, fmt } from '../utils/calc'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
+  const sogliaId = useId()
   const [soglia, setSoglia] = useState(200)
   const [chiuso, setChiuso] = useState(false)
 
@@ -54,9 +55,10 @@ export default function AlertContratto({ inputs, t }) {
       </div>
       <div className={styles.right}>
         <div className={styles.sogliaWrap}>
-          <label className={styles.sogliaLabel}>{t.soglia}</label>
+          <label className={styles.sogliaLabel} htmlFor={sogliaId}>{t.soglia}</label>
           <div className={styles.sogliaInput}>
             <input
+              id={sogliaId}
               type="number"
               value={soglia}
               min={0}

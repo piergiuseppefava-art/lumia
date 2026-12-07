@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { calcCostoAttuale, calcCostoRiferimentoPun, fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
 import BollettaUpload from './BollettaUpload'
@@ -38,6 +39,7 @@ function CompareBar({ label, attualeCost, punCost }) {
 }
 
 export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, t, tUpload }) {
+  const uid = useId()
   // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
   const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: toNonNegative(e.target.value) }))
@@ -117,9 +119,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
                 { id: 'f3', label: t.f3, sub: t.f3sub, val: f3 },
               ].map((field) => (
                 <div key={field.id} className={styles.field}>
-                  <label>{field.label}<span className={styles.fsub}>{field.sub}</span></label>
+                  <label htmlFor={`${uid}-${field.id}`}>{field.label}<span className={styles.fsub}>{field.sub}</span></label>
                   <div className={styles.inputWrap}>
-                    <input type="number" value={field.val} min={0} onChange={setFascia(field.id)} />
+                    <input id={`${uid}-${field.id}`} type="number" value={field.val} min={0} onChange={setFascia(field.id)} />
                     <span className={styles.unit}>kWh</span>
                   </div>
                 </div>
@@ -133,9 +135,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           </>
         ) : (
           <div className={styles.field}>
-            <label>{t.consumoAnnuo}</label>
+            <label htmlFor={`${uid}-consumo`}>{t.consumoAnnuo}</label>
             <div className={styles.inputWrap}>
-              <input type="number" value={consumoAnnuo} min={0} onChange={setNum('consumoAnnuo')} />
+              <input id={`${uid}-consumo`} type="number" value={consumoAnnuo} min={0} onChange={setNum('consumoAnnuo')} />
               <span className={styles.unit}>kWh</span>
             </div>
           </div>
@@ -145,16 +147,16 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         <div className={styles.sectionTitle}>{t.contrattoTitle}</div>
         <div className={styles.grid3}>
           <div className={styles.field}>
-            <label>{t.prezzoAttuale}</label>
+            <label htmlFor={`${uid}-prezzo`}>{t.prezzoAttuale}</label>
             <div className={styles.inputWrap}>
-              <input type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setNum('prezzoAttuale')} />
+              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setNum('prezzoAttuale')} />
               <span className={styles.unit}>€/kWh</span>
             </div>
           </div>
           <div className={styles.field}>
-            <label>{t.quotaFissaAttuale}</label>
+            <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
-              <input type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setNum('quotaFissaAttuale')} />
+              <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setNum('quotaFissaAttuale')} />
               <span className={styles.unit}>€/anno</span>
             </div>
           </div>
@@ -167,8 +169,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         <div className={styles.divider} />
         <div className={styles.sectionTitle}>{t.podTitle}</div>
         <div className={styles.field}>
-          <label>{t.pod}<span className={styles.fsub}>{t.podSub}</span></label>
-          <input type="text" value={numeroPod} onChange={setPod} placeholder="IT001Exxxxxxxxx" />
+          <label htmlFor={`${uid}-pod`}>{t.pod}<span className={styles.fsub}>{t.podSub}</span></label>
+          <input id={`${uid}-pod`} type="text" value={numeroPod} onChange={setPod} placeholder="IT001Exxxxxxxxx" />
         </div>
 
         <div className={styles.divider} />

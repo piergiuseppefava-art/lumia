@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Energy tool per PMI italiane: confronto offerte luce, Comunità Energetiche Rinnovabili e scoring ESG con AI.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20.19"

@@ -35,7 +35,7 @@ export default function Onboarding({ onComplete, lang }) {
   }
 
   return (
-    <div className={styles.wrap}>
+    <main className={styles.wrap}>
       <div className={styles.grid} />
       <div className={styles.card}>
         <div className={styles.header}>
@@ -154,6 +154,6 @@ export default function Onboarding({ onComplete, lang }) {
           {t.skip}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

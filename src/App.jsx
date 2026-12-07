@@ -150,6 +150,7 @@ export default function App() {
         onResetAll={handleResetAll}
         t={t.profile}
       />
+      <main style={{ flex: 1 }}>
       {modulo === 'consumi' && (
         <>
           <SubTabs subTab={subTab} setSubTab={setSubTab} t={t.header} />
@@ -168,7 +169,6 @@ export default function App() {
           {t.saved}
         </div>
       )}
-      <main style={{ flex: 1 }}>
         <Suspense fallback={<TabFallback />}>
         {modulo === 'consumi' && subTab === 'calc' && (
           <ErrorBoundary variant="inline">

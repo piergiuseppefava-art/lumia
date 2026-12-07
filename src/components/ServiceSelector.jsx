@@ -2,11 +2,11 @@ import styles from './ServiceSelector.module.css'
 
 export default function ServiceSelector({ onSelect, t }) {
   return (
-    <div className={styles.wrap}>
+    <main className={styles.wrap}>
       <div className={styles.grid} />
       <div className={styles.content}>
         <div className={styles.tag}>{t.tag}</div>
-        <h2 className={styles.title}>{t.title}</h2>
+        <h1 className={styles.title}>{t.title}</h1>
         <div className={styles.cards}>
           {t.services.map((s) => (
             <button key={s.id} className={styles.card} onClick={() => onSelect(s.id)}>
@@ -17,6 +17,6 @@ export default function ServiceSelector({ onSelect, t }) {
           ))}
         </div>
       </div>
-    </div>
+    </main>
   )
 }

@@ -57,6 +57,7 @@ export default function Landing({ onEntra, lang, setLang }) {
         </div>
       </nav>
 
+      <main>
       <section className={styles.hero}>
         <div className={styles.grid} />
         <div className={styles.particle1} />
@@ -173,6 +174,8 @@ export default function Landing({ onEntra, lang, setLang }) {
           <p className={styles.ctaNote}>{t.ctaNote}</p>
         </div>
       </section>
+
+      </main>
 
       <footer className={styles.footer}>
         <span>{t.footer1}</span>

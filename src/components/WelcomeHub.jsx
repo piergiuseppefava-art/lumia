@@ -16,7 +16,7 @@ export default function WelcomeHub({ onContinue, t, lang }) {
   const display3 = done3 ? t.stat3Num : `${Math.floor(val3)}`
 
   return (
-    <div className={styles.wrap}>
+    <main className={styles.wrap}>
       <div className={styles.grid} />
       <div className={styles.particle1} />
       <div className={styles.particle2} />
@@ -42,6 +42,6 @@ export default function WelcomeHub({ onContinue, t, lang }) {
         </div>
         <button className={styles.cta} onClick={onContinue}>{t.cta}</button>
       </div>
-    </div>
+    </main>
   )
 }

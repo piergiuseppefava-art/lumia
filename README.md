@@ -54,6 +54,12 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Backup validati.** Un file importato viene ricostruito campo per campo prima di essere salvato.
 - **Dipendenze controllate.** `npm audit` gira in CI e risulta pulito.
 
+## Qualità
+
+- **Lighthouse** (produzione): Performance 98 su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
+- **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
+- **Layout responsive** controllato fino a 390 px di larghezza
+
 ## Stack tecnico
 
 - **React 19 + Vite 8**: UI e build
@@ -144,4 +150,4 @@ Progetto dimostrativo/portfolio, non destinato all'uso commerciale. I prezzi, i 
 
 ---
 
-Progetto portfolio di Piergiuseppe Fava — Ingegneria Gestionale, Politecnico di Milano
+Progetto portfolio di Piergiuseppe Fava — Ingegneria Gestionale, Politecnico di Milano. Codice rilasciato con [licenza MIT](LICENSE).

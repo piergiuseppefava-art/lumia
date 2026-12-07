@@ -61,10 +61,10 @@ export default function HistoryTab({ history, onClear, t }) {
         <div className={styles.cardTitle}>{t.chartTitle}</div>
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={chartData} barCategoryGap="30%">
-            <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#555', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fontSize: 11, fill: '#555', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}€`} />
+            <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}€`} />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-            <Legend formatter={(v) => <span style={{ fontSize: 12, color: '#888' }}>{v}</span>} />
+            <Legend formatter={(v) => <span style={{ fontSize: 12, color: '#a3a3a3' }}>{v}</span>} />
             <Bar dataKey="costoAttuale" name={t.attuale} fill="#4a9eff" radius={[3, 3, 0, 0]} />
             <Bar dataKey="costoPunRiferimento" name={t.pun} fill="#2ecc71" radius={[3, 3, 0, 0]} />
           </BarChart>
