@@ -45,7 +45,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
 - **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
-- **Rate limiting.** 20 richieste ogni 10 minuti per IP, più un tetto giornaliero globale contro i picchi di costo. I contatori sono su Upstash Redis, con un limitatore in memoria come ripiego se Redis non è configurato o non risponde.
+- **Rate limiting su due livelli.** Una regola del Vercel Firewall blocca con 429 chi supera 20 richieste in 10 minuti per IP, prima ancora che la funzione venga eseguita. Nel codice c'è un secondo limite per IP e un tetto giornaliero globale contro i picchi di costo: i contatori stanno su Upstash Redis se è configurato, altrimenti in memoria.
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
 - **Errori senza dettagli interni.** Al client arrivano codici generici (`rate_limited`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
@@ -94,7 +94,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | Variabile | Obbligatoria | Descrizione |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | sì (per l'AI) | Chiave API Claude |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | consigliate | Rate limiting condiviso tra le istanze |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Contatori del rate limit condivisi tra le istanze (altrimenti in memoria) |
 | `ANTHROPIC_MODEL` | no | Modello Claude (default `claude-sonnet-4-6`) |
 | `AI_DAILY_LIMIT` | no | Tetto giornaliero globale di richieste AI (default 300) |
 | `ALLOWED_ORIGINS` | no | Origini aggiuntive autorizzate, separate da virgola |
