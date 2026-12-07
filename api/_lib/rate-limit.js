@@ -38,7 +38,9 @@ function createUpstashLimiter() {
       try {
         return await checkUpstash(ip)
       } catch (err) {
-        console.error('[rate-limit] Upstash non raggiungibile:', err?.message)
+        // Solo il codice di errore: URL e token non finiscono mai nei log
+        const cause = err?.cause?.code ?? err?.cause?.message ?? err?.name
+        console.error('[rate-limit] Upstash non raggiungibile:', err?.message, cause ? `(${cause})` : '')
         return fallback.check(ip)
       }
     },
