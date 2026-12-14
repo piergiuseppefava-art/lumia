@@ -78,6 +78,13 @@ function esgScore(v) {
   }
 }
 
+function esgReport(v) {
+  const doc = generatedDoc(v)
+  if (!doc) return null
+  // Senza score o risposte il report risulta "superato" (vedi reportSuperato)
+  return { ...doc, score: esgScore(v.score), ...(isObj(v.risposte) ? { risposte: esgAnswers(v.risposte) } : {}) }
+}
+
 function organization(v) {
   if (!isObj(v) || typeof v.id !== 'string') return null
   const esg = isObj(v.esg) ? v.esg : {}
@@ -104,7 +111,7 @@ function organization(v) {
     esg: {
       risposte: esgAnswers(esg.risposte),
       score: esgScore(esg.score),
-      ultimoReport: generatedDoc(esg.ultimoReport),
+      ultimoReport: esgReport(esg.ultimoReport),
       storico: list(esg.storico, 12).filter(isObj).map((s) => ({ score: esgScore(s.score), date: isoDate(s.date) })),
     },
     createdAt: isoDate(v.createdAt),

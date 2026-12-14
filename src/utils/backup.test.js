@@ -55,6 +55,15 @@ describe('parseBackup', () => {
     expect(data.eb_history[1]).not.toHaveProperty('versioneCalcolo')
   })
 
+  it('il report ESG conserva score, versione e risposte da cui è nato', () => {
+    const ultimoReport = { content: '# R', generatedAt: '2026-12-01T10:00:00Z', incompleto: false,
+      score: { E: 50, S: 40, G: 30, total: 40, classe: 'E', scoringVersion: 2 }, risposte: { E04: true, X99: 1 } }
+    const conReport = { ...validBackup, eb_organization: { ...validBackup.eb_organization, esg: { ...validBackup.eb_organization.esg, ultimoReport } } }
+    const r = parseBackup(JSON.stringify(conReport)).eb_organization.esg.ultimoReport
+    expect(r.score).toEqual(ultimoReport.score)
+    expect(r.risposte).toEqual({ E04: true })
+  })
+
   it('ignora chiavi __proto__ nel JSON (prototype pollution)', () => {
     const text = '{"_version":1,"eb_organization":{"id":"a","nome":"x","__proto__":{"polluted":true},' +
       '"esg":{"risposte":{"__proto__":{"polluted":true},"E06":true}}}}'

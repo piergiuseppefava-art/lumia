@@ -31,7 +31,7 @@ const DEFAULT_ORG = {
   esg: {
     risposte: {},          // { indicatorId: value }
     score: null,           // { E: 75, S: 60, G: 80, total: 72, classe: 'B' }
-    ultimoReport: null,    // { content, generatedAt }
+    ultimoReport: null,    // vedi creaReportSalvato (src/domain/esg-report.js): testo, score e risposte usati
     storico: [],           // [{ score, date }]
   },
 
@@ -192,11 +192,12 @@ class OrganizationStore {
     })
   }
 
-  setESGReport(content, { incompleto = false } = {}) {
+  /** report: creato con creaReportSalvato, così porta con sé score e risposte da cui è nato */
+  setESGReport(report) {
     this.update({
       esg: {
         ...this.state.esg,
-        ultimoReport: { content, generatedAt: new Date().toISOString(), incompleto },
+        ultimoReport: report,
       },
     })
   }

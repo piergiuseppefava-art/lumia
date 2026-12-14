@@ -170,6 +170,8 @@ Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcola
 - **Non applicabile e non risposto.** Una domanda che non si applica esce dal calcolo; una domanda applicabile senza risposta vale 0. Con amministratore unico (domanda di contesto G00) le domande sul CdA (G04, G08) non si applicano. Infortuni, spesa in formazione e investimenti green sono rapportati al numero di dipendenti: senza S01 sono esclusi.
 - **Trasparenza.** Emissioni, consumi energetici e consumi idrici non hanno un benchmark valido per tutti i settori: dichiararli vale metà dei punti, qualunque sia il valore, con peso ridotto.
 
+**Report salvato.** Il report generato dall'AI salva lo score e le risposte da cui è nato. Se le risposte o il metodo di calcolo cambiano, il report è segnalato come superato e il PDF riporta solo lo score del report, mai quello attuale sopra il testo vecchio. Un documento interrotto per lunghezza (report ESG o documento CER) è marcato incompleto; una CER non può passare in attivazione con documenti incompleti.
+
 **Limite.** Le soglie sono scelte di progetto, non benchmark ufficiali né il metodo di una banca: sono elencate con le motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md). Gli score salvati con un metodo precedente vengono segnalati come non confrontabili.
 
 ## Fonte dati
