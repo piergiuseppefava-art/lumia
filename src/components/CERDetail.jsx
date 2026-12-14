@@ -56,7 +56,7 @@ function DocumentPreview({ title, content, onClose, onDownload, t }) {
   )
 }
 
-export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) {
+export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, lang }) {
   const [, store] = useOrganization()
   const [generating, setGenerating] = useState(null)
   const [errors, setErrors] = useState({})
@@ -72,7 +72,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
     setGenerating(docKey)
     setErrors(prev => ({ ...prev, [docKey]: null }))
     try {
-      const { text, incompleto } = await generateCerDocument(docKey, cer, organizzazione)
+      const { text, incompleto } = await generateCerDocument(docKey, cer, organizzazione, { lang })
       store.saveCERDocument(cer.id, docKey, text, { incompleto })
     } catch (e) {
       setErrors(prev => ({ ...prev, [docKey]: e.message }))

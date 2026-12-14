@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
 import styles from './BollettaUpload.module.css'
 
-export default function BollettaUpload({ onDatiEstratti, t }) {
+export default function BollettaUpload({ onDatiEstratti, t, lang }) {
   const [stato, setStato] = useState('idle')
   const [errore, setErrore] = useState(null)
   const [datiEstratti, setDatiEstratti] = useState(null)
@@ -20,7 +20,7 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
 
     try {
       // Il server valida già i valori estratti: qui arrivano solo numeri coerenti
-      const dati = await extractBill(file)
+      const dati = await extractBill(file, { lang })
       setDatiEstratti(dati)
       onDatiEstratti(dati)
       setStato('successo')

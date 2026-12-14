@@ -187,7 +187,7 @@ export default function App() {
               consumoDaVerificare={org.consumoDaVerificare}
               consumoSalvato={org.consumoAnnuoDichiarato}
               onConfermaConsumo={() => store.aggiornaConsumoAnnuo({ tipo: 'conferma' })}
-              t={t.calc} tUpload={t.upload}
+              t={t.calc} tUpload={t.upload} lang={lang}
             />
           </ErrorBoundary>
         )}
@@ -203,12 +203,12 @@ export default function App() {
         )}
         {modulo === 'cer' && (
           <ErrorBoundary variant="inline">
-            <CERTab t={t.cer} />
+            <CERTab t={t.cer} lang={lang} />
           </ErrorBoundary>
         )}
         {modulo === 'esg' && (
           <ErrorBoundary variant="inline">
-            <ESGTab t={t.esg} />
+            <ESGTab t={t.esg} lang={lang} />
           </ErrorBoundary>
         )}
         </Suspense>

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AiError, generateCerDocument, generateEsgReport } from './ai.js'
+import { T } from '../i18n'
 
 const org = { nome: 'Acme', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 5 }
 
@@ -56,6 +57,22 @@ describe('client AI: documenti interrotti per lunghezza', () => {
   it('se il server non indica il troncamento (campo assente) il documento vale come completo', async () => {
     mockFetch(200, JSON.stringify({ text: '# Statuto' }))
     await expect(generateCerDocument('statuto', cer, org)).resolves.toMatchObject({ incompleto: false })
+  })
+})
+
+describe('client AI: lingua dei messaggi di errore', () => {
+  it('usa la lingua passata dal chiamante, non quella letta dal DOM', async () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'it' } })
+    mockFetch(429, JSON.stringify({ error: { code: 'rate_limited' } }))
+    const errore = await generateEsgReport(org, { E01: 10 }, { lang: 'en' }).catch((e) => e)
+    expect(errore.code).toBe('rate_limited')
+    expect(errore.message).toBe(T.en.aiErrors.rate_limited)
+  })
+
+  it('senza lingua indicata: italiano', async () => {
+    mockFetch(429, JSON.stringify({ error: { code: 'rate_limited' } }))
+    const errore = await generateCerDocument('statuto', { nome: 'CER' }, org).catch((e) => e)
+    expect(errore.message).toBe(T.it.aiErrors.rate_limited)
   })
 })
 

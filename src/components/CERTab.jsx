@@ -6,7 +6,7 @@ import ConfirmModal from './ConfirmModal'
 import { contaDocumentiCompleti, DOCUMENTI_CER } from '../domain/cer'
 import styles from './CERTab.module.css'
 
-export default function CERTab({ t }) {
+export default function CERTab({ t, lang }) {
   const [org, store] = useOrganization()
   const [view, setView] = useState('list')
   const [selectedCERId, setSelectedCERId] = useState(null)
@@ -52,6 +52,7 @@ export default function CERTab({ t }) {
           onBack={() => setView('list')}
           onDelete={() => handleDelete(selectedCER.id)}
           t={t}
+          lang={lang}
         />
       ) : (
       <div className={styles.wrap}>

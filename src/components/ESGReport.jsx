@@ -7,7 +7,7 @@ import { creaReportSalvato, reportSuperato, intestazioneReportPdf } from '../dom
 import MarkdownView from './MarkdownView'
 import styles from './ESGReport.module.css'
 
-export default function ESGReport({ onBack, score, risposte, organizzazione, t }) {
+export default function ESGReport({ onBack, score, risposte, organizzazione, t, lang }) {
   const [, store] = useOrganization()
   const [stato, setStato] = useState('idle')
   const [errore, setErrore] = useState(null)
@@ -20,7 +20,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     setStato('generating')
     setErrore(null)
     try {
-      const generato = await generateEsgReport(organizzazione, risposte)
+      const generato = await generateEsgReport(organizzazione, risposte, { lang })
       store.setESGReport(creaReportSalvato(generato, risposte))
     } catch (e) {
       setErrore(e.message)

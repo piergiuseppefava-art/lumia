@@ -10,7 +10,7 @@ import styles from './ESGTab.module.css'
 
 const EMPTY_ANSWERS = {}
 
-export default function ESGTab({ t }) {
+export default function ESGTab({ t, lang }) {
   const [org, store] = useOrganization()
   const [view, setView] = useState('dashboard')
   const [confirmReset, setConfirmReset] = useState(false)
@@ -99,6 +99,7 @@ export default function ESGTab({ t }) {
         risposte={risposte}
         organizzazione={org}
         t={t}
+        lang={lang}
       />
     )
   }

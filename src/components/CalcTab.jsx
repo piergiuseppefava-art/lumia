@@ -39,7 +39,7 @@ function CompareBar({ label, attualeCost, punCost }) {
   )
 }
 
-export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, consumoDaVerificare, consumoSalvato, onConfermaConsumo, t, tUpload }) {
+export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, consumoDaVerificare, consumoSalvato, onConfermaConsumo, t, tUpload, lang }) {
   const uid = useId()
   // Bolletta letta ma senza periodo né consumo annuo: si attende che l'utente indichi i mesi
   const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
@@ -139,7 +139,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     <div className={styles.wrap}>
       <div className={styles.inputSection}>
         <div className={styles.sectionTitle}>{t.upload}</div>
-        <BollettaUpload onDatiEstratti={handleDatiEstratti} t={tUpload} />
+        <BollettaUpload onDatiEstratti={handleDatiEstratti} t={tUpload} lang={lang} />
 
         {bollettaInAttesa && (
           <fieldset className={styles.mesiBox}>
