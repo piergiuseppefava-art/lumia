@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import catalogo from './offerte.json'
+import catalogo from '../../public/data/offerte.json'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from './riferimenti.js'
 
 /** Mesi interi tra il mese del PUN ('2026-10') e la data delle offerte ('2026-12-14'). */

@@ -134,9 +134,9 @@ describe('classifica', () => {
   })
 })
 
-describe('catalogo generato (src/data/offerte.json)', () => {
+describe('catalogo generato (public/data/offerte.json)', () => {
   it('ogni offerta ha i campi che il calcolo usa, con id unici', async () => {
-    const { default: catalogo } = await import('../data/offerte.json')
+    const { default: catalogo } = await import('../../public/data/offerte.json')
     const ids = new Set()
     for (const o of catalogo.offerte) {
       expect(ids.has(o.id)).toBe(false)

@@ -1,5 +1,5 @@
 /**
- * Confronto con le offerte del catalogo (src/data/offerte.json, generato da
+ * Confronto con le offerte del catalogo (public/data/offerte.json, generato da
  * scripts/importa-offerte.js dai dati aperti del Portale Offerte).
  *
  * Tutti i costi sono sulla stessa base del prezzo dell'utente (regola A):

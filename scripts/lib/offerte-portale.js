@@ -2,7 +2,7 @@
  * Selezione e normalizzazione delle offerte dagli open data del Portale Offerte
  * (ARERA / Acquirente Unico). Funzioni pure, testate con un estratto dei file reali
  * in tests/fixtures/. Lo script scripts/importa-offerte.js le usa per generare
- * src/data/offerte.json e docs/import-offerte.md.
+ * public/data/offerte.json e docs/import-offerte.md.
  *
  * Due fonti:
  * - XML del mercato libero (PO_Offerte_E_MLIBERO): prezzi delle componenti

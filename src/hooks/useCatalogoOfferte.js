@@ -1,21 +1,36 @@
 import { useEffect, useState } from 'react'
 
 /**
- * Catalogo offerte caricato solo quando serve: import() dinamico, così Vite mette
- * offerte.json in un file separato e la prima pagina non lo scarica.
+ * Catalogo offerte: file statico public/data/offerte.json (circa 570 kB, 60 kB
+ * compresso), scaricato con fetch solo da scheda Offerte e avviso contratto.
+ * Come file statico resta nella cache HTTP del browser e non viene analizzato come
+ * JavaScript; non pesa sul bundle. CSP: basta connect-src 'self'.
+ *
  * La promessa è condivisa: il file si scarica una volta sola anche se più componenti
- * lo chiedono; dopo un errore si riprova al montaggio successivo.
+ * lo chiedono; dopo un errore si riprova alla richiesta successiva.
  */
+export const URL_CATALOGO = '/data/offerte.json'
+
 let promessa = null
 
-export function caricaCatalogoOfferte() {
-  promessa ??= import('../data/offerte.json')
-    .then((modulo) => modulo.default)
-    .catch((errore) => {
-      promessa = null
-      throw errore
-    })
+export function caricaCatalogoOfferte(fetchFn = fetch) {
+  promessa ??= (async () => {
+    const risposta = await fetchFn(URL_CATALOGO)
+    if (!risposta.ok) throw new Error(`Catalogo offerte non disponibile (HTTP ${risposta.status})`)
+    // Se il file manca, il rewrite della SPA risponde con index.html: json() fallisce
+    const catalogo = await risposta.json()
+    if (!Array.isArray(catalogo?.offerte) || !catalogo.fonte) throw new Error('Risposta che non è il catalogo offerte')
+    return catalogo
+  })().catch((errore) => {
+    promessa = null
+    throw errore
+  })
   return promessa
+}
+
+/** Solo per i test: dimentica il catalogo già caricato. */
+export function _azzeraCatalogo() {
+  promessa = null
 }
 
 /** { catalogo: { fonte, offerte } | null, errore: Error | null } */

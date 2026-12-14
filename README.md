@@ -134,7 +134,8 @@ src/
   services/ai.js     client dell'endpoint AI con errori localizzati
   store/             stato dell'organizzazione (localStorage)
   domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
-  data/              offerte.json (generato), PUN e fattore di emissione, indicatori ESG con le soglie
+  data/              PUN e fattore di emissione, indicatori ESG con le soglie
+public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch
   utils/             calcoli, validazione, backup, PDF
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
@@ -202,7 +203,7 @@ Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportale
 
 **Nome del venditore.** L'XML del mercato libero contiene solo la Partita IVA: la ragione sociale viene dal CSV PLACET dello stesso giorno e, se il venditore non ha PLACET, dall'[Elenco venditori energia elettrica (EVE)](https://www.mase.gov.it/portale/elenco-venditori-energia-elettrica-eve) del MASE, allegato al decreto del 03/11/2026 (`scripts/dati/venditori-eve.csv`, 808 venditori, rigenerabile con `scripts/aggiorna-venditori-eve.js`). Il dominio del sito resta solo come ultima risorsa; oggi non serve per nessuna offerta.
 
-**Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `src/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN.
+**Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `public/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN.
 
 **Criterio di selezione** (dettagli e conteggi nel report, motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md)): offerte di sola energia elettrica per clienti in bassa tensione altri usi, valide alla data, a prezzo fisso o indicizzato al solo PUN, monorarie o F1/F2/F3, valide in tutta Italia, con componenti in €/anno o €/kWh senza scaglioni; per le PLACET, non domestiche, nazionali e con prezzi completi. Sono escluse anche le offerte fuori da limiti di plausibilità dichiarati (prezzo fisso 0,05–0,50 €/kWh, spread 0,02 €/kWh in meno fino a 0,15 in più, quota fissa fino a 1.500 €/anno): sono soprattutto PLACET a prezzi dissuasivi fino a 1,15 €/kWh, verificati sui documenti dei venditori.
 
