@@ -22,7 +22,7 @@ export default [
     },
   },
   {
-    files: ['api/**/*.js', 'tests/**/*.js', 'vite.config.js'],
+    files: ['api/**/*.js', 'tests/**/*.js', 'scripts/**/*.js', 'vite.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

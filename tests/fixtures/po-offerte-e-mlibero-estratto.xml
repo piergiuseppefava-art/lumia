@@ -1,0 +1,2146 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Estratto di PO_Offerte_E_MLIBERO_20261214.xml (Portale Offerte, open data: uso libero citando la fonte "Portale Offerte"). Offerte copiate senza modifiche, tranne quella marcata SINTETICA. -->
+<ListaOfferteMercatoLibero xmlns="http://www.acquirenteunico.it/schemas/SII_AU/OffertaRetail/01">
+    <!-- valida: fissa monoraria con energia verde standard e due quote fisse (E.ON) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>03429130234</PIVA_UTENTE>
+            <COD_OFFERTA>000362ESFML01XXLS16W0MEF0000C000</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>01</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>E.ON EnergiaChiara Easy - ECO</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta ECO a prezzo fisso 12 mesi. L’intero quantitativo di energia elettrica prelevata dal Cliente sarà certificato come prodotto in via esclusiva da impianti alimentati da fonti rinnovabili. Il presente contratto è coerente con la disciplina stabilita dalla Delibera ARERA ARG/elt 104/11 e successive modifiche e integrazioni. Qualora il Cliente decida di utilizzare il marchio “100% energia rinnovabile – E.ON” per la propria comunicazione s’impegna sin d’ora ad attenersi alle regole fissate dal Disciplinare d’uso del marchio che gli verrà consegnato al momento della richiesta.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Deposito cauzionale o fideiussione bancaria.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+                <MODALITA>04</MODALITA>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800999777</TELEFONO>
+                <URL_SITO_VENDITORE>www.eon-energia.com</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.eon-energia.com/informazioni-utili/Delibera-ARERA-di-prima-attuazione-DL-Bollette-PIVA-e</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <ValiditaOfferta>
+            <DATA_INIZIO>19/11/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>16/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Disp.del.111/06</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Mercato Capacità STG</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Commercializzazione e Vendita</NOME>
+            <DESCRIZIONE>Prezzo di commercializzazione e vendita</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>142.71000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo fisso di Gestione Energetica</NOME>
+            <DESCRIZIONE>Corrispettivo fisso di Gestione Energetica</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>50.00000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Sales Price</NOME>
+            <DESCRIZIONE>Prezzo Energia</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.21857</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Offerta sottoscrivibile dalla generalità dei clienti</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: indicizzata PUN con dispacciamento proprio (Iren), scade il 14/12/2026 -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>01178580997</PIVA_UTENTE>
+            <COD_OFFERTA>000208ESVFL05XX000IEAUOTAV261214</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>02</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>03</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>04</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>Iren Tua Azienda Luce Variabile</NOME_OFFERTA>
+            <DESCRIZIONE>Iren Tua Azienda Luce Variabile</DESCRIZIONE>
+            <DURATA>18</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>05</MODALITA>
+                <MODALITA>99</MODALITA>
+                <DESCRIZIONE>Account IME</DESCRIZIONE>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800969696</TELEFONO>
+                <URL_SITO_VENDITORE>www.irenlucegas.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.irenlucegas.it/business/offerte-luce-gas-pmi/iren-tua-azienda-luce-variabile</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>14/09/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>14/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>Altro,PagoPA,App,Sportell</DESCRIZIONE>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>99</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.016950</VALORE_DISP>
+            <NOME>Dispacciamento Mercato li</NOME>
+            <DESCRIZIONE>Dispacciamento Mercato libero -  Maggio 2026</DESCRIZIONE>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>COM.E Fissa 15 €/mese</NOME>
+            <DESCRIZIONE>un importo pari a 180 Euro per POD/anno (definito in bolletta COM.E Fissa)</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>180.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Spread</NOME>
+            <DESCRIZIONE>Spread</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.019800</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.019800</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.019800</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>In caso di Switch-in (cambio fornitore) la fornitura verrà attivata entro 3 mesi dalla conclusione del contratto. Per  altre richieste di fornitura (ad esempio subentro, voltura, attivazione) le tempistiche di  conclusione del Contratto sono indicate all'art. 2 delle Condizioni Generali di fornitura.  Eventuali corrispettivi previsti dal Fornitore per l’attivazione del Contratto sono dettagliati all’art. 20 delle Condizioni Generali di Fornitura e nelle Condizioni Economiche;  in ogni caso, sono fatti salvi i tempi richiesti per le attività del Distributore e la fatturazione di eventuali oneri previsti dal Distributore stesso.</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: indicizzata, una delle varianti Sorgenia -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>12874490159</PIVA_UTENTE>
+            <COD_OFFERTA>000390ESVFL01XXES015710010000000</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>NEXT E-BUSINESS LUCE SMART</NOME_OFFERTA>
+            <DESCRIZIONE>L'offerta prevede un prezzo  indicizzato al valore del PUN nelle diverse fasce, piu una Fee commerciale. E' previsto un costo fisso mensile. L'energia fornita proviene da fonti rinnovabili ed è inclusa nel prezzo per i primi 12 mesi.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Pagamento con SDD o Carta di Credito Ricorrente, in caso di pagamento con altra modalità , possibilità  di richiesta del deposito cauzionale, calcolato ai sensi del TIV</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800294333</TELEFONO>
+                <URL_SITO_VENDITORE>www.sorgenia.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.sorgenia.it/offerte-luce-e-gas-business</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>01/12/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>17/01/2027_00:00:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>Paypal</DESCRIZIONE>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Dispacciamento</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>10</TIPO_DISPACCIAMENTO>
+            <NOME>Corrispettivo del.566/21</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>Prezzo unitario della Fee Commerciale</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.027500</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.027500</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.027500</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Servizio commerciale</NOME>
+            <DESCRIZIONE>Quota fissa espressa in €/POD/anno</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>180.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>04</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Offerta a prezzo indicizzato</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: indicizzata con prezzi diversi per fascia (media semplice) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>09615761211</PIVA_UTENTE>
+            <COD_OFFERTA>035756ESVFL01XXPERSMIDA20240214P</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>GEA PUN MIDA</NOME_OFFERTA>
+            <DESCRIZIONE>offerta personalizzata non vendibile a terzi</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>su richiesta del fornitore</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>99</MODALITA>
+                <DESCRIZIONE>CANALE DIRETTO AZIENDA</DESCRIZIONE>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800745467</TELEFONO>
+                <URL_SITO_VENDITORE>www.gea-spa.it</URL_SITO_VENDITORE>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>19/02/2024_18:12:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2050_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <CONSUMO_MIN>0</CONSUMO_MIN>
+            <CONSUMO_MAX>0</CONSUMO_MAX>
+        </CaratteristicheOfferta>
+        <OffertaDual/>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <ComponentiRegolate>
+            <CODICE>01</CODICE>
+        </ComponentiRegolate>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>DISPACCIAMENTO</NOME>
+            <DESCRIZIONE>DISPACCIAMENTO</DESCRIZIONE>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>CORRISPETTIVO CAPACITA'</NOME>
+            <DESCRIZIONE>CORRISPETTIVO CAPACITA'</DESCRIZIONE>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>spread</NOME>
+            <DESCRIZIONE>spread</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.0044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.0044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>CCV108</NOME>
+            <DESCRIZIONE>COMPONENTE COMMERCIALIZZAZIONE VENDITA</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>108</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>OFFERTA PERSONALIZZATA</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: limiti di consumo 10.000-30.000 kWh e opzione verde opzionale (Edison) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>08526440154</PIVA_UTENTE>
+            <COD_OFFERTA>000190ESVFL14XXLEFLXX002X14XXXX5</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>Edison Flex Business Luce</NOME_OFFERTA>
+            <DESCRIZIONE>Edison Flex Business Luce garantisce un prezzo flessibile fedele alle quotazioni mensili del PUN Index GME. Edison Flex Business Luce e' dedicata ai clienti finali non domestici, alimentati in bassa o in media tensione,  con consumi annui fino a 30.000 kWh (consumo complessivo di tutti i siti del cliente), ad esclusione dei Condomini e delle Pubbliche Amministrazioni.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Non e' richiesta nessuna garanzia.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+                <MODALITA>04</MODALITA>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800141414</TELEFONO>
+                <URL_SITO_VENDITORE>www.edisonenergia.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>www.edisonenergia.it/edison/business/offerte-luce-in-store/flex-business-luce</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+            <ALTRO>Il PUN Index GME e' il prezzo di riferimento per l'acquisto dell'energia in Italia.</ALTRO>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>22/10/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>16/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <CONSUMO_MIN>10000</CONSUMO_MIN>
+            <CONSUMO_MAX>30000</CONSUMO_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Dispacciamento TIDE</NOME>
+            <DESCRIZIONE>Corrispettivo di dispacciamento previsto dal TIDE</DESCRIZIONE>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>10</TIPO_DISPACCIAMENTO>
+            <NOME>CMC</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Componente di commercializzazione fissa</NOME>
+            <DESCRIZIONE>Componente di commercializzazione fissa</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>216</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Contributo al consumo</NOME>
+            <DESCRIZIONE>Contributo al consumo</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.02</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.02</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.02</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Opzione Verde</NOME>
+            <DESCRIZIONE>Energia elettrica prodotta interamente da fonti rinnovabili.</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Fatturazione</ALTRO>
+            <DESCRIZIONE>La fatturazione avra' periodicita' mensile ad eccezione dei Clienti con Punti di Prelievo in bassa tensione e potenza disponibile inferiore o uguale a 16,5 kW per i quali sara' bimestrale ad eccezione della prima fattura che sara' mensile.</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Oneri accessori</ALTRO>
+            <DESCRIZIONE>Edison addebitera' un corrispettivo di valore pari a quelli previsti all'art. 11 del Testo Integrato di Vendita (attualmente pari a 23 euro) per ciascuna delle seguenti prestazioni eventualmente richieste dal cliente: attivazione della fornitura di un nuovo punto di prelievo, o di uno precedentemente disattivato; disattivazione della fornitura su richiesta del cliente finale; voltura; variazione di potenza.</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: POTENZA_MIN/MAX = 0, cioè nessun limite di potenza -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>09118690966</PIVA_UTENTE>
+            <COD_OFFERTA>024490ESVFL01XX00000000000005435</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>ECO EE INDEX AU 20 ON</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta a prezzo variabile applicabile ai soli clienti Altri Usi BT e MT</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>02 80886873</TELEFONO>
+                <URL_SITO_VENDITORE>https://www.ecoenergia.com</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.ecoenergia.com/altri-usi-20-on/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>13/05/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>12/05/2036_00:00:00</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <POTENZA_MIN>0</POTENZA_MIN>
+            <POTENZA_MAX>0</POTENZA_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Dispacciamento</NOME>
+            <DESCRIZIONE>Disp.del.111/06</DESCRIZIONE>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>PCV</NOME>
+            <DESCRIZIONE>PCV quota fissa</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>244.680000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Delta su PUN</NOME>
+            <DESCRIZIONE>Delta su PUN</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.020000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.020000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.020000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>NO</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: riservata a potenze impegnate da 4,5 a 50 kW -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>03052870213</PIVA_UTENTE>
+            <COD_OFFERTA>041667ESVML02XXWEBMONHPUNBTOFFER</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>ELECTRICITY_PLAN_PUN_BT_SMART_MONORARIA</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta web con prezzo indicizzato al PUN e spread</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>Al cliente finale non domestico il Fornitore si riserva la facoltà di richiedere idonea garanzia anche in presenza di domiciliazione bancaria. Per ulteriori dettagli si rimanda alle Condizioni Generali di Fornitura dell'offerta.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>01</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800191022</TELEFONO>
+                <URL_SITO_VENDITORE>https://www.primeo-energie.it/</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.primeo-energie.it/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>09/10/2026_17:00:00</DATA_INIZIO>
+            <DATA_FINE>01/01/2031_00:00:00</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <POTENZA_MIN>4.5</POTENZA_MIN>
+            <POTENZA_MAX>50</POTENZA_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>10</TIPO_DISPACCIAMENTO>
+            <NOME>MERCATO CAPACITA</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>QUOTA FISSA COMMERCIALIZZAZIONE E VENDITA</NOME>
+            <DESCRIZIONE>QUOTA FISSA COMMERCIALIZZAZIONE E VENDITA</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>180</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>QUOTA ENERGIA COMPONENTE ENERGIA</NOME>
+            <DESCRIZIONE>QUOTA ENERGIA COMPONENTE ENERGIA</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>02</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.015</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Condizioni</ALTRO>
+            <DESCRIZIONE>Il contratto ha durata indeterminata e il cliente può recedere in qualsiasi momento secondo le condizioni indicate da ARERA, mentre Aventron Sviluppo può recedere con preavviso di 3 o 6 mesi a seconda della tipologia di cliente. In caso di mancato pagamento, il fornitore può sospendere la somministrazione dopo formale costituzione in mora e successivamente risolvere il contratto, con addebito delle relative spese. Il contratto si risolve inoltre di diritto in caso di inadempimenti gravi del cliente, come dichiarazioni false, manomissione del contatore o mancata costituzione della garanzia richiesta. È prevista anche una condizione risolutiva automatica legata a eventi come la revoca dell'autorizzazione di Aventron o procedure concorsuali a carico del cliente. Infine, il contratto può risolversi per causa di forza maggiore che renda impossibile l'esecuzione delle prestazioni.</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: con sconti (non considerati) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>07824790963</PIVA_UTENTE>
+            <COD_OFFERTA>014850ESVOL01XX000CEBPMEA2612DPO</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>IMPRESA P.O. LUCE VARIABILE</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta di energia elettrica per clienti Business. Prezzo variabile e indicizzazione del prezzo legato alla quotazione PUN Index GME.</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>Eventuale deposito cauzionale secondo quanto stabilito dall’art. 15 delle CGC.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800122721</TELEFONO>
+                <URL_SITO_VENDITORE>https://web.compagnia-energetica.it/portaleofferte</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://compagnia-energetica.it/pagina-offerta/?Offerta=014850ESVOL01XX000CEBPMEA2612DPO</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>04/12/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <CONSUMO_MIN>0</CONSUMO_MIN>
+            <CONSUMO_MAX>500000</CONSUMO_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>DISPACCIAMENTO</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Quota fissa di commercializzazione e vendita</NOME>
+            <DESCRIZIONE>Quota fissa di commercializzazione e vendita</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>180</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Spread</NOME>
+            <DESCRIZIONE>Spread</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.008954</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>L'offerta è riservata ai nuovi clienti con fornitura in essere con altro operatore</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <Sconto>
+            <NOME>Sconto 12° mesi</NOME>
+            <DESCRIZIONE>Sconto 12° mesi</DESCRIZIONE>
+            <VALIDITA>02</VALIDITA>
+            <IVA_SCONTO>01</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>00</CONDIZIONE_APPLICAZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>180</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+    </offerta>
+    <!-- valida: sezione ZoneOfferta vuota, quindi nazionale -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>01745520211</PIVA_UTENTE>
+            <COD_OFFERTA>000368ESVOL02XX3185057X260811XVE</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>Alperia Power Index Caldaro</NOME_OFFERTA>
+            <DESCRIZIONE>L’offerta è rivolta a Clienti con utenze di tipologia Altri Usi per la fornitura di energia elettrica. Il prezzo dell'energia è composto dal PUN Index GME quartorario ed uno spread.  L’indice PUN Index GME è calcolato dal Gestore dei Mercati Energetici GME, come media dei prezzi zonali ponderata per le quantità relative alle offerte di acquisto accettate. - Das Angebot ist Kunden für die Lieferung von elektrischer Energie für andere Zwecke als den Hausgebrauch vorbehalten. Der angewandte Energiepreis setzt sich aus dem viertelstündlichen PUN Index GME und einem Spread zusammen. Der PUN Index GME ändert sich monatlich und wird vom Betreiber der Energiemärkte GME (Gestore dei Mercati Energetici), als Mittelwert der zonalen Preise, gewichtet nach den Mengen der akzeptierten Angebote, berechnet.</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800110055</TELEFONO>
+                <URL_SITO_VENDITORE>https://www.alperia.eu</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.alperia.eu/offerta/alperia-power-index-caldaro</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>11/08/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>10/01/2027_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>04</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Disp. del.111/06</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Corr. Capacità STG</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>11</TIPO_DISPACCIAMENTO>
+            <NOME>Reint. oneri salvaguardia</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>12</TIPO_DISPACCIAMENTO>
+            <NOME>Reint. oneri TG</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>CVS</NOME>
+            <DESCRIZIONE>Commercializzazione Vendita e Servizi: corrisponde ai costi fissi sostenuti per svolgere le attività di gestione commerciale dei clienti. - Vermarktung Verkauf und Dienste: entspricht den Fixkosten für die kommerzielle Verwaltung der Kunden.</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>132.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>SPREAD</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.013090</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Energia verde - Grüne Energie</NOME>
+            <DESCRIZIONE>Energia da Fonti rinnovabili - Energie aus erneuerbaren Quellen</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.000000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>04</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>L'offerta è rivolta a Clienti con utenze di tipologia Altri Usi per la fornitura di energia elettrica. Nell'offerta non sono inclusi eventuali ulteriori corrispettivi per l'esecuzione di prestazioni aggiuntive richieste dal Cliente, come, a titolo esemplificativo, ma non esaustivo: voltura, disattivazione della fornitura su richiesta del cliente finale, disattivazione della fornitura a seguito di morosità, riattivazione della fornitura a seguito di morosità, variazione di potenza di un punto già attivo su richiesta del cliente. Per tali prestazioni, oltre ai contributi applicati dall'impresa distributrice ai sensi del TIC, verrà applicato un contributo in quota fissa pari a 23,00 euro. In bolletta verranno aggiunte le imposte e l'IVA. Qualora suscettibili di inserimento automatico, saranno recepite nel contratto le disposizioni imposte da leggi o provvedimenti di pubbliche autorità o altri soggetti competenti che comportino modifiche, integrazioni o abrogazioni alle clausole del contratto o ai corrispettivi e/ o oneri allo stesso applicabili. Inoltre il contratto, in corso di vigenza, si intende modificato di diritto, mediante l'inserimento di clausole negoziali e regolamentazioni tecniche definite dall'Autorità di Regolazione per Energia Reti e Ambiente. Per quant'altro non specificato in questa sede si rimanda alle condizioni generali di fornitura che costituiscono parte integrante della presente offerta. - Das Angebot richtet sich an Kunden mit Stromlieferungen für Andere Zwecke. Im Angebot sind etwaige zusätzlich erbrachte und vom Kunden beantragte Leistungen nicht enthalten, wie beispielsweise, aber nicht vollständig: Umschreibung, Lieferungseinstellung auf Anfrage des Endkunden, Lieferungseinstellung wegen Zahlungssäumigkeit, Reaktivierung der Lieferung infolge von Zahlungssäumigkeit, Leistungsänderung eines aktiven Übergabepunktes auf Anfrage des Kunden. Für diese Leistungen wird neben den vom Verteilerunternehmen laut TIC angewandten Beträgen ein Grundgebührenbeitrag von 23,00 Euro angelastet. In der Rechnung werden  die Steuern und die MwSt. hinzugefügt. Falls eine automatische Einfügung vorgesehen ist, werden im Vertrag alle Bestimmungen aufgenommen, die vom Gesetz, von Beschlüssen öffentlicher Behörden oder von anderen zuständigen Rechtssubjekten erlassen werden und die eine Abänderung, Ergänzung oder Abschaffung von Vertragsklauseln oder von auf den Vertrag anwendbaren Entgelten und/oder Kosten zur Folge haben. Außerdem wird der Vertrag während seiner Geltungsdauer von Rechts wegen durch die Einfügung der von Zeit zu Zeit seitens der Regulierungsbehörde für Energie Netze und Umwelt festgelegten Geschäftsklauseln und technischen Regelungen abgeändert. Für alles Weitere hier nicht ausdrücklich Angeführte wird auf die Allgemeinen Lieferungsbedingungen verwiesen, die integrativer Bestandteil dieses Angebots sind.</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+        <ZoneOfferta/>
+    </offerta>
+    <!-- valida: chiamata "PLACET" ma trasmessa nel file del mercato libero -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>17046371005</PIVA_UTENTE>
+            <COD_OFFERTA>039612ESVFL01XXDOMINO00000000003</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>PLACET NON DOMESTICO VAR EE</NOME_OFFERTA>
+            <DESCRIZIONE>PLACET NON DOMESTICO VAR EE</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>Il cliente deve rientrare nella categoria prevista dall’offerta: Commodity: Elettrico Tipologia cliente: Non Domestico</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+                <MODALITA>99</MODALITA>
+                <DESCRIZIONE>Il cliente può aderire alla tariffa presso un’agenzia autorizzata, fornendo le informazioni relative al punto di fornitura e i dati personali richiesti. Al termine, riceve conferma dell’attivazione tramite email. Tutte le informazioni sono aggiornate e conformi agli standard ARERA per garantire trasparenza e confrontabilità tra le offerte.</DESCRIZIONE>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800135800</TELEFONO>
+                <URL_SITO_VENDITORE>https://dominoenergia.it/</URL_SITO_VENDITORE>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>04/03/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <ComponentiRegolate/>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Dispacciamento default</NOME>
+            <DESCRIZIONE>Dispacciamento default</DESCRIZIONE>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Corr. Cap. di mercato STG</NOME>
+            <DESCRIZIONE>Corrispettivo Capacità di mercato STG</DESCRIZIONE>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>13</TIPO_DISPACCIAMENTO>
+            <NOME>DispBT</NOME>
+            <DESCRIZIONE>DispBT</DESCRIZIONE>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>SPREAD</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.025</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.025</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.025</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo fisso di vendita</NOME>
+            <DESCRIZIONE>Corrispettivo fisso di vendita</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>216.0</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Attivazione del servizio</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: fissa con prezzo energia marcato "opzionale" (fuori dal verde conta comunque) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>07610960721</PIVA_UTENTE>
+            <COD_OFFERTA>022119ESFML01XXFXALTRIUSI175SWIN</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>01</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>02</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>03</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>04</TIPOLOGIA_ATT_CONTR>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>FXALTRIUSI175SWIN</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta Fissa Luce Altri Usi RID 24 mesi con oneri di recesso anticipato - NO CAMBI PIANO</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800145516</TELEFONO>
+                <URL_SITO_VENDITORE>www.camergasepower.com</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.camergasepower.com/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <ValiditaOfferta>
+            <DATA_INIZIO>23/11/2026_23:59:00</DATA_INIZIO>
+            <DATA_FINE>20/12/2026_23:59:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>AMERICAN EXPRESS</DESCRIZIONE>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>13</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>Oneri di Sbilanciamento</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>CORR.AL CONSUMO</NOME>
+            <DESCRIZIONE>PFIX+SBIL</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.175000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Oneri di commercializzazione</NOME>
+            <DESCRIZIONE>Oneri di commercializzazione</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>150.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>04</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Rinnovo Automatico a PUN</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: con sconti e spread marcato "opzionale" -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>15125541001</PIVA_UTENTE>
+            <COD_OFFERTA>034958ESVML01XXMYLITTLEBUFLEXCMD</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>MY LITTLE BUSINESS FLEX CONTROL MONORARIA 0-15 KW- DICE</NOME_OFFERTA>
+            <DESCRIZIONE>MY LITTLE BUSINESS FLEX CONTROL MONORARIA: OFFERTA RISERVATA ALLE PICCOLE AZIENDE DA 0 A 15 KW CON PUN MONORARIO OLTRE SPREAD DI 0,0105 EURO/KWH. SPESE DI COMMERCIALIZZAZIONE PARI A 94,00 EURO/POD/ANNO E CCV VARIABILI PARI A 0,002 EURO/KWH. DICEMBRE '26</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>0</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>01</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800821646</TELEFONO>
+                <URL_SITO_VENDITORE>https://apiugaseluce.it/</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://apiugaseluce.it/luce/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>02/12/2026_23:59:00</DATA_INIZIO>
+            <DATA_FINE>20/12/2026_23:59:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>04</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>02</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>Dispacciamento</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>DIFFERENZIALE RISPETTO A PUN</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.012000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>GRATIS</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <Sconto>
+            <NOME>DOMICILIAZIONE BOLLETTE</NOME>
+            <DESCRIZIONE>SCONTO RID</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>01</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>00</CONDIZIONE_APPLICAZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>12.000000</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+    </offerta>
+    <!-- scartata filtro 1: OFFERTA_SINGOLA = NO (solo dual fuel) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>02796290365</PIVA_UTENTE>
+            <COD_OFFERTA>000852DSVFL01XXFUTURADUALEEAUS01</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>NO</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>DUAL FUTURA EE AU R1</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta per utenze energia elettrica altri usi</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>059986667</TELEFONO>
+                <URL_SITO_VENDITORE>www.coimepaservizi.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>www.coimepaservizi.it</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>17/04/2026_23:59:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2099_23:59:00</DATA_FINE>
+        </ValiditaOfferta>
+        <OffertaDual>
+            <OFFERTE_CONGIUNTE_GAS>000852DSVML01XXFUTURADUALGASAU01</OFFERTE_CONGIUNTE_GAS>
+        </OffertaDual>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>04</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>DISPACCIAMENTO</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>10</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>CORRISPETTIVO CAPACITA'</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>QF</NOME>
+            <DESCRIZIONE>QF 198 ANNO</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>198.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>0,02498 SPREAD</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.024980</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.024980</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.024980</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>SPESE CONTRATTUALI</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+        <Sconto>
+            <NOME>SCONTO BENVENUTO</NOME>
+            <DESCRIZIONE>SCONTO BENVENUTO</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>02</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>99</CONDIZIONE_APPLICAZIONE>
+                <DESCRIZIONE_CONDIZIONE>CONTRATTO GAS</DESCRIZIONE_CONDIZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>05</UNITA_MISURA>
+                <PREZZO>25.000000</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+        <Sconto>
+            <NOME>SCONTO CONSUMI</NOME>
+            <DESCRIZIONE>SCONTO CONSUMI</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>01</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>99</CONDIZIONE_APPLICAZIONE>
+                <DESCRIZIONE_CONDIZIONE>CONTRATTO GAS</DESCRIZIONE_CONDIZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>03</TIPOLOGIA>
+                <UNITA_MISURA>03</UNITA_MISURA>
+                <PREZZO>0.002500</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+        <Sconto>
+            <NOME>SCONTO MAIL</NOME>
+            <DESCRIZIONE>SCONTO MAIL</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>02</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>01</CONDIZIONE_APPLICAZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>6.000000</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+        <Sconto>
+            <NOME>SCONTO SDD</NOME>
+            <DESCRIZIONE>SCONTO SDD</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>02</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>99</CONDIZIONE_APPLICAZIONE>
+                <DESCRIZIONE_CONDIZIONE>DOMICILIAZIONE</DESCRIZIONE_CONDIZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>6.000000</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+    </offerta>
+    <!-- scartata filtro 2: cliente domestico -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>01244170526</PIVA_UTENTE>
+            <COD_OFFERTA>001686ESVFL00XXPC1026DO000000000</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>01</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>+ CASA</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta EE a prezzo variabile per domestici</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>074220813</TELEFONO>
+                <URL_SITO_VENDITORE>www.piuenergia.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.piuenergia.it/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>13/10/2026_16:48:31</DATA_INIZIO>
+            <DATA_FINE>10/01/2027_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>14</TIPO_DISPACCIAMENTO>
+            <NOME>CdispD</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>Contributo a copertura dei costi per la spesa materia prima</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.044</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Quota comm.</NOME>
+            <DESCRIZIONE>Quota fissa di commercializzazione</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>144</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>03</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Il contratto è a tempo indeterminato.</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- scartata filtro 6: fasce F1/F23 (bioraria) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>04313920656</PIVA_UTENTE>
+            <COD_OFFERTA>023034ESVFL09XXCONLUCEALTRIUS426</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <DOMESTICO_RESIDENTE>03</DOMESTICO_RESIDENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>ConLuceAltriUsiPUN26</NOME_OFFERTA>
+            <DESCRIZIONE>ConLuceAltriUsiPUN26</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>n/a</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800987787</TELEFONO>
+                <URL_SITO_VENDITORE>https://convergenze.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://convergenze.it/it/servizi/energia/luce</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>01</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>20/04/2026_20:00:00</DATA_INIZIO>
+            <DATA_FINE>15/04/2027_13:00:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>altro</DESCRIZIONE>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>91</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>del.111</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>materia prima</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.028000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>91</FASCIA_COMPONENTE>
+                <PREZZO>0.028000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>QCV fissa</NOME>
+            <DESCRIZIONE>Commercializzazione quota fissa </DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>144.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>SBIL</NOME>
+            <DESCRIZIONE>Sbilanciamnto</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>02</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.009000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>91</FASCIA_COMPONENTE>
+                <PREZZO>0.009000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>nuove attivazioni</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- scartata filtro 7: limitazione geografica -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>05044850823</PIVA_UTENTE>
+            <COD_OFFERTA>001534ESVML01XXEExPUNxCASAUFFxMx</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>CON AMG LUCE CASA UFFICIO</NOME_OFFERTA>
+            <DESCRIZIONE>CON AMG LUCE CASA UFFICIO è l'offerta riservata ai clienti finali non domestici titolari di Punti di Prelievo alimentati in Bassa Tensione (BT) ad esclusione della Pubbliche amministrazioni con potenza impegnata minore o uguale a 6 Kw. I.L'offerta consente, a fronte di un contributo mensile di €.8,00 , di ottenere il prezzo dell'energia all'ingrosso (PUN). Oltre al PUN verranno fatturati servizi di rete, oneri generali e imposte definiti e aggiornati dalle Autorità competenti.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>È facoltà di AMG di richiedere al CLIENTE, all’atto di stipulazione del contratto di fornitura, il versamento di un deposito cauzionale o la prestazione di equivalente garanzia (quali ad es. domiciliazione bancaria, postale o su carta di credito delle bollette). La garanzia e/o l’ammontare del deposito cauzionale eventualmente richiesto sarà conforme a quanto previsto dalla Delibera ARERA 200/99 come modificata dalla Delibera ARERA 148/06 e s.m.i. e sarà riportato espressamente nelle condizioni economiche di fornitura.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800773399</TELEFONO>
+                <URL_SITO_VENDITORE>https://www.amg.pa.it/public/amg-portal/home</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.amg.pa.it/public/amg-portal/home/offerte-business/luce-business</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>06/08/2024_12:00:00</DATA_INIZIO>
+            <DATA_FINE>30/06/2027_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <POTENZA_MAX>6.0</POTENZA_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Disp. del.111/06</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Corr_Cap_di_Merc_STG</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Contributo mensile</NOME>
+            <DESCRIZIONE>Saranno fatturati al cliente 8 €/mese a copertura dei costi di erogazione del servizio, per un totale di 96€/punto di prelievo/anno.</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>96.0000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>01 Il CONTRATTO si intende perfezionato nel momento in cui il CLIENTE riceve l’accettazione scritta da parte di AMG, entro 45 (quarantacinque) giorni dalla data di sottoscrizione della Proposta, a mezzo raccomandata a/r, tramite SMS ovvero qualunque altro mezzo idoneo a certificare la ricezione della fornitura, a mezzo raccomandata a/r e con preavviso di 1 (uno) mese AMG si riserva la facoltà di non dare esecuzione alla somministrazione di energia elettrica nel caso in cui: a) il CLIENTE fornisca i propri dati in modo incompleto o non corretto; b) iscrizione del CLIENTE nel registro dei protesti e sottoposizione del medesimo a procedure esecutive e/o procedure concorsuali; c) pregressa morosità e/o situazione debitoria del CLIENTE nei confronti di AMG GAS e società alla stessa collegate; d) manomissione e/o anomalia segnalata dal Distributore riguardante il punto di prelievo oggetto della fornitura</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <ZoneOfferta>
+            <REGIONE>01</REGIONE>
+            <REGIONE>02</REGIONE>
+            <REGIONE>03</REGIONE>
+            <REGIONE>04</REGIONE>
+            <REGIONE>05</REGIONE>
+            <REGIONE>06</REGIONE>
+            <REGIONE>07</REGIONE>
+            <REGIONE>08</REGIONE>
+            <REGIONE>09</REGIONE>
+            <REGIONE>14</REGIONE>
+            <REGIONE>15</REGIONE>
+            <REGIONE>16</REGIONE>
+            <REGIONE>17</REGIONE>
+            <REGIONE>18</REGIONE>
+            <REGIONE>19</REGIONE>
+            <REGIONE>20</REGIONE>
+            <PROVINCIA>041</PROVINCIA>
+            <PROVINCIA>056</PROVINCIA>
+            <PROVINCIA>058</PROVINCIA>
+            <PROVINCIA>059</PROVINCIA>
+            <PROVINCIA>060</PROVINCIA>
+            <PROVINCIA>068</PROVINCIA>
+            <PROVINCIA>069</PROVINCIA>
+        </ZoneOfferta>
+        <ProdottiServiziAggiuntivi>
+            <NOME>nessuno</NOME>
+            <DETTAGLIO>nessuno</DETTAGLIO>
+        </ProdottiServiziAggiuntivi>
+    </offerta>
+    <!-- scartata filtro 8: componente in €/kW -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>08000190721</PIVA_UTENTE>
+            <COD_OFFERTA>028056ESVFL01XX00EVOBUSINESSLUCE</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>EVO BUSINESS LUCE</NOME_OFFERTA>
+            <DESCRIZIONE>OFFERTA RISERVATA AI CLIENTI ALTRI USI</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>NO</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>0802227404</TELEFONO>
+                <URL_SITO_VENDITORE>www.energiacomune.com</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.energiacomune.com/offerte-luce/evo-business-luce/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>17/06/2026_10:15:07</DATA_INIZIO>
+            <DATA_FINE>31/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <POTENZA_MAX>10.0</POTENZA_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>11</TIPO_DISPACCIAMENTO>
+            <NOME>Articolo 25 Bis</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Capacity Market</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Corrispettivo unitario de</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>13</TIPO_DISPACCIAMENTO>
+            <NOME>Disp BT</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>SPREAD</NOME>
+            <DESCRIZIONE>SPREAD</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.330000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.330000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.330000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo di Commercializzazione e Vendita Potenza</NOME>
+            <DESCRIZIONE>Corrispettivo di Commercializzazione e Vendita Potenza è la componente a copertura dei costi di gestione commerciale.</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>10.000000</PREZZO>
+                <UNITA_MISURA>02</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>ATTIVAZIONE</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- scartata filtro 9: prezzi a scaglioni o a tempo -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>09080630966</PIVA_UTENTE>
+            <COD_OFFERTA>024349ESVFL01XXDINAMI16520241101</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>DINAMICA PRO 16.5_20 SP</NOME_OFFERTA>
+            <DESCRIZIONE>OFFERTA DI ENERGIA ELETTRICA RISERVATA ALLA TUA PARTITA IVA O PER IL TUO CONDOMINIO</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Non previste</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>222471235</TELEFONO>
+                <URL_SITO_VENDITORE>https://proenergyspa.it/</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.proenergyspa.it/supporto</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>01</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>18/02/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2050_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Prezzo Dispacciamento</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Corrispettivo Capacità</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo per la Commercializzazione e la Vendita</NOME>
+            <DESCRIZIONE>Corrispettivo per la Commercializzazione e la Vendita</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>198.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Prezzo quota Energia</NOME>
+            <DESCRIZIONE>Prezzo quota Energia</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+                <PeriodoValidita>
+                    <VALIDO_FINO>12/2000</VALIDO_FINO>
+                </PeriodoValidita>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+                <PeriodoValidita>
+                    <VALIDO_FINO>12/2000</VALIDO_FINO>
+                </PeriodoValidita>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+                <PeriodoValidita>
+                    <VALIDO_FINO>12/2000</VALIDO_FINO>
+                </PeriodoValidita>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.022000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>nessuna condizione</ALTRO>
+            <DESCRIZIONE>nessuna condizione</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- scartata filtro 4: FLAT. SINTETICA: nessuna offerta FLAT nel file del 14/12/2026; è la E.ON sopra con TIPO_OFFERTA = 03 e codice FLAT... -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>03429130234</PIVA_UTENTE>
+            <COD_OFFERTA>FLAT62ESFML01XXLS16W0MEF0000C000</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>03</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>E.ON EnergiaChiara Easy - ECO</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta ECO a prezzo fisso 12 mesi. L’intero quantitativo di energia elettrica prelevata dal Cliente sarà certificato come prodotto in via esclusiva da impianti alimentati da fonti rinnovabili. Il presente contratto è coerente con la disciplina stabilita dalla Delibera ARERA ARG/elt 104/11 e successive modifiche e integrazioni. Qualora il Cliente decida di utilizzare il marchio “100% energia rinnovabile – E.ON” per la propria comunicazione s’impegna sin d’ora ad attenersi alle regole fissate dal Disciplinare d’uso del marchio che gli verrà consegnato al momento della richiesta.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Deposito cauzionale o fideiussione bancaria.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+                <MODALITA>04</MODALITA>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800999777</TELEFONO>
+                <URL_SITO_VENDITORE>www.eon-energia.com</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.eon-energia.com/informazioni-utili/Delibera-ARERA-di-prima-attuazione-DL-Bollette-PIVA-e</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <ValiditaOfferta>
+            <DATA_INIZIO>19/11/2026_00:00:00</DATA_INIZIO>
+            <DATA_FINE>16/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Disp.del.111/06</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>09</TIPO_DISPACCIAMENTO>
+            <NOME>Mercato Capacità STG</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Commercializzazione e Vendita</NOME>
+            <DESCRIZIONE>Prezzo di commercializzazione e vendita</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>142.71000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo fisso di Gestione Energetica</NOME>
+            <DESCRIZIONE>Corrispettivo fisso di Gestione Energetica</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>50.00000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Sales Price</NOME>
+            <DESCRIZIONE>Prezzo Energia</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.21857</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>01</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Offerta sottoscrivibile dalla generalità dei clienti</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- valida: indicizzata senza spread (PUN + 0) con sola quota fissa (Edison World) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>08526440154</PIVA_UTENTE>
+            <COD_OFFERTA>000190ESVFL19XXLEWD1X002X19XXXX5</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>Edison World Business Luce</NOME_OFFERTA>
+            <DESCRIZIONE>Edison World Luce Business e' riservata ai clienti finali non domestici, alimentati in bassa o in media tensione, con consumi annui fino a 10.000 kWh, ad esclusione delle Pubbliche Amministrazioni. Nel caso di superamento della soglia indicata, verra' applicato un corrispettivo pari a 0,03 €/kWh applicato a ciascun kWh consumato oltre la soglia dei 10.000 kWh/annui e alle relative perdite di rete. Il conteggio dei consumi eccedenti la soglia si azzerera' ogni 12 mesi di fornitura. Il corrispettivo si intende invariabile per 12 mesi.</DESCRIZIONE>
+            <DURATA>12</DURATA>
+            <GARANZIE>Non e' richiesta nessuna garanzia.</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+                <MODALITA>04</MODALITA>
+                <MODALITA>05</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>800141414</TELEFONO>
+                <URL_SITO_VENDITORE>www.edisonenergia.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>www.edisonenergia.it/edison/business/luce/world-business-luce</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+            <ALTRO>Il PUN Index GME e' il prezzo di riferimento per l'acquisto dell'energia in Italia.</ALTRO>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>14/04/2026_13:45:00</DATA_INIZIO>
+            <DATA_FINE>16/12/2026_23:59:59</DATA_FINE>
+        </ValiditaOfferta>
+        <CaratteristicheOfferta>
+            <CONSUMO_MIN>0</CONSUMO_MIN>
+            <CONSUMO_MAX>10000</CONSUMO_MAX>
+        </CaratteristicheOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <NOME>Dispacciamento TIDE</NOME>
+            <DESCRIZIONE>Corrispettivo di dispacciamento previsto dal TIDE</DESCRIZIONE>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>10</TIPO_DISPACCIAMENTO>
+            <NOME>CMC</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Contributo mensile</NOME>
+            <DESCRIZIONE>Contributo mensile</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>298.8</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Opzione Verde</NOME>
+            <DESCRIZIONE>Energia elettrica prodotta interamente da fonti rinnovabili.</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.003</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Fatturazione</ALTRO>
+            <DESCRIZIONE>La fatturazione avra' periodicita' mensile ad eccezione dei Clienti con Punti di Prelievo in bassa tensione e potenza disponibile inferiore o uguale a 16,5 kW per i quali sara' bimestrale ad eccezione della prima fattura che sara' mensile.</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Oneri accessori</ALTRO>
+            <DESCRIZIONE>Edison addebitera' un corrispettivo di valore pari a quelli previsti all'art. 11 del Testo Integrato di Vendita (attualmente pari a 23 euro) per ciascuna delle seguenti prestazioni eventualmente richieste dal cliente: attivazione della fornitura di un nuovo punto di prelievo, o di uno precedentemente disattivato; disattivazione della fornitura su richiesta del cliente finale; voltura; variazione di potenza.</DESCRIZIONE>
+            <LIMITANTE>01</LIMITANTE>
+        </CondizioniContrattuali>
+        <Sconto>
+            <NOME>Bonus</NOME>
+            <DESCRIZIONE>L'offerta garantisce un Bonus di 4,17€/mese per ogni mese di permanenza di fornitura, per un totale annuo potenzialmente pari a 50€ per ogni anno di fornitura.</DESCRIZIONE>
+            <VALIDITA>02</VALIDITA>
+            <IVA_SCONTO>01</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>00</CONDIZIONE_APPLICAZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>50</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+    </offerta>
+    <!-- valida: verde standard a 0,000001 €/kWh più prezzo energia marcato "opzionale" (ENERCOM) -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>01262680190</PIVA_UTENTE>
+            <COD_OFFERTA>000732ESFML01XXE5EB2612XXXXXXXXX</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>01</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>01</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>FIX LUCE BUSINESS 36</NOME_OFFERTA>
+            <DESCRIZIONE>Offerta MONORARIA con energia verde dedicata ai clienti business fino ad un consumo massimo di 20.000 kWh/anno  con prezzo della componente energia fisso e invariabile per 60 mesi.</DESCRIZIONE>
+            <DURATA>60</DURATA>
+            <GARANZIE>Nessuna</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>03</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>0373893511</TELEFONO>
+                <URL_SITO_VENDITORE>www.enercomlucegas.it</URL_SITO_VENDITORE>
+                <URL_OFFERTA>https://www.enercom.it/offerte-business/offerte-luce-gas/fix-luce-business-60/</URL_OFFERTA>
+            </Contatti>
+        </DettaglioOfferta>
+        <ValiditaOfferta>
+            <DATA_INIZIO>03/12/2026_23:59:00</DATA_INIZIO>
+            <DATA_FINE>15/01/2027_23:59:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>02</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>03</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>04</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>Bonifico</DESCRIZIONE>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>01</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>Dispacciamento TIDE</NOME>
+        </Dispacciamento>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>13</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>DispBT</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo Mercato Capacita</NOME>
+            <DESCRIZIONE>Corrispettivo Mercato Capacita</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.010002</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo annuo</NOME>
+            <DESCRIZIONE>Corrispettivo annuo</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>144.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Corrispettivo per il consumo</NOME>
+            <DESCRIZIONE>Corrispettivo per il consumo</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>04</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.156000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>Energia Verde</NOME>
+            <DESCRIZIONE>Energia Verde</DESCRIZIONE>
+            <TIPOLOGIA>01</TIPOLOGIA>
+            <MACROAREA>06</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.000001</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>04</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Il contratto ha durata determinata di 3 anni con tacito rinnovo.</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>05</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>In caso di recesso anticipato (switch out o variazioni delle condizioni economiche) rispetto alla scadenza contrattualmente prevista, la parte recedente sarà tenuta al pagamento di un onere di recesso anticipato che sarà calcolato ai sensi della normativa vigente, prevedendo che, in ogni caso, l'importo non sarà superiore a 3€ x kW di potenza contrattualmente impegnata x n° mesi interessati dal recesso. L’importo così determinato rappresenta il limite massimo applicabile e potrà essere ridotto qualora la perdita economica direttamente subita da Enercom, derivante dal recesso anticipato, dovesse risultare inferiore a tale valore. A titolo puramente esemplificativo: per un cliente con 10kW di potenza contrattualmente impegnata e che recede al 36° mese di fornitura l'onere di recesso anticipato sarà pari al massimo a: 3€x10kWx24mesi =720€</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+    </offerta>
+    <!-- scartata per plausibilità: "PREZZO FIX" trasmessa come variabile, spread 0,22 €/kWh -->
+    <offerta>
+        <IdentificativiOfferta>
+            <PIVA_UTENTE>03774020402</PIVA_UTENTE>
+            <COD_OFFERTA>041936ESVFL01XXSACPREZZOFIXRSAEE</COD_OFFERTA>
+        </IdentificativiOfferta>
+        <DettaglioOfferta>
+            <TIPO_MERCATO>01</TIPO_MERCATO>
+            <OFFERTA_SINGOLA>SI</OFFERTA_SINGOLA>
+            <TIPO_CLIENTE>02</TIPO_CLIENTE>
+            <TIPO_OFFERTA>02</TIPO_OFFERTA>
+            <TIPOLOGIA_ATT_CONTR>99</TIPOLOGIA_ATT_CONTR>
+            <NOME_OFFERTA>SACPREZZOFIXPUAEE</NOME_OFFERTA>
+            <DESCRIZIONE>SACPREZZOFIXPUAEE</DESCRIZIONE>
+            <DURATA>-1</DURATA>
+            <GARANZIE>Dep. cauzionale bonifico/BP</GARANZIE>
+            <ModalitaAttivazione>
+                <MODALITA>02</MODALITA>
+            </ModalitaAttivazione>
+            <Contatti>
+                <TELEFONO>0547331039</TELEFONO>
+                <URL_SITO_VENDITORE>www.sacenergy.it</URL_SITO_VENDITORE>
+            </Contatti>
+        </DettaglioOfferta>
+        <RiferimentiPrezzoEnergia>
+            <IDX_PREZZO_ENERGIA>12</IDX_PREZZO_ENERGIA>
+        </RiferimentiPrezzoEnergia>
+        <ValiditaOfferta>
+            <DATA_INIZIO>09/12/2025_23:59:00</DATA_INIZIO>
+            <DATA_FINE>31/12/2026_23:59:00</DATA_FINE>
+        </ValiditaOfferta>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>01</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>04</MODALITA_PAGAMENTO>
+        </MetodoPagamento>
+        <MetodoPagamento>
+            <MODALITA_PAGAMENTO>99</MODALITA_PAGAMENTO>
+            <DESCRIZIONE>Bonifico bancario</DESCRIZIONE>
+        </MetodoPagamento>
+        <TipoPrezzo>
+            <TIPOLOGIA_FASCE>03</TIPOLOGIA_FASCE>
+        </TipoPrezzo>
+        <Dispacciamento>
+            <TIPO_DISPACCIAMENTO>01</TIPO_DISPACCIAMENTO>
+            <VALORE_DISP>0.000000</VALORE_DISP>
+            <NOME>Dispacciamento TIDE</NOME>
+        </Dispacciamento>
+        <ComponenteImpresa>
+            <NOME>PREZZO ENERGIA</NOME>
+            <DESCRIZIONE>PREZZO ENERGIA</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>02</MACROAREA>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>01</FASCIA_COMPONENTE>
+                <PREZZO>0.220000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>02</FASCIA_COMPONENTE>
+                <PREZZO>0.220000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+            <IntervalloPrezzi>
+                <FASCIA_COMPONENTE>03</FASCIA_COMPONENTE>
+                <PREZZO>0.220000</PREZZO>
+                <UNITA_MISURA>03</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <ComponenteImpresa>
+            <NOME>PREZZO FISSO</NOME>
+            <DESCRIZIONE>PREZZO FISSO MENSILE</DESCRIZIONE>
+            <TIPOLOGIA>02</TIPOLOGIA>
+            <MACROAREA>01</MACROAREA>
+            <IntervalloPrezzi>
+                <PREZZO>180.000000</PREZZO>
+                <UNITA_MISURA>01</UNITA_MISURA>
+            </IntervalloPrezzi>
+        </ComponenteImpresa>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>04</TIPOLOGIA_CONDIZIONE>
+            <DESCRIZIONE>Rinnovo automatico tramite tacito consenso con prezzo variabile PUN+spread</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+        <CondizioniContrattuali>
+            <TIPOLOGIA_CONDIZIONE>99</TIPOLOGIA_CONDIZIONE>
+            <ALTRO>Deposito cauzionale</ALTRO>
+            <DESCRIZIONE>Con pagamento bollettino postale, bonifico o in caso di bonus sociali consultare le CTE per i dettagli</DESCRIZIONE>
+            <LIMITANTE>02</LIMITANTE>
+        </CondizioniContrattuali>
+        <Sconto>
+            <NOME>SCONTO SDD</NOME>
+            <DESCRIZIONE>SCONTO SDD</DESCRIZIONE>
+            <VALIDITA>01</VALIDITA>
+            <IVA_SCONTO>02</IVA_SCONTO>
+            <Condizione>
+                <CONDIZIONE_APPLICAZIONE>99</CONDIZIONE_APPLICAZIONE>
+                <DESCRIZIONE_CONDIZIONE>PAGAMENTO SDD MENSILE</DESCRIZIONE_CONDIZIONE>
+            </Condizione>
+            <PrezziSconto>
+                <TIPOLOGIA>01</TIPOLOGIA>
+                <UNITA_MISURA>01</UNITA_MISURA>
+                <PREZZO>12.000000</PREZZO>
+            </PrezziSconto>
+        </Sconto>
+    </offerta>
+</ListaOfferteMercatoLibero>
