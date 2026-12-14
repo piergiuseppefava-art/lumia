@@ -70,7 +70,12 @@ function esgAnswers(v) {
 function esgScore(v) {
   if (!isObj(v)) return null
   const n = (x) => Math.min(100, Math.max(0, Math.round(num(x))))
-  return { E: n(v.E), S: n(v.S), G: n(v.G), total: n(v.total), classe: ['A', 'B', 'C', 'D', 'E'].includes(v.classe) ? v.classe : 'E' }
+  return {
+    E: n(v.E), S: n(v.S), G: n(v.G), total: n(v.total),
+    classe: ['A', 'B', 'C', 'D', 'E'].includes(v.classe) ? v.classe : 'E',
+    // Senza versione lo score è del metodo iniziale: resta non confrontabile (vedi scoreConfrontabile)
+    ...(Number.isInteger(v.scoringVersion) && v.scoringVersion > 0 ? { scoringVersion: v.scoringVersion } : {}),
+  }
 }
 
 function organization(v) {

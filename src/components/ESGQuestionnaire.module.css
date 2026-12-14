@@ -274,3 +274,6 @@
   transition: all 0.15s;
 }
 .primaryBtn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+/* Domanda che non riguarda l'organizzazione (es. CdA con amministratore unico) */
+.notApplicable { opacity: 0.55; }

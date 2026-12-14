@@ -284,3 +284,15 @@
   border-radius: 2px;
   transition: width 0.4s ease;
 }
+
+/* Avviso: score salvati con un metodo di calcolo precedente */
+.methodNote {
+  border: 1px solid var(--amber);
+  border-radius: var(--radius);
+  background: rgba(245, 166, 35, 0.06);
+  padding: 10px 14px;
+  margin-bottom: 1.25rem;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}

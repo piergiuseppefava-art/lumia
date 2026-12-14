@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useOrganization } from '../store/organization.store'
-import { ESG_INDICATORS, calcolaScoreESG, contaRisposte, TOTAL_INDICATORS, getColorByClass, getColorByScore } from '../data/esg-indicators'
+import { ESG_INDICATORS, getColorByClass, getColorByScore } from '../data/esg-indicators'
+import { calcolaScoreESG, contaRisposte, contaDomande, scoreConfrontabile } from '../domain/esg'
 import { FATTORE_EMISSIONI } from '../data/offerte'
 import ESGQuestionnaire from './ESGQuestionnaire'
 import ESGReport from './ESGReport'
@@ -16,7 +17,11 @@ export default function ESGTab({ t }) {
 
   const risposte = org.esg?.risposte || EMPTY_ANSWERS
   const completate = contaRisposte(risposte)
-  const percentualeCompletamento = Math.round((completate / TOTAL_INDICATORS) * 100)
+  const domande = contaDomande(risposte)
+  const percentualeCompletamento = Math.round((completate / domande) * 100)
+  // Score salvati con un metodo di calcolo precedente: non confrontabili con quello attuale
+  const scoreSalvatiObsoleti = [org.esg?.score, ...(org.esg?.storico ?? []).map((s) => s.score)]
+    .some((s) => s && !scoreConfrontabile(s))
 
   const scoreCorrente = useMemo(() => {
     if (completate === 0) return null
@@ -115,11 +120,15 @@ export default function ESGTab({ t }) {
         </div>
       </div>
 
+      {scoreSalvatiObsoleti && (
+        <div className={styles.methodNote} role="note">{t.scoreObsoleti}</div>
+      )}
+
       <div className={styles.statsRow}>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t.completion}</div>
           <div className={styles.statValBig}>{percentualeCompletamento}%</div>
-          <div className={styles.statSub}>{completate}/{TOTAL_INDICATORS} {t.indicators}</div>
+          <div className={styles.statSub}>{completate}/{domande} {t.indicators}</div>
           <div className={styles.progressBar}>
             <div className={styles.progressFill} style={{ width: `${percentualeCompletamento}%` }} />
           </div>

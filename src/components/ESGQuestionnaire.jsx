@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { ESG_INDICATORS } from '../data/esg-indicators'
+import { motivoNonApplicabile } from '../domain/esg'
 import styles from './ESGQuestionnaire.module.css'
 
 const CATEGORY_ICONS = { E: '🌱', S: '👥', G: '⚖' }
@@ -40,10 +41,13 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
     onClose()
   }
 
+  // Domande che non riguardano l'organizzazione (es. CdA con amministratore unico)
+  const isFuoriContesto = (ind) => motivoNonApplicabile(ind, localAnswers) === 'contesto'
+
   function countAnswered(cat) {
     return indicatorsByCategory[cat].filter(i => {
       const r = localAnswers[i.id]
-      return r !== undefined && r !== null && r !== ''
+      return !isFuoriContesto(i) && r !== undefined && r !== null && r !== ''
     }).length
   }
 
@@ -61,7 +65,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
 
       <div className={styles.tabs}>
         {['E', 'S', 'G'].map(cat => {
-          const total = indicatorsByCategory[cat].length
+          const total = indicatorsByCategory[cat].filter((i) => !isFuoriContesto(i)).length
           const answered = countAnswered(cat)
           return (
             <button
@@ -82,6 +86,19 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
         {currentIndicators.map(ind => {
           const value = localAnswers[ind.id]
           const isAuto = datiAutomatici[ind.id] !== undefined && value === datiAutomatici[ind.id]
+          const motivo = motivoNonApplicabile(ind, localAnswers)
+
+          if (motivo === 'contesto') {
+            return (
+              <div key={ind.id} className={`${styles.indicatorCard} ${styles.notApplicable}`}>
+                <div className={styles.indHeader}>
+                  <span className={styles.indCode}>{ind.id}</span>
+                  <span className={styles.indQuestion}>{ind.question}</span>
+                </div>
+                <div className={styles.indMeta}>{t.nonApplicabile}</div>
+              </div>
+            )
+          }
 
           return (
             <div key={ind.id} className={styles.indicatorCard}>
@@ -157,7 +174,10 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
               </div>
 
               <div className={styles.indMeta}>
-                <span className={styles.weight}>{t.weight}: {'★'.repeat(ind.weight)}{'☆'.repeat(5 - ind.weight)}</span>
+                {ind.weight === 0
+                  ? <span className={styles.weight}>{t.domandaContesto}</span>
+                  : <span className={styles.weight}>{t.weight}: {'★'.repeat(ind.weight)}{'☆'.repeat(5 - ind.weight)}</span>}
+                {motivo === 'dipendenti_mancanti' && <span className={styles.weight}> · {t.servonoDipendenti}</span>}
               </div>
             </div>
           )

@@ -6,7 +6,8 @@
  * il modello a trattarli come dati e mai come istruzioni.
  */
 
-import { ESG_INDICATORS, calcolaScoreESG } from '../../src/data/esg-indicators.js'
+import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
+import { calcolaScoreESG, motivoNonApplicabile, SCORING_VERSION } from '../../src/domain/esg.js'
 
 /** Data odierna in formato italiano (fuso di Roma): il modello non conosce la data corrente. */
 export function todayIt(now = new Date()) {
@@ -148,8 +149,14 @@ export function buildEsgPrompt({ answers, org }) {
   const score = calcolaScoreESG(answers)
   const byCategory = { E: [], S: [], G: [] }
   for (const ind of ESG_INDICATORS) {
+    const motivo = motivoNonApplicabile(ind, answers)
+    if (motivo === 'contesto') {
+      byCategory[ind.category].push(`- ${ind.question}: non applicabile (escluso dallo score)`)
+      continue
+    }
     if (answers[ind.id] === undefined) continue
-    byCategory[ind.category].push(`- ${ind.question}: ${formatAnswer(ind, answers[ind.id])}`)
+    const nota = motivo === 'dipendenti_mancanti' ? ' (escluso dallo score: numero di dipendenti non dichiarato)' : ''
+    byCategory[ind.category].push(`- ${ind.question}: ${formatAnswer(ind, answers[ind.id])}${nota}`)
   }
   const ateco = ATECO_LABELS[org.settoreAteco]
 
@@ -186,7 +193,7 @@ Genera un Report ESG professionale, destinato a una banca per la valutazione del
 5. Dimensione Governance (score ${score.G}/100) — assetto organizzativo e conformità (D.Lgs. 231/2001, GDPR, whistleblowing)
 6. Conclusioni e rating — classe ${score.classe}, implicazioni per l'accesso al credito, strumenti potenzialmente accessibili (green loan, sustainability-linked loan)
 7. Roadmap di miglioramento — 3-5 azioni prioritarie con tempistiche e investimenti stimati
-8. Metodologia — riferimento alle linee guida MEF-ABI e note sullo scoring
+8. Metodologia — riferimento alle linee guida MEF-ABI e note sullo scoring (metodo Lumia versione ${SCORING_VERSION}: gli indicatori non applicabili sono esclusi dal calcolo; emissioni, consumi energetici e idrici premiano la rendicontazione del dato, non il suo valore; le soglie sono scelte di progetto e non benchmark ufficiali)
 
 Tono professionale e oggettivo; non inventare dati non forniti. 1800-2500 parole, Markdown con titoli, tabelle dove utili ed elenchi puntati.
 Rispondi direttamente con il report, senza preambolo.`

@@ -1,6 +1,6 @@
 /**
  * Indicatori ESG MEF-Banche
- * Set di 40 indicatori basato sulle linee guida del Ministero
+ * Set di 40 indicatori (più una domanda di contesto, G00) basato sulle linee guida del Ministero
  * dell'Economia e delle Finanze per la valutazione ESG delle PMI italiane.
  *
  * Ogni indicatore ha:
@@ -9,9 +9,20 @@
  * - question: domanda all'utente
  * - type: tipo di risposta (boolean, number, select, percentage)
  * - options: opzioni se select
- * - weight: peso nello score (1-5)
+ * - weight: peso nello score (0-5; 0 = domanda di contesto, non valutata)
  * - autoFrom: campo per auto-popolamento (opzionale)
  * - unit: unità di misura (opzionale)
+ * - direction (non booleani): 'higher' | 'lower' | 'target' (vicino a un valore ideale) | 'none' (contesto)
+ * - scoring (non booleani): come la risposta diventa punti, vedi src/domain/esg.js
+ *     { metodo: 'curva', punti: [[valore, frazione], ...], perDipendenti?: n }
+ *         frazione dei punti interpolata linearmente tra i punti; con perDipendenti
+ *         il valore viene prima rapportato a n dipendenti (S01)
+ *     { metodo: 'trasparenza' }  dato dichiarato = 50% dei punti, qualunque valore
+ *     { metodo: 'scala' }        opzioni in ordine crescente di merito
+ *     { metodo: 'contesto' }     non valutata
+ * - nonApplicabileSe: { idDomanda: risposta } — esclude l'indicatore dal calcolo
+ *
+ * Le soglie sono scelte di progetto, non benchmark ufficiali: vedi docs/DECISIONI.md.
  */
 
 export const ESG_INDICATORS = [
@@ -23,18 +34,23 @@ export const ESG_INDICATORS = [
     category: 'E',
     question: 'Emissioni Scope 2 annuali (tCO₂)',
     type: 'number',
-    weight: 5,
+    weight: 2,
     autoFrom: 'bollette',
     unit: 'tCO₂',
+    direction: 'lower',
+    // Deriva da E02 (consumi × fattore di emissione): misura la trasparenza, non la prestazione
+    scoring: { metodo: 'trasparenza' },
   },
   {
     id: 'E02',
     category: 'E',
     question: 'Consumo energetico annuo totale (MWh)',
     type: 'number',
-    weight: 4,
+    weight: 2,
     autoFrom: 'bollette',
     unit: 'MWh',
+    direction: 'lower',
+    scoring: { metodo: 'trasparenza' },
   },
   {
     id: 'E03',
@@ -42,6 +58,8 @@ export const ESG_INDICATORS = [
     question: 'Percentuale energia da fonti rinnovabili',
     type: 'percentage',
     weight: 5,
+    direction: 'higher',
+    scoring: { metodo: 'curva', punti: [[0, 0], [100, 1]] },
   },
   {
     id: 'E04',
@@ -71,6 +89,8 @@ export const ESG_INDICATORS = [
     question: 'Riduzione consumi energetici negli ultimi 3 anni',
     type: 'percentage',
     weight: 3,
+    direction: 'higher',
+    scoring: { metodo: 'curva', punti: [[0, 0], [20, 1]] },
   },
   {
     id: 'E08',
@@ -85,6 +105,8 @@ export const ESG_INDICATORS = [
     question: 'Percentuale rifiuti riciclati',
     type: 'percentage',
     weight: 3,
+    direction: 'higher',
+    scoring: { metodo: 'curva', punti: [[0, 0], [100, 1]] },
   },
   {
     id: 'E10',
@@ -93,6 +115,8 @@ export const ESG_INDICATORS = [
     type: 'number',
     weight: 2,
     unit: 'm³',
+    direction: 'lower',
+    scoring: { metodo: 'trasparenza' },
   },
   {
     id: 'E11',
@@ -108,6 +132,8 @@ export const ESG_INDICATORS = [
     type: 'select',
     options: ['nessuna', 'parziale', 'maggioranza', 'totale'],
     weight: 3,
+    direction: 'higher',
+    scoring: { metodo: 'scala' },
   },
   {
     id: 'E13',
@@ -130,6 +156,9 @@ export const ESG_INDICATORS = [
     type: 'number',
     weight: 4,
     unit: '€',
+    direction: 'higher',
+    // € per dipendente
+    scoring: { metodo: 'curva', perDipendenti: 1, punti: [[0, 0], [1000, 1]] },
   },
 
   // ============================================
@@ -140,8 +169,11 @@ export const ESG_INDICATORS = [
     category: 'S',
     question: 'Numero totale dipendenti',
     type: 'number',
-    weight: 3,
+    weight: 0,
     autoFrom: 'organizzazione',
+    // Dato di contesto: serve a rapportare gli altri indicatori al numero di dipendenti
+    direction: 'none',
+    scoring: { metodo: 'contesto' },
   },
   {
     id: 'S02',
@@ -149,6 +181,8 @@ export const ESG_INDICATORS = [
     question: 'Percentuale donne in posizioni manageriali',
     type: 'percentage',
     weight: 4,
+    direction: 'target',
+    scoring: { metodo: 'curva', punti: [[0, 0], [50, 1], [100, 0]] },
   },
   {
     id: 'S03',
@@ -156,6 +190,8 @@ export const ESG_INDICATORS = [
     question: 'Tasso di turnover dipendenti annuo',
     type: 'percentage',
     weight: 3,
+    direction: 'lower',
+    scoring: { metodo: 'curva', punti: [[10, 1], [30, 0]] },
   },
   {
     id: 'S04',
@@ -164,6 +200,8 @@ export const ESG_INDICATORS = [
     type: 'number',
     weight: 3,
     unit: 'ore',
+    direction: 'higher',
+    scoring: { metodo: 'curva', punti: [[0, 0], [24, 1]] },
   },
   {
     id: 'S05',
@@ -192,6 +230,9 @@ export const ESG_INDICATORS = [
     question: 'Numero infortuni sul lavoro nell\'ultimo anno',
     type: 'number',
     weight: 4,
+    direction: 'lower',
+    // Infortuni ogni 100 dipendenti
+    scoring: { metodo: 'curva', perDipendenti: 100, punti: [[0, 1], [4, 0]] },
   },
   {
     id: 'S09',
@@ -199,6 +240,9 @@ export const ESG_INDICATORS = [
     question: 'Differenziale retributivo medio uomo-donna (gender pay gap)',
     type: 'percentage',
     weight: 4,
+    direction: 'lower',
+    // 5%: riferimento ispirato alla Direttiva UE 2023/970, che lo applica per categoria di lavoratori
+    scoring: { metodo: 'curva', punti: [[5, 1], [20, 0]] },
   },
   {
     id: 'S10',
@@ -214,6 +258,8 @@ export const ESG_INDICATORS = [
     type: 'select',
     options: ['nessuna', '1-2 attività', '3-5 attività', 'oltre 5'],
     weight: 3,
+    direction: 'higher',
+    scoring: { metodo: 'scala' },
   },
   {
     id: 'S12',
@@ -229,11 +275,25 @@ export const ESG_INDICATORS = [
     type: 'number',
     weight: 2,
     unit: '€',
+    direction: 'higher',
+    // € per dipendente
+    scoring: { metodo: 'curva', perDipendenti: 1, punti: [[0, 0], [500, 1]] },
   },
 
   // ============================================
   // GOVERNANCE (12 indicatori)
   // ============================================
+  {
+    id: 'G00',
+    category: 'G',
+    question: 'Organo amministrativo',
+    type: 'select',
+    options: ['amministratore unico', 'consiglio di amministrazione'],
+    weight: 0,
+    // Domanda di contesto: con amministratore unico le domande sul CdA non sono applicabili
+    direction: 'none',
+    scoring: { metodo: 'contesto' },
+  },
   {
     id: 'G01',
     category: 'G',
@@ -261,6 +321,9 @@ export const ESG_INDICATORS = [
     question: 'Percentuale donne nel CdA',
     type: 'percentage',
     weight: 4,
+    direction: 'target',
+    nonApplicabileSe: { G00: 'amministratore unico' },
+    scoring: { metodo: 'curva', punti: [[0, 0], [50, 1], [100, 0]] },
   },
   {
     id: 'G05',
@@ -289,6 +352,9 @@ export const ESG_INDICATORS = [
     question: 'Numero membri indipendenti nel CdA',
     type: 'number',
     weight: 3,
+    direction: 'higher',
+    nonApplicabileSe: { G00: 'amministratore unico' },
+    scoring: { metodo: 'curva', punti: [[0, 0], [1, 0.6], [2, 1]] },
   },
   {
     id: 'G09',
@@ -320,64 +386,6 @@ export const ESG_INDICATORS = [
     invertScore: true,
   },
 ]
-
-/**
- * Calcolo dello score ESG
- * Ritorna { E, S, G, total, classe }
- */
-export function calcolaScoreESG(risposte) {
-  const categorie = { E: { score: 0, max: 0 }, S: { score: 0, max: 0 }, G: { score: 0, max: 0 } }
-
-  ESG_INDICATORS.forEach(ind => {
-    const risp = risposte[ind.id]
-    const maxPoints = ind.weight * 10
-    categorie[ind.category].max += maxPoints
-
-    if (risp === undefined || risp === null || risp === '') return
-
-    let points = 0
-    if (ind.type === 'boolean') {
-      points = risp === true ? maxPoints : 0
-      if (ind.invertScore) points = maxPoints - points
-    } else if (ind.type === 'percentage') {
-      points = (parseFloat(risp) / 100) * maxPoints
-    } else if (ind.type === 'number') {
-      // Per i valori assoluti (es. tCO₂, ore di formazione) non esiste un benchmark
-      // universale: un dato dichiarato e positivo vale il 60% dei punti
-      points = parseFloat(risp) > 0 ? maxPoints * 0.6 : 0
-    } else if (ind.type === 'select') {
-      const idx = ind.options.indexOf(risp)
-      points = idx >= 0 ? (idx / (ind.options.length - 1)) * maxPoints : 0
-    }
-    if (!Number.isFinite(points)) points = 0
-    categorie[ind.category].score += Math.min(Math.max(points, 0), maxPoints)
-  })
-
-  const E = Math.round((categorie.E.score / categorie.E.max) * 100)
-  const S = Math.round((categorie.S.score / categorie.S.max) * 100)
-  const G = Math.round((categorie.G.score / categorie.G.max) * 100)
-  const total = Math.round((E + S + G) / 3)
-
-  let classe = 'E'
-  if (total >= 85) classe = 'A'
-  else if (total >= 70) classe = 'B'
-  else if (total >= 55) classe = 'C'
-  else if (total >= 40) classe = 'D'
-
-  return { E, S, G, total, classe }
-}
-
-/**
- * Conta quante risposte sono state date
- */
-export function contaRisposte(risposte) {
-  return ESG_INDICATORS.filter(ind => {
-    const r = risposte[ind.id]
-    return r !== undefined && r !== null && r !== ''
-  }).length
-}
-
-export const TOTAL_INDICATORS = ESG_INDICATORS.length
 
 export function getColorByClass(classe) {
   return { A: '#2ecc71', B: '#7ed957', C: '#e8a020', D: '#e67e22', E: '#e74c3c' }[classe] || '#888'

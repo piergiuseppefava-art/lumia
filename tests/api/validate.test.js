@@ -7,6 +7,7 @@ import {
   validateEsgPayload,
 } from '../../api/_lib/validate.js'
 import { buildBillPrompt, buildCerPrompt, buildEsgPrompt, todayIt } from '../../api/_lib/prompts.js'
+import { calcolaScoreESG } from '../../src/domain/esg.js'
 
 describe('cleanText', () => {
   it('rimuove caratteri di controllo e delimitatori del prompt', () => {
@@ -156,5 +157,24 @@ describe('data del documento', () => {
     const esg = buildEsgPrompt({ answers: { E04: true }, org })
     expect(cer.messages[0].content).toContain(todayIt())
     expect(esg.messages[0].content).toContain(todayIt())
+  })
+})
+
+describe('buildEsgPrompt — score lato server', () => {
+  const org = { nome: 'Acme', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 12 }
+
+  it('ricalcola lo score con la stessa funzione del client', () => {
+    const answers = { G00: 'amministratore unico', G01: true, G04: 0, S01: 50, S03: 25, S08: 1, S09: 15 }
+    expect(buildEsgPrompt({ answers, org }).score).toEqual(calcolaScoreESG(answers))
+  })
+
+  it('con amministratore unico segnala nel prompt le domande sul CdA come non applicabili', () => {
+    const { messages } = buildEsgPrompt({ answers: validateEsgPayload({ org, answers: { G00: 'amministratore unico', G04: 0 } }).answers, org })
+    expect(messages[0].content).toMatch(/Percentuale donne nel CdA: non applicabile/)
+    expect(messages[0].content).not.toMatch(/Percentuale donne nel CdA: 0%/)
+  })
+
+  it('accetta solo le opzioni previste per l\'organo amministrativo', () => {
+    expect(() => validateEsgPayload({ org, answers: { G00: 'assemblea' } })).toThrow(ValidationError)
   })
 })

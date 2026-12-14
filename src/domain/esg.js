@@ -1,0 +1,128 @@
+/**
+ * Scoring ESG. Funzioni pure, usate sia dal client sia dal server
+ * (api/_lib/prompts.js ricalcola lo score con la stessa funzione).
+ *
+ * Le soglie di ogni indicatore stanno nel catalogo (src/data/esg-indicators.js),
+ * accanto alla domanda; qui c'è solo il modo di applicarle.
+ */
+
+import { ESG_INDICATORS } from '../data/esg-indicators.js'
+
+/**
+ * Versione del metodo di calcolo. Va incrementata ogni volta che cambiano
+ * soglie, pesi o regole: score di versioni diverse non sono confrontabili.
+ * 1 = metodo iniziale (senza versione salvata); 2 = direzioni, soglie e non applicabilità.
+ */
+export const SCORING_VERSION = 2
+
+/** Soglie delle classi sul punteggio totale (0-100). */
+export const CLASSI_ESG = [['A', 85], ['B', 70], ['C', 55], ['D', 40]]
+
+/** Quota dei punti per un dato ambientale dichiarato (metodo 'trasparenza'). */
+const QUOTA_TRASPARENZA = 0.5
+
+const isRisposta = (v) => v !== undefined && v !== null && v !== ''
+
+function numeroDipendenti(risposte) {
+  const n = Number(risposte.S01)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/**
+ * Perché un indicatore non entra nel calcolo, oppure null se ci entra:
+ * - 'contesto': non si applica all'organizzazione (es. domande sul CdA con amministratore unico);
+ * - 'dipendenti_mancanti': indicatore rapportato ai dipendenti, ma S01 non è compilato.
+ */
+export function motivoNonApplicabile(ind, risposte) {
+  if (ind.nonApplicabileSe && Object.entries(ind.nonApplicabileSe).some(([id, v]) => risposte[id] === v)) {
+    return 'contesto'
+  }
+  if (ind.scoring?.perDipendenti && numeroDipendenti(risposte) === null) return 'dipendenti_mancanti'
+  return null
+}
+
+/** Interpolazione lineare a tratti; fuori dall'intervallo vale il punto più vicino. */
+function curva(punti, x) {
+  if (x <= punti[0][0]) return punti[0][1]
+  for (let i = 1; i < punti.length; i++) {
+    const [x1, y1] = punti[i]
+    if (x <= x1) {
+      const [x0, y0] = punti[i - 1]
+      return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0)
+    }
+  }
+  return punti.at(-1)[1]
+}
+
+/** Frazione dei punti (0-1) per una risposta data a un indicatore applicabile. */
+function frazione(ind, valore, risposte) {
+  if (ind.type === 'boolean') {
+    const si = valore === true
+    return (ind.invertScore ? !si : si) ? 1 : 0
+  }
+  const { metodo, punti, perDipendenti } = ind.scoring
+  switch (metodo) {
+    case 'trasparenza':
+      return Number.isFinite(Number(valore)) ? QUOTA_TRASPARENZA : 0
+    case 'scala': {
+      const idx = ind.options.indexOf(valore)
+      return idx >= 0 ? idx / (ind.options.length - 1) : 0
+    }
+    case 'curva': {
+      let x = Number(valore)
+      if (!Number.isFinite(x)) return 0
+      if (perDipendenti) x = (x / numeroDipendenti(risposte)) * perDipendenti
+      return curva(punti, x)
+    }
+    default:
+      return 0
+  }
+}
+
+/**
+ * Score ESG: { E, S, G, total, classe, scoringVersion }.
+ *
+ * Regola unica per ogni indicatore:
+ * - non applicabile → escluso dal calcolo (non conta nel massimo);
+ * - applicabile ma senza risposta → 0 punti (conta nel massimo);
+ * - risposta → peso × 10 × frazione dei punti.
+ */
+export function calcolaScoreESG(risposte) {
+  const categorie = { E: { punti: 0, max: 0 }, S: { punti: 0, max: 0 }, G: { punti: 0, max: 0 } }
+
+  for (const ind of ESG_INDICATORS) {
+    if (ind.weight === 0 || motivoNonApplicabile(ind, risposte)) continue
+    const maxPunti = ind.weight * 10
+    categorie[ind.category].max += maxPunti
+    const valore = risposte[ind.id]
+    if (!isRisposta(valore)) continue
+    const f = frazione(ind, valore, risposte)
+    categorie[ind.category].punti += maxPunti * Math.min(Math.max(Number.isFinite(f) ? f : 0, 0), 1)
+  }
+
+  const pct = ({ punti, max }) => (max > 0 ? Math.round((punti / max) * 100) : 0)
+  const E = pct(categorie.E)
+  const S = pct(categorie.S)
+  const G = pct(categorie.G)
+  const total = Math.round((E + S + G) / 3)
+  const classe = CLASSI_ESG.find(([, soglia]) => total >= soglia)?.[0] ?? 'E'
+
+  return { E, S, G, total, classe, scoringVersion: SCORING_VERSION }
+}
+
+/** Domande da compilare: esclude quelle che non si applicano all'organizzazione. */
+export function contaDomande(risposte) {
+  return ESG_INDICATORS.filter((ind) => motivoNonApplicabile(ind, risposte) !== 'contesto').length
+}
+
+/** Risposte date alle domande da compilare. */
+export function contaRisposte(risposte) {
+  return ESG_INDICATORS.filter(
+    (ind) => isRisposta(risposte[ind.id]) && motivoNonApplicabile(ind, risposte) !== 'contesto',
+  ).length
+}
+
+/** Uno score è confrontabile con quelli attuali solo se calcolato con lo stesso metodo. */
+export function scoreConfrontabile(score) {
+  return score?.scoringVersion === SCORING_VERSION
+}

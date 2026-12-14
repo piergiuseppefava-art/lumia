@@ -125,7 +125,8 @@ src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati
   store/             stato dell'organizzazione (localStorage)
-  data/              offerte, indicatori ESG e scoring
+  domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
+  data/              offerte e catalogo degli indicatori ESG con le loro soglie
   utils/             calcoli, validazione, backup, PDF
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
@@ -148,6 +149,16 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 **Dati salvati con versioni precedenti.** Prima di questa regola il consumo di una bolletta mensile veniva salvato come annuo. Per questo un consumo annuo salvato senza fonte è marcato "da verificare": il calcolatore mostra un avviso e la sezione ESG non lo usa per precompilare le risposte, finché l'utente non ricarica la bolletta o conferma il valore.
 
 **Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
+
+### Scoring ESG
+
+Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcolato con la stessa funzione nel browser e sul server. Ogni indicatore vale peso × 10 punti; il punteggio di ciascuna dimensione E, S e G è la percentuale dei punti ottenuti sul massimo applicabile.
+
+- **Direzione.** Ogni indicatore numerico dichiara se è meglio più alto (rinnovabili, formazione), più basso (infortuni, turnover, pay gap) o vicino a un valore ideale (50% di donne nel management e nel CdA). Tra le soglie il punteggio varia in modo lineare.
+- **Non applicabile e non risposto.** Una domanda che non si applica esce dal calcolo; una domanda applicabile senza risposta vale 0. Con amministratore unico (domanda di contesto G00) le domande sul CdA (G04, G08) non si applicano. Infortuni, spesa in formazione e investimenti green sono rapportati al numero di dipendenti: senza S01 sono esclusi.
+- **Trasparenza.** Emissioni, consumi energetici e consumi idrici non hanno un benchmark valido per tutti i settori: dichiararli vale metà dei punti, qualunque sia il valore, con peso ridotto.
+
+**Limite.** Le soglie sono scelte di progetto, non benchmark ufficiali né il metodo di una banca: sono elencate con le motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md). Gli score salvati con un metodo precedente vengono segnalati come non confrontabili.
 
 ## Fonte dati
 
