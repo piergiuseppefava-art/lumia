@@ -83,3 +83,16 @@ describe('valore persistito in localStorage', () => {
     expect(creaValorePersistito('k', { iniziale: [], ...nuovaScheda() }).get()).toEqual([])
   })
 })
+
+describe('sola lettura', () => {
+  it('in sola lettura le modifiche restano in memoria e non sovrascrivono lo storage', () => {
+    const { dati, nuovaScheda } = browserFinto()
+    dati.set('k', JSON.stringify(['dati della versione nuova']))
+    const v = creaValorePersistito('k', { iniziale: [], solaLettura: () => true, ...nuovaScheda() })
+    v.set(['modifica'])
+    expect(v.get()).toEqual(['modifica'])
+    expect(JSON.parse(dati.get('k'))).toEqual(['dati della versione nuova'])
+    v.rimuovi()
+    expect(dati.has('k')).toBe(true)
+  })
+})

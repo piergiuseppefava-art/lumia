@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { statoArchivio } from './archivio'
 
 /**
  * Un valore salvato in localStorage, unico meccanismo di persistenza dell'app
@@ -12,13 +13,17 @@ import { useSyncExternalStore } from 'react'
  * - Se localStorage non è disponibile (navigazione privata, quota piena) o contiene dati
  *   corrotti, l'app continua a funzionare in memoria.
  *
- * `storage` e `finestra` si possono sostituire nei test (vedi browser-finto.testutil.js).
+ * - Sola lettura (dati di una versione più nuova dell'app, vedi archivio.js): le modifiche
+ *   restano in memoria e non sovrascrivono lo storage.
+ *
+ * `storage`, `finestra` e `solaLettura` si possono sostituire nei test (vedi browser-finto.testutil.js).
  */
 export function creaValorePersistito(chiave, {
   iniziale,
   leggi = (v) => v,
   storage = globalThis.localStorage,
   finestra = globalThis.window,
+  solaLettura = () => statoArchivio.get().solaLettura,
 } = {}) {
   const valoreIniziale = () => structuredClone(iniziale)
   const ascoltatori = new Set()
@@ -47,7 +52,7 @@ export function creaValorePersistito(chiave, {
     set(nuovo) {
       valore = typeof nuovo === 'function' ? nuovo(valore) : nuovo
       try {
-        storage?.setItem(chiave, JSON.stringify(valore))
+        if (!solaLettura()) storage?.setItem(chiave, JSON.stringify(valore))
       } catch (err) {
         console.warn(`[storage] impossibile salvare "${chiave}"`, err)
       }
@@ -55,7 +60,7 @@ export function creaValorePersistito(chiave, {
     },
     rimuovi() {
       try {
-        storage?.removeItem(chiave)
+        if (!solaLettura()) storage?.removeItem(chiave)
       } catch {
         // storage non disponibile: il valore in memoria viene comunque azzerato
       }

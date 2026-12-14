@@ -25,6 +25,9 @@ export const T = {
       home: 'Torna alla Home',
       profile: 'Profilo azienda',
     },
+    archivio: {
+      solaLettura: 'I dati salvati in questo browser vengono da una versione più recente di Lumia: questa pagina li mostra ma non li modifica, e i cambiamenti non vengono salvati. Aggiorna la pagina per usare l\'ultima versione.',
+    },
     alert: {
       spreadNonIndicato: 'spread non indicato nella fonte',
       domesticoTitle: 'Cliente domestico: confronto offerte non applicabile',
@@ -456,6 +459,8 @@ export const T = {
       importBtn: 'Importa backup',
       importConfirm: 'Questa operazione sovrascriverà tutti i dati attuali. Continuare?',
       importError: 'File non valido — seleziona un backup Lumia valido.',
+      importErrorVersione: 'Questo backup viene da una versione più recente di Lumia: aggiorna la pagina per usare l\'ultima versione e riprova.',
+      importSolaLettura: 'Import non disponibile: i dati salvati sono di una versione più recente di Lumia.',
     },
     disclaimer: 'I prezzi dei fornitori, i valori PUN e i dati ESG sono indicativi e non aggiornati in tempo reale. Lumia non è un consulente energetico autorizzato. Per decisioni contrattuali consulta un professionista o verifica i dati su',
     saved: '✓ Mese salvato nello storico',
@@ -483,6 +488,9 @@ export const T = {
       nav: 'NAVIGATION',
       home: 'Back to Home',
       profile: 'Company profile',
+    },
+    archivio: {
+      solaLettura: 'The data saved in this browser comes from a newer version of Lumia: this page shows it but does not change it, and your changes are not saved. Reload the page to get the latest version.',
     },
     alert: {
       spreadNonIndicato: 'spread not stated in the source',
@@ -892,6 +900,8 @@ export const T = {
       importBtn: 'Import backup',
       importConfirm: 'This will overwrite all current data. Continue?',
       importError: 'Invalid file — select a valid Lumia backup.',
+      importErrorVersione: 'This backup comes from a newer version of Lumia: reload the page to get the latest version and try again.',
+      importSolaLettura: 'Import unavailable: the saved data comes from a newer version of Lumia.',
     },
     disclaimer: 'Supplier prices, PUN values and ESG data are indicative and not updated in real time. Lumia is not an authorised energy consultant. For contractual decisions consult a professional or verify data at',
     saved: '✓ Month saved to history',

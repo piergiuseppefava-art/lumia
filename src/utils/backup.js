@@ -7,15 +7,13 @@
  */
 
 import { ESG_INDICATORS } from '../data/esg-indicators'
-import { migraConsumoDichiarato, CAMPI_DA_BOLLETTA, ORIGINI_QUOTA_FISSA } from '../domain/energia'
+import { CAMPI_DA_BOLLETTA, FONTI_CONSUMO_DICHIARATO, ORIGINI_QUOTA_FISSA } from '../domain/energia'
+import { VERSIONE_DATI, CHIAVI_DATI, aggiornaDati } from '../store/archivio'
 
-export const BACKUP_VERSION = 1
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
-export const STORAGE_KEYS = {
-  organization: 'eb_organization',
-  inputs: 'eb_inputs',
-  history: 'eb_history',
-}
+// `_version` del backup = versione dei dati (src/store/archivio.js): un backup vecchio
+// passa dagli stessi aggiornamenti di localStorage
+export const STORAGE_KEYS = CHIAVI_DATI
 
 const CER_STATES = ['in_costituzione', 'in_attivazione', 'attiva', 'sospesa']
 const CER_DOC_KEYS = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
@@ -102,11 +100,9 @@ function organization(v) {
       fonteConsumoAnnuo: FONTI_CONSUMO.includes(b.fonteConsumoAnnuo) ? b.fonteConsumoAnnuo : null,
     })),
     contrattoAttuale: null,
-    ...migraConsumoDichiarato({
-      consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
-      fonteConsumoAnnuo: v.fonteConsumoAnnuo,
-      consumoDaVerificare: v.consumoDaVerificare,
-    }),
+    consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
+    fonteConsumoAnnuo: FONTI_CONSUMO_DICHIARATO.includes(v.fonteConsumoAnnuo) ? v.fonteConsumoAnnuo : null,
+    consumoDaVerificare: v.consumoDaVerificare === true,
     cerAssociate: list(v.cerAssociate, 50).map(cer).filter(Boolean),
     esg: {
       risposte: esgAnswers(esg.risposte),
@@ -182,13 +178,29 @@ export function parseBackup(text) {
   } catch {
     return null
   }
-  if (!isObj(raw) || raw._version !== BACKUP_VERSION) return null
-  const org = organization(raw.eb_organization)
+  if (!isObj(raw) || !Number.isInteger(raw._version) || raw._version < 1 || raw._version > VERSIONE_DATI) return null
+  // Prima gli aggiornamenti di formato (gli stessi di localStorage), poi la verifica dei tipi
+  const dati = aggiornaDati({
+    organization: raw.eb_organization ?? null,
+    inputs: raw.eb_inputs ?? null,
+    history: raw.eb_history ?? null,
+  }, raw._version)
+  const org = organization(dati.organization)
   if (!org) return null
   return {
     [STORAGE_KEYS.organization]: org,
-    [STORAGE_KEYS.inputs]: inputs(raw.eb_inputs),
-    [STORAGE_KEYS.history]: history(raw.eb_history),
+    [STORAGE_KEYS.inputs]: inputs(dati.inputs),
+    [STORAGE_KEYS.history]: history(dati.history),
+  }
+}
+
+/** Il file è un backup di una versione più recente dell'app: non si importa, con un messaggio dedicato. */
+export function backupPiuRecente(text) {
+  try {
+    const raw = JSON.parse(text)
+    return isObj(raw) && Number.isInteger(raw._version) && raw._version > VERSIONE_DATI
+  } catch {
+    return false
   }
 }
 
@@ -201,7 +213,7 @@ export function buildBackup(storage = localStorage) {
     }
   }
   return {
-    _version: BACKUP_VERSION,
+    _version: VERSIONE_DATI,
     _exportedAt: new Date().toISOString(),
     [STORAGE_KEYS.organization]: read(STORAGE_KEYS.organization, null),
     [STORAGE_KEYS.inputs]: read(STORAGE_KEYS.inputs, null),

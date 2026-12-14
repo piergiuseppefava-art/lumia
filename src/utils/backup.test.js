@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseBackup, buildBackup } from './backup.js'
+import { parseBackup, buildBackup, backupPiuRecente } from './backup.js'
+import { VERSIONE_DATI } from '../store/archivio.js'
 
 const validBackup = {
   _version: 1,
@@ -17,7 +18,8 @@ const validBackup = {
 describe('parseBackup', () => {
   it('rifiuta JSON non valido, versioni sconosciute e backup senza organizzazione', () => {
     expect(parseBackup('{')).toBeNull()
-    expect(parseBackup(JSON.stringify({ ...validBackup, _version: 2 }))).toBeNull()
+    expect(parseBackup(JSON.stringify({ ...validBackup, _version: 0 }))).toBeNull()
+    expect(parseBackup(JSON.stringify({ ...validBackup, _version: 'uno' }))).toBeNull()
     expect(parseBackup(JSON.stringify({ _version: 1, eb_organization: { nome: 'x' } }))).toBeNull()
   })
 
@@ -29,7 +31,8 @@ describe('parseBackup', () => {
     expect(org.cerAssociate[0].documentiGenerati.statuto.content).toBe('# Statuto')
     expect(org.cerAssociate[0].documentiGenerati.regolamento).toBeNull()
     expect(org.esg.risposte).toEqual({ E06: true })
-    expect(org.esg.score).toEqual({ E: 100, S: 50, G: 0, total: 60, classe: 'C' })
+    // backup versione 1: lo score senza versione è del metodo 1 (aggiornamento 2 → 3)
+    expect(org.esg.score).toEqual({ E: 100, S: 50, G: 0, total: 60, classe: 'C', scoringVersion: 1 })
     expect(data.eb_inputs.prezzoAttuale).toBe(0)
     expect(data.eb_inputs).not.toHaveProperty('extra')
     expect(data.eb_history).toHaveLength(1)
@@ -84,7 +87,7 @@ describe('buildBackup', () => {
   it('legge dallo storage e tollera valori corrotti', () => {
     const storage = { getItem: (k) => ({ eb_organization: '{"id":"a"}', eb_inputs: '{corrotto', eb_history: null })[k] }
     const backup = buildBackup(storage)
-    expect(backup._version).toBe(1)
+    expect(backup._version).toBe(VERSIONE_DATI)
     expect(backup.eb_organization).toEqual({ id: 'a' })
     expect(backup.eb_inputs).toBeNull()
     expect(backup.eb_history).toEqual([])
@@ -109,5 +112,33 @@ describe('valori del contratto da inserire nel backup', () => {
     const r = conInputs({ consumoAnnuo: 15000, prezzoAttuale: null, quotaFissaAttuale: null, quotaFissaOrigine: 'da_inserire' })
     expect(r.daInserire).toEqual(['prezzoAttuale', 'quotaFissaAttuale'])
     expect(r.quotaFissaOrigine).toBe('da_inserire')
+  })
+})
+
+describe('versione del backup = versione dei dati', () => {
+  it('il backup esportato porta la versione dei dati', () => {
+    const storage = { getItem: (k) => (k === 'eb_organization' ? JSON.stringify({ id: 'o', nome: 'X' }) : null) }
+    expect(buildBackup(storage)._version).toBe(VERSIONE_DATI)
+  })
+
+  it('un backup vecchio (versione 1) passa dagli stessi aggiornamenti di localStorage', () => {
+    const vecchio = {
+      _version: 1,
+      eb_organization: { id: 'o', nome: 'X', consumoAnnuoDichiarato: 1250 },
+      eb_inputs: { consumoAnnuo: 15000, prezzoAttuale: 0.2, quotaFissaAttuale: 180 },
+      eb_history: [{ id: 1, kwh: { f1: 1 } }],
+    }
+    const data = parseBackup(JSON.stringify(vecchio))
+    expect(data.eb_organization.consumoDaVerificare).toBe(true)
+    expect(data.eb_inputs.quotaFissaOrigine).toBe('predefinita')
+    expect(data.eb_inputs.daInserire).toEqual([])
+    expect(data.eb_history).toEqual([])
+  })
+
+  it('un backup di una versione più nuova non si importa', () => {
+    const futuro = JSON.stringify({ ...validBackup, _version: VERSIONE_DATI + 1 })
+    expect(parseBackup(futuro)).toBeNull()
+    expect(backupPiuRecente(futuro)).toBe(true)
+    expect(backupPiuRecente(JSON.stringify(validBackup))).toBe(false)
   })
 })

@@ -7,7 +7,7 @@
  * I componenti lo leggono con useOrganization (useSyncExternalStore).
  */
 
-import { migraConsumoDichiarato, aggiornaConsumoDichiarato } from '../domain/energia'
+import { aggiornaConsumoDichiarato } from '../domain/energia'
 import { creaValorePersistito, useValorePersistito } from './persistito'
 
 const STORAGE_KEY = 'eb_organization'
@@ -43,19 +43,21 @@ const DEFAULT_ORG = {
   updatedAt: null,
 }
 
-/** Migrazione: i salvataggi più vecchi (o di un'altra scheda con una versione precedente) non hanno tutte le sezioni. */
-function migraOrganizzazione(parsed) {
+/**
+ * Completa le sezioni mancanti con i valori iniziali. Gli aggiornamenti di formato tra
+ * versioni sono in archivio.js (AGGIORNAMENTI), eseguiti all'avvio prima di leggere i dati.
+ */
+function completaOrganizzazione(parsed) {
   return {
     ...structuredClone(DEFAULT_ORG),
     ...parsed,
-    ...migraConsumoDichiarato(parsed),
     esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
   }
 }
 
 class OrganizationStore {
   constructor(opzioni) {
-    this.persistito = creaValorePersistito(STORAGE_KEY, { iniziale: DEFAULT_ORG, leggi: migraOrganizzazione, ...opzioni })
+    this.persistito = creaValorePersistito(STORAGE_KEY, { iniziale: DEFAULT_ORG, leggi: completaOrganizzazione, ...opzioni })
     // Funzioni stabili: useSyncExternalStore le riceve così come sono
     this.subscribe = this.persistito.subscribe
     this.get = this.persistito.get

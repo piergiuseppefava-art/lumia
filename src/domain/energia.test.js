@@ -233,10 +233,7 @@ describe('quota fissa: valore predefinito da verificare', () => {
     expect(origineQuotaFissa({ quotaFissaAttuale: 180, quotaFissaOrigine: 'utente' })).toBe('utente')
   })
 
-  it('dati salvati prima: 180 € è il valore predefinito, un altro valore è dell\'utente', () => {
-    expect(origineQuotaFissa({ quotaFissaAttuale: 180 })).toBe('predefinita')
-    expect(origineQuotaFissa({ quotaFissaAttuale: 168 })).toBe('utente')
-  })
+  // Dati salvati prima che l'origine esistesse: aggiornamento 4 → 5 in src/store/archivio.test.js
 })
 
 // Bolletta Iren di luglio 2025. Box dell'offerta: prezzo contratto 0,15 + perdite 0,015

@@ -62,17 +62,7 @@ export default function App() {
     document.documentElement.lang = lang
   }, [lang])
 
-  // Reset silenzioso: lo storico salvato col primo formato (kWh/cost/pun mensili per fascia)
-  // non è compatibile. Le voci con costoAttuale (calcolo con quota fissa) restano e vengono
-  // mostrate come non confrontabili; quelle nuove hanno costoEnergiaAttuale.
-  useEffect(() => {
-    if (history.some((h) => h.costoAttuale === undefined && h.costoEnergiaAttuale === undefined)) {
-      setHistory([])
-    }
-    // Intenzionale: deve girare una sola volta al mount per migrare/pulire lo storico
-    // salvato col vecchio formato, non ad ogni cambio di history
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // Storico nel primo formato: azzerato dall'aggiornamento 3 → 4 (src/store/archivio.js)
 
   function handleEnterApp() {
     if (!org.id) setView('onboarding')

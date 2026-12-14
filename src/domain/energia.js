@@ -197,13 +197,11 @@ export const QUOTA_FISSA_PREDEFINITA = 180
 export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta', 'da_inserire']
 
 /**
- * Da dove viene la quota fissa del contratto attuale. Per i dati salvati prima che
- * l'origine esistesse: 180 € è il valore predefinito, qualunque altro valore l'ha
- * inserito l'utente.
+ * Da dove viene la quota fissa del contratto attuale. I dati salvati prima che l'origine
+ * esistesse la ricevono dall'aggiornamento 4 → 5 (src/store/archivio.js).
  */
-export function origineQuotaFissa({ quotaFissaAttuale, quotaFissaOrigine }) {
-  if (ORIGINI_QUOTA_FISSA.includes(quotaFissaOrigine)) return quotaFissaOrigine
-  return quotaFissaAttuale === QUOTA_FISSA_PREDEFINITA ? 'predefinita' : 'utente'
+export function origineQuotaFissa({ quotaFissaOrigine }) {
+  return ORIGINI_QUOTA_FISSA.includes(quotaFissaOrigine) ? quotaFissaOrigine : 'utente'
 }
 
 /**
