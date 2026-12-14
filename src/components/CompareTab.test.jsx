@@ -13,7 +13,7 @@ vi.mock('../hooks/useCatalogoOfferte', () => ({ useCatalogoOfferte: () => ({ cat
 const { default: CompareTab } = await import('./CompareTab')
 const { default: AlertContratto } = await import('./AlertContratto')
 
-const testo = (html) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+const testo = (html) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const t = T.it
 
 describe('riquadro "Risparmio potenziale"', () => {
@@ -38,5 +38,28 @@ describe('riquadro "Risparmio potenziale"', () => {
     const inputs = { consumoAnnuo: 3000, prezzoAttuale: 0.25, quotaFissaAttuale: 100, tipoCliente: 'domestico', potenzaImpegnata: 3 }
     const scheda = testo(renderToString(<CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} />))
     expect(scheda).toContain(t.compare.risparmioNonApplicabile)
+  })
+})
+
+describe('PUN di pareggio nel riquadro fissa/indicizzata', () => {
+  it('mostra il pareggio per il consumo dell\'utente accanto al PUN di riferimento, con una frase semplice', () => {
+    // (15.000 × 0,18 + 120 − 15.000 × 0,02 − 180) / (15.000 × 1,1) = 2.340 / 16.500 = 0,1418 €/kWh
+    const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+    const scheda = testo(renderToString(<CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} />))
+    expect(scheda).toContain(`${t.compare.punPareggioLabel} 0,1418 €/kWh`)
+    expect(scheda).toContain(`${t.compare.punRiferimentoMese('2026-10')} 0,2308 €/kWh`)
+    expect(scheda).toContain(t.compare.punPareggioFrase('0,1418', '142'))
+  })
+
+  it('se la fissa conviene a qualunque PUN lo dice', () => {
+    const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+    const economica = { ...catalogo.offerte[0], id: 'ml:c', prezzoEnergia: 0.01 }
+    catalogo.offerte.push(economica)
+    try {
+      const scheda = testo(renderToString(<CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} />))
+      expect(scheda).toContain(t.compare.punPareggioMai)
+    } finally {
+      catalogo.offerte.pop()
+    }
   })
 })

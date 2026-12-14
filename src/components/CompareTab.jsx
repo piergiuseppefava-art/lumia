@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso } from '../domain/offerte'
+import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
 import { FATTORE_PERDITE_BT, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
@@ -136,6 +136,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
     migliorIndicizzata: classifica.migliorIndicizzata,
     diff: Math.abs(classifica.migliorIndicizzata.costoAnnuo - classifica.migliorFissa.costoAnnuo),
     convieneIndicizzata: classifica.migliorIndicizzata.costoAnnuo < classifica.migliorFissa.costoAnnuo,
+    pareggio: punDiPareggio(consumoAnnuo, classifica.migliorFissa, classifica.migliorIndicizzata),
   }
 
   return (
@@ -234,6 +235,23 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
                 : t.strategyVerdictFissa(etichettaOfferta(strategia.migliorFissa, t.spreadNonIndicato), etichettaOfferta(strategia.migliorIndicizzata, t.spreadNonIndicato), fmt(strategia.diff))
               }
             </div>
+            {strategia.pareggio !== null && (
+              <div className={styles.pareggio}>
+                <div className={styles.pareggioRiga}>
+                  <span>{t.punPareggioLabel}</span>
+                  <strong>{strategia.pareggio > 0 ? `${fmt(strategia.pareggio, 4)} €/kWh` : '—'}</strong>
+                </div>
+                <div className={styles.pareggioRiga}>
+                  <span>{t.punRiferimentoMese(PUN_MESE)}</span>
+                  <strong>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</strong>
+                </div>
+                <p className={styles.pareggioFrase}>
+                  {strategia.pareggio > 0
+                    ? t.punPareggioFrase(fmt(strategia.pareggio, 4), fmt(strategia.pareggio * 1000, 0))
+                    : t.punPareggioMai}
+                </p>
+              </div>
+            )}
             <div className={styles.rNote}>{t.strategyNota(classifica.valide.length)}</div>
           </div>
         )}

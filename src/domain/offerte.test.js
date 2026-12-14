@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
-  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, OFFERTE_MOSTRATE,
+  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, punDiPareggio, OFFERTE_MOSTRATE,
 } from './offerte.js'
 
 const PUN = 0.12
@@ -175,5 +175,49 @@ describe('confronto con il contratto attuale', () => {
 
   it('nessuna offerta valida: nessun confronto', () => {
     expect(confrontoContrattoAttuale(contratto, null)).toBeNull()
+  })
+})
+
+describe('PUN di pareggio fissa/indicizzata', () => {
+  const fissa = offerta({ prezzoEnergia: 0.2, quotaFissaAnnua: 120 })
+  const indicizzata = offerta({ tipo: 'indicizzata', prezzoEnergia: 0.02, quotaFissaAnnua: 180 })
+
+  it('al PUN di pareggio la migliore fissa e la migliore indicizzata costano uguale', () => {
+    // 15.000 × 0,2 + 120 = 3.120 = 15.000 × (1,1 · P + 0,02) + 180  →  P = 2.640 / 16.500 = 0,16
+    const p = punDiPareggio(15000, fissa, indicizzata)
+    expect(p).toBeCloseTo(0.16, 10)
+    expect(costoAnnuoOfferta(15000, indicizzata, p)).toBeCloseTo(costoAnnuoOfferta(15000, fissa, p), 6)
+  })
+
+  it('sotto il pareggio conviene l\'indicizzata, sopra la fissa', () => {
+    const p = punDiPareggio(15000, fissa, indicizzata)
+    expect(costoAnnuoOfferta(15000, indicizzata, p - 0.01)).toBeLessThan(costoAnnuoOfferta(15000, fissa, 0))
+    expect(costoAnnuoOfferta(15000, indicizzata, p + 0.01)).toBeGreaterThan(costoAnnuoOfferta(15000, fissa, 0))
+  })
+
+  it('PLACET: tiene conto che α è moltiplicato anch\'esso per (1 + λ)', () => {
+    const placet = { ...indicizzata, formula: 'placet' }
+    // 3.120 = 15.000 × 1,1 × (P + 0,02) + 180  →  P = 2.940 / 16.500 − 0,02
+    expect(punDiPareggio(15000, fissa, placet)).toBeCloseTo(2940 / 16500 - 0.02, 10)
+  })
+
+  it('dipende dal consumo: con consumi bassi pesa di più la differenza tra le quote fisse', () => {
+    expect(punDiPareggio(3000, fissa, indicizzata)).toBeLessThan(punDiPareggio(50000, fissa, indicizzata))
+  })
+
+  it('la migliore indicizzata è la stessa a qualunque PUN: tutte hanno la stessa pendenza', () => {
+    const offerte = [
+      fissa,
+      indicizzata,
+      offerta({ tipo: 'indicizzata', prezzoEnergia: 0.01, quotaFissaAnnua: 400 }),
+      offerta({ tipo: 'indicizzata', formula: 'placet', prezzoEnergia: 0.012, quotaFissaAnnua: 150 }),
+    ]
+    const migliore = (pun) => classificaOfferte(offerte, { ...ctx, pun }).migliorIndicizzata.id
+    expect(migliore(0.05)).toBe(migliore(0.5))
+  })
+
+  it('senza consumo o senza una delle due offerte non c\'è pareggio', () => {
+    expect(punDiPareggio(0, fissa, indicizzata)).toBeNull()
+    expect(punDiPareggio(15000, null, indicizzata)).toBeNull()
   })
 })

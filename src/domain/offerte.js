@@ -28,6 +28,23 @@ export function confrontoContrattoAttuale({ consumoAnnuo, prezzoAttuale, quotaFi
   return { costoAttuale, risparmioAnno: costoAttuale - migliore.costoAnnuo }
 }
 
+/**
+ * PUN medio (€/kWh, senza perdite) sotto il quale la migliore indicizzata costa meno
+ * della migliore fissa, per il consumo dell'utente.
+ *
+ * Il costo di ogni indicizzata cresce con il PUN con la stessa pendenza, consumo × (1 + λ),
+ * sia per il mercato libero sia per le PLACET: la migliore indicizzata è quindi la stessa
+ * a qualunque PUN, e il pareggio con la fissa (che non dipende dal PUN) è un solo valore:
+ *   PUN* = (costo fissa − costo indicizzata con PUN 0) / (consumo × (1 + λ))
+ * Se è ≤ 0 la fissa conviene a qualunque PUN.
+ */
+export function punDiPareggio(consumoAnnuo, migliorFissa, migliorIndicizzata, perdite = FATTORE_PERDITE_BT) {
+  if (!consumoAnnuo || !migliorFissa || !migliorIndicizzata) return null
+  const costoFissa = costoAnnuoOfferta(consumoAnnuo, migliorFissa, 0, perdite)
+  const costoIndicizzataPunZero = costoAnnuoOfferta(consumoAnnuo, migliorIndicizzata, 0, perdite)
+  return (costoFissa - costoIndicizzataPunZero) / (consumoAnnuo * (1 + perdite))
+}
+
 /** Righe mostrate nella classifica, dopo i filtri. */
 export const OFFERTE_MOSTRATE = 20
 

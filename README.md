@@ -215,6 +215,8 @@ Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportale
 
 Con prezzi diversi per fascia F1/F2/F3 si usa la **media semplice**: è un'approssimazione, dichiarata accanto all'offerta. Sono escluse le offerte scadute, quelle fuori dai limiti di consumo e, se la potenza impegnata è nota (dalla bolletta o inserita a mano), quelle riservate ad altre potenze; se non è nota, l'offerta resta con la nota "riservata a potenze…". La lista mostra le 20 righe più convenienti dopo i filtri (verde, fissa/indicizzata); le varianti della stessa offerta (stesso fornitore e nome) sono raccolte in una riga con la più economica. L'avviso contratto, il confronto fissa/indicizzata e il sovrapprezzo verde usano invece tutte le offerte valide.
 
+**PUN di pareggio.** Un solo mese di PUN non basta per scegliere tra fissa e indicizzata. Il riquadro fissa/indicizzata mostra, accanto al PUN di riferimento, il PUN medio sotto il quale la migliore indicizzata costa meno della migliore fissa per il consumo dell'utente: (costo della fissa − costo dell'indicizzata con PUN 0) / (consumo × (1 + λ)). La migliore indicizzata non cambia con il PUN perché tutte, anche le PLACET, ne dipendono con la stessa pendenza. Il "Risparmio potenziale" confronta la migliore offerta valida con il contratto attuale, con la stessa funzione dell'avviso contratto.
+
 **Limiti noti.**
 
 - Offerte con limitazioni geografiche escluse: in futuro filtrabili con il CAP di fornitura.
