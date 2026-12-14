@@ -76,6 +76,8 @@ export const T = {
       mesiDomanda: 'Quanti mesi copre questa bolletta?',
       mesiSpiegazione: 'La bolletta non riporta né il consumo annuo né le date del periodo fatturato: indica la durata per stimare il consumo annuo.',
       mesiOpzione: (m) => (m === 1 ? '1 mese' : `${m} mesi`),
+      verificaConsumo: (kwh) => `Verifica il consumo annuo salvato (${kwh} kWh): è stato registrato con una versione precedente dell'app, che poteva salvare come annuo il consumo di una sola bolletta mensile. Ricarica la bolletta oppure conferma il valore se è corretto.`,
+      verificaConferma: 'Il valore è corretto',
     },
     upload: {
       label: 'Carica PDF o foto della bolletta',
@@ -443,6 +445,8 @@ export const T = {
       mesiDomanda: 'How many months does this bill cover?',
       mesiSpiegazione: 'The bill shows neither the annual consumption nor the billing period dates: enter its length to estimate annual consumption.',
       mesiOpzione: (m) => (m === 1 ? '1 month' : `${m} months`),
+      verificaConsumo: (kwh) => `Please check the saved annual consumption (${kwh} kWh): it was recorded by an earlier version of the app, which could save a single monthly bill as annual consumption. Upload the bill again or confirm the value if it is correct.`,
+      verificaConferma: 'The value is correct',
     },
     upload: {
       label: 'Upload PDF or photo of your bill',

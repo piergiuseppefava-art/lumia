@@ -145,6 +145,8 @@ Una bolletta copre di solito uno o due mesi, mentre tutti i confronti dell'app s
 
 Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un dato annuo e viene ignorato. Viene ignorato anche un consumo annuo inferiore ai consumi del solo periodo fatturato, che è quasi certamente un errore di lettura. Senza nessuna delle tre fonti l'app non fa ipotesi e chiede all'utente quanti mesi copre la bolletta. L'interfaccia mostra sempre la fonte del valore.
 
+**Dati salvati con versioni precedenti.** Prima di questa regola il consumo di una bolletta mensile veniva salvato come annuo. Per questo un consumo annuo salvato senza fonte è marcato "da verificare": il calcolatore mostra un avviso e la sezione ESG non lo usa per precompilare le risposte, finché l'utente non ricarica la bolletta o conferma il valore.
+
 **Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
 
 ## Fonte dati

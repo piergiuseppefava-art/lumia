@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI } from './energia.js'
+import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -118,5 +118,54 @@ describe('giorniPeriodo', () => {
     expect(giorniPeriodo('2026-02-30', '2026-03-31')).toBeNull()
     expect(giorniPeriodo(null, '2026-03-31')).toBeNull()
     expect(giorniPeriodo('marzo', '2026-03-31')).toBeNull()
+  })
+})
+
+describe('consumo annuo salvato prima che esistesse la fonte del dato', () => {
+  // Prima della correzione il consumo di una bolletta mensile veniva salvato come annuo:
+  // un valore senza fonte può essere 12 volte più basso del reale
+  const vecchioSalvataggio = { consumoAnnuoDichiarato: 1250 }
+
+  it('un consumo salvato senza fonte va verificato', () => {
+    expect(migraConsumoDichiarato(vecchioSalvataggio)).toEqual({ consumoAnnuoDichiarato: 1250, fonteConsumoAnnuo: null, consumoDaVerificare: true })
+  })
+
+  it('se non c\'è nessun consumo salvato non c\'è nulla da verificare', () => {
+    expect(migraConsumoDichiarato({ consumoAnnuoDichiarato: null }).consumoDaVerificare).toBe(false)
+    expect(migraConsumoDichiarato({}).consumoDaVerificare).toBe(false)
+  })
+
+  it('un consumo salvato con la sua fonte non va verificato', () => {
+    const stato = { consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'periodo' }
+    expect(migraConsumoDichiarato(stato).consumoDaVerificare).toBe(false)
+  })
+
+  it('la migrazione è idempotente: un avviso già risolto non ricompare', () => {
+    const risolto = { consumoAnnuoDichiarato: 1250, fonteConsumoAnnuo: 'manuale', consumoDaVerificare: false }
+    expect(migraConsumoDichiarato(migraConsumoDichiarato(risolto))).toEqual(risolto)
+  })
+
+  it('ricaricare la bolletta toglie l\'avviso', () => {
+    const stato = migraConsumoDichiarato(vecchioSalvataggio)
+    const dopo = aggiornaConsumoDichiarato(stato, { tipo: 'bolletta', kwh: 14718, fonte: 'periodo' })
+    expect(dopo).toEqual({ consumoAnnuoDichiarato: 14718, fonteConsumoAnnuo: 'periodo', consumoDaVerificare: false })
+  })
+
+  it('confermare il valore toglie l\'avviso e lo registra come dato dell\'utente', () => {
+    const stato = migraConsumoDichiarato(vecchioSalvataggio)
+    const dopo = aggiornaConsumoDichiarato(stato, { tipo: 'conferma' })
+    expect(dopo).toEqual({ consumoAnnuoDichiarato: 1250, fonteConsumoAnnuo: 'manuale', consumoDaVerificare: false })
+  })
+
+  it('salvare lo stesso valore senza confermarlo non toglie l\'avviso', () => {
+    const stato = migraConsumoDichiarato(vecchioSalvataggio)
+    const dopo = aggiornaConsumoDichiarato(stato, { tipo: 'salvataggio', kwh: 1250, fonte: null })
+    expect(dopo.consumoDaVerificare).toBe(true)
+  })
+
+  it('salvare un valore corretto a mano toglie l\'avviso', () => {
+    const stato = migraConsumoDichiarato(vecchioSalvataggio)
+    const dopo = aggiornaConsumoDichiarato(stato, { tipo: 'salvataggio', kwh: 15000, fonte: null })
+    expect(dopo).toEqual({ consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'manuale', consumoDaVerificare: false })
   })
 })

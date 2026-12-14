@@ -30,7 +30,8 @@ export default function ESGTab({ t }) {
     // Consumo annuo dichiarato nel Profilo Consumi: inserito a mano oppure già annualizzato
     // da annualizzaConsumo al caricamento della bolletta. Qui non si ricalcola nulla:
     // il consumo del solo periodo fatturato (bollette[].kwh) non è un dato annuo.
-    const totalKwhAnnuo = org.consumoAnnuoDichiarato
+    // Un valore salvato prima della correzione può essere il consumo di un solo mese: non si usa finché non è verificato
+    const totalKwhAnnuo = org.consumoDaVerificare ? null : org.consumoAnnuoDichiarato
     if (totalKwhAnnuo) {
       const co2 = (totalKwhAnnuo * FATTORE_EMISSIONI) / 1000
       dati.E01 = Math.round(co2 * 100) / 100

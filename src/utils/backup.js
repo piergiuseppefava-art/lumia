@@ -7,6 +7,7 @@
  */
 
 import { ESG_INDICATORS } from '../data/esg-indicators'
+import { migraConsumoDichiarato } from '../domain/energia'
 
 export const BACKUP_VERSION = 1
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
@@ -89,7 +90,11 @@ function organization(v) {
       fonteConsumoAnnuo: FONTI_CONSUMO.includes(b.fonteConsumoAnnuo) ? b.fonteConsumoAnnuo : null,
     })),
     contrattoAttuale: null,
-    consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
+    ...migraConsumoDichiarato({
+      consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
+      fonteConsumoAnnuo: v.fonteConsumoAnnuo,
+      consumoDaVerificare: v.consumoDaVerificare,
+    }),
     cerAssociate: list(v.cerAssociate, 50).map(cer).filter(Boolean),
     esg: {
       risposte: esgAnswers(esg.risposte),

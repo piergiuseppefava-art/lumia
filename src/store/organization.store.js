@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { migraConsumoDichiarato, aggiornaConsumoDichiarato } from '../domain/energia'
 
 const STORAGE_KEY = 'eb_organization'
 
@@ -20,6 +21,8 @@ const DEFAULT_ORG = {
   bollette: [],
   contrattoAttuale: null,
   consumoAnnuoDichiarato: null,
+  fonteConsumoAnnuo: null,     // 'bolletta_annuo' | 'periodo' | 'utente' | 'manuale'
+  consumoDaVerificare: false,  // true per i valori salvati prima che esistesse la fonte
 
   // Modulo CER Navigator
   cerAssociate: [],
@@ -52,6 +55,7 @@ class OrganizationStore {
       return {
         ...structuredClone(DEFAULT_ORG),
         ...parsed,
+        ...migraConsumoDichiarato(parsed),
         esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
       }
     } catch {
@@ -100,8 +104,9 @@ class OrganizationStore {
     })
   }
 
-  setConsumoAnnuoDichiarato(kwh) {
-    this.update({ consumoAnnuoDichiarato: kwh })
+  /** evento: vedi aggiornaConsumoDichiarato in src/domain/energia.js */
+  aggiornaConsumoAnnuo(evento) {
+    this.update(aggiornaConsumoDichiarato(this.state, evento))
   }
 
   // CER NAVIGATOR

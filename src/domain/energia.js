@@ -104,3 +104,46 @@ export function annualizzaConsumo(bolletta, { mesiIndicati } = {}) {
 
   return null
 }
+
+/** Fonti possibili del consumo annuo salvato nel profilo: quelle di annualizzaConsumo più l'inserimento a mano. */
+export const FONTI_CONSUMO_DICHIARATO = ['bolletta_annuo', 'periodo', 'utente', 'manuale']
+
+/**
+ * Migrazione del consumo annuo salvato nel profilo. Prima che esistesse la fonte
+ * del dato, il consumo di una bolletta (di solito un mese) veniva salvato come
+ * annuo: un valore senza fonte è quindi "da verificare" finché l'utente non
+ * ricarica la bolletta o lo conferma. Idempotente.
+ */
+export function migraConsumoDichiarato({ consumoAnnuoDichiarato = null, fonteConsumoAnnuo, consumoDaVerificare } = {}) {
+  const fonte = FONTI_CONSUMO_DICHIARATO.includes(fonteConsumoAnnuo) ? fonteConsumoAnnuo : null
+  const presente = consumoAnnuoDichiarato !== null && consumoAnnuoDichiarato !== undefined
+  return {
+    consumoAnnuoDichiarato: presente ? consumoAnnuoDichiarato : null,
+    fonteConsumoAnnuo: fonte,
+    consumoDaVerificare: typeof consumoDaVerificare === 'boolean' ? consumoDaVerificare : presente && fonte === null,
+  }
+}
+
+/**
+ * Nuovo stato del consumo annuo del profilo dopo un evento:
+ * - { tipo: 'bolletta', kwh, fonte }: valore annualizzato da una bolletta appena caricata;
+ * - { tipo: 'conferma' }: l'utente conferma il valore salvato;
+ * - { tipo: 'salvataggio', kwh, fonte }: salvataggio dal calcolatore (fonte null se inserito a mano).
+ * Salvare di nuovo lo stesso valore da verificare non vale come conferma.
+ */
+export function aggiornaConsumoDichiarato(stato, evento) {
+  const attuale = migraConsumoDichiarato(stato)
+  switch (evento.tipo) {
+    case 'bolletta':
+      return { consumoAnnuoDichiarato: evento.kwh, fonteConsumoAnnuo: evento.fonte, consumoDaVerificare: false }
+    case 'conferma':
+      return { ...attuale, fonteConsumoAnnuo: 'manuale', consumoDaVerificare: false }
+    case 'salvataggio': {
+      const fonte = FONTI_CONSUMO_DICHIARATO.includes(evento.fonte) ? evento.fonte : 'manuale'
+      if (attuale.consumoDaVerificare && evento.kwh === attuale.consumoAnnuoDichiarato && fonte === 'manuale') return attuale
+      return { consumoAnnuoDichiarato: evento.kwh, fonteConsumoAnnuo: fonte, consumoDaVerificare: false }
+    }
+    default:
+      return attuale
+  }
+}

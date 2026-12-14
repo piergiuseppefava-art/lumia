@@ -107,7 +107,7 @@ export default function App() {
       dataInizio: dati.dataInizio, dataFine: dati.dataFine,
       consumoAnnuo: Math.round(annuo.totale), fonteConsumoAnnuo: annuo.fonte,
     })
-    store.setConsumoAnnuoDichiarato(Math.round(annuo.totale))
+    store.aggiornaConsumoAnnuo({ tipo: 'bolletta', kwh: Math.round(annuo.totale), fonte: annuo.fonte })
   }
 
   function handleSave() {
@@ -118,7 +118,7 @@ export default function App() {
       { id: Date.now(), label: monthLabel(), consumoAnnuo: Math.round(consumoAnnuo), costoAttuale, costoPunRiferimento },
       ...prev.slice(0, 23),
     ])
-    store.setConsumoAnnuoDichiarato(Math.round(consumoAnnuo))
+    store.aggiornaConsumoAnnuo({ tipo: 'salvataggio', kwh: Math.round(consumoAnnuo), fonte: inputs.fonteConsumo?.fonte ?? null })
     setSavedMsg(true)
     setTimeout(() => setSavedMsg(false), 2000)
   }
@@ -179,7 +179,13 @@ export default function App() {
         <Suspense fallback={<TabFallback />}>
         {modulo === 'consumi' && subTab === 'calc' && (
           <ErrorBoundary variant="inline">
-            <CalcTab inputs={inputs} setInputs={setInputs} onSave={handleSave} onBollettaEstratta={handleBollettaEstratta} t={t.calc} tUpload={t.upload} />
+            <CalcTab
+              inputs={inputs} setInputs={setInputs} onSave={handleSave} onBollettaEstratta={handleBollettaEstratta}
+              consumoDaVerificare={org.consumoDaVerificare}
+              consumoSalvato={org.consumoAnnuoDichiarato}
+              onConfermaConsumo={() => store.aggiornaConsumoAnnuo({ tipo: 'conferma' })}
+              t={t.calc} tUpload={t.upload}
+            />
           </ErrorBoundary>
         )}
         {modulo === 'consumi' && subTab === 'compare' && (

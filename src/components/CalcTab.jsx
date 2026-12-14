@@ -39,7 +39,7 @@ function CompareBar({ label, attualeCost, punCost }) {
   )
 }
 
-export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, t, tUpload }) {
+export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, consumoDaVerificare, consumoSalvato, onConfermaConsumo, t, tUpload }) {
   const uid = useId()
   // Bolletta letta ma senza periodo né consumo annuo: si attende che l'utente indichi i mesi
   const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
@@ -135,6 +135,15 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
 
         <div className={styles.divider} />
         <div className={styles.sectionTitle}>{t.consumoTitle}</div>
+
+        {consumoDaVerificare && (
+          <div className={styles.verificaBox} role="alert">
+            <p>{t.verificaConsumo(fmt(consumoSalvato, 0))}</p>
+            <button type="button" className={styles.toggleBtn} onClick={onConfermaConsumo}>
+              {t.verificaConferma}
+            </button>
+          </div>
+        )}
 
         <button
           className={`${styles.toggleBtn} ${fasceAvanzate ? styles.toggleActive : ''}`}

@@ -35,6 +35,19 @@ describe('parseBackup', () => {
     expect(data.eb_history).toHaveLength(1)
   })
 
+  it('un backup vecchio con un consumo annuo senza fonte lo segna come da verificare', () => {
+    const vecchio = { ...validBackup, eb_organization: { ...validBackup.eb_organization, consumoAnnuoDichiarato: 1250 } }
+    const org = parseBackup(JSON.stringify(vecchio)).eb_organization
+    expect(org.consumoDaVerificare).toBe(true)
+    expect(org.fonteConsumoAnnuo).toBeNull()
+  })
+
+  it('un backup recente conserva la fonte e la verifica del consumo annuo', () => {
+    const recente = { ...validBackup, eb_organization: { ...validBackup.eb_organization, consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'periodo', consumoDaVerificare: false } }
+    const org = parseBackup(JSON.stringify(recente)).eb_organization
+    expect(org).toMatchObject({ consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'periodo', consumoDaVerificare: false })
+  })
+
   it('ignora chiavi __proto__ nel JSON (prototype pollution)', () => {
     const text = '{"_version":1,"eb_organization":{"id":"a","nome":"x","__proto__":{"polluted":true},' +
       '"esg":{"risposte":{"__proto__":{"polluted":true},"E06":true}}}}'
