@@ -8,8 +8,8 @@ Fonte: Portale Offerte (ARERA / Acquirente Unico), open data. Licenza: Uso liber
 
 | Tipo | URL | Scaricato il | SHA-256 |
 |---|---|---|---|
-| mercato_libero | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML/2026_12/PO_Offerte_E_MLIBERO_20261214.xml | 2026-12-14T15:25:20.797Z | `2c8336d1da4842b8f09a11da822fc193a7fef1a8ee53eb483493f230f67427c2` |
-| placet | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerte/2026_12/PO_Offerte_E_PLACET_20261214.csv | 2026-12-14T15:25:18.725Z | `6c12406f78d1a2668094e22fd6839f82c1d54240f8184064f09f28611ce62df5` |
+| mercato_libero | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML/2026_12/PO_Offerte_E_MLIBERO_20261214.xml | 2026-12-14T18:38:50.437Z | `2c8336d1da4842b8f09a11da822fc193a7fef1a8ee53eb483493f230f67427c2` |
+| placet | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerte/2026_12/PO_Offerte_E_PLACET_20261214.csv | 2026-12-14T18:38:48.390Z | `6c12406f78d1a2668094e22fd6839f82c1d54240f8184064f09f28611ce62df5` |
 
 ## Mercato libero: filtri di selezione
 
@@ -84,6 +84,100 @@ La specifica SII (Trasmissione Offerte v5.0, §12) definisce "opzionale" solo pe
 | ml:014629ESVFL01XXFPSTAUVAR2610CBEE | Augusta Ratio S.p.A. | PRESTIGIOSA BUSINESS LUCE | spread dichiarato pari a 0 |
 | ml:027220ESVFL01XXP0000000000000145 | EKO 360 S.r.l. | PUN BUSINESS PUB | spread dichiarato pari a 0 |
 | ml:024492ESVFL03XXMINORIMICROBUSINE | ARCADIA ITALIA SPA | RISPARMIO ASSOLUTO IMPRESA LUCE | spread dichiarato pari a 0 |
+
+## Offerte identiche tranne il nome
+
+87 gruppi, 217 offerte: stesso venditore e stesse condizioni di prezzo, durata e limiti, nome diverso (spesso marchi o canali di vendita diversi, con siti diversi). Restano tutte nel catalogo; l'app ne mostra una riga sola, con gli altri nomi in "disponibile anche come".
+
+| Fornitore | Nomi | Offerte |
+|---|---|---|
+| Enel Energia S.p.A. | Enel Fix Business Luce / Enel Business Luce | 2 |
+| ALPERIA SMART SERVICES SRL | Alperia Power Index Business / Alperia Power Index Carezza | 2 |
+| LORO F.lli SPA | VANTAGGIO CONDOMINIO / VANTAGGIO IMPRESA | 2 |
+| Nuovenergie Spa | CON NOI GREEN PUN BUSINESS ATTIVAZIONI / CON NOI GREEN PUN BUSINESS | 2 |
+| metamer srl | ENERGIA BUSINESS / PUNT@METAMER PLUS | 2 |
+| Energia corrente Srl | Prezzo Chiaro BUS Link LUCE / Prezzo Chiaro BUS LINK Luce 111 / Prezzo Chiaro BUS LINK Luce 121 | 3 |
+| Energia corrente Srl | Prezzo Chiaro BUS Luce 111 / Prezzo Chiaro BUS Luce 121 / Prezzo Chiaro BUS LUCE | 3 |
+| Energia corrente Srl | Prezzo Relax BUS Luce 111 / Prezzo Relax BUS Luce 121 / Prezzo Relax BUS LUCE | 3 |
+| Energia corrente Srl | Prezzo Relax BUS LINK Luce 111 / Prezzo Relax BUS LINK Luce 121 / Prezzo Relax BUS Link LUCE | 3 |
+| Energia corrente Srl | Equilibrio Gold Link LUCE / Equilibrio Gold LINK Luce 111 / Equilibrio Gold LINK Luce 121 | 3 |
+| Energia corrente Srl | Equilibrio Premium Link LUCE / Equilibrio Premium LINK Luce 111 / Equilibrio Premium LINK Luce 121 | 3 |
+| Energia corrente Srl | Equilibrio Special Link LUCE / Equilibrio Special LINK Luce 111 / Equilibrio Special LINK Luce 121 | 3 |
+| Energia corrente Srl | Equilibrio Gold Luce / Equilibrio Gold Luce 111 / Equilibrio Gold Luce 121 | 3 |
+| Energia corrente Srl | Equilibrio Premium Luce / Equilibrio Premium Luce 111 / Equilibrio Premium Luce 121 | 3 |
+| Energia corrente Srl | Equilibrio Special Luce / Equilibrio Special Luce 111 / Equilibrio Special Luce 121 | 3 |
+| Energia corrente Srl | Essenza Gold Link LUCE / Essenza Gold LINK Luce 111 / Essenza Gold LINK Luce 121 | 3 |
+| Energia corrente Srl | Essenza Premium Link LUCE / Essenza Premium LINK Luce 111 / Essenza Premium LINK Luce 121 | 3 |
+| Energia corrente Srl | Essenza Gold Luce / FIDUCIA BUS LUCE / Essenza Gold Luce 111 / Essenza Gold Luce 121 | 4 |
+| Energia corrente Srl | Essenza Premium Luce / Essenza Premium Luce 111 / Essenza Premium Luce 121 | 3 |
+| Energia corrente Srl | Essenza Special Luce / Essenza Special Luce 111 / Essenza Special Luce 121 | 3 |
+| Energia corrente Srl | Essenza Special Link LUCE / Essenza Special LINK Luce 111 / Essenza Special LINK Luce 121 | 3 |
+| Energia corrente Srl | Sostanza Gold Luce 111 / Sostanza Gold Luce 121 / Sostanza Gold Luce | 3 |
+| Energia corrente Srl | Sostanza Premium Luce 111 / Sostanza Premium Luce 121 / Sostanza Premium Luce | 3 |
+| Energia corrente Srl | Sostanza Special Luce 111 / Sostanza Special Luce 121 / Sostanza Special Luce | 3 |
+| Energia corrente Srl | Sostanza Gold LINK Luce 111 / Sostanza Gold LINK Luce 121 / Sostanza Gold Link LUCE | 3 |
+| Energia corrente Srl | Sostanza Premium LINK Luce 111 / Sostanza Premium LINK Luce 121 / Sostanza Premium Link LUCE | 3 |
+| Energia corrente Srl | Sostanza Special LINK Luce 111 / Sostanza Special LINK Luce 121 / Sostanza Special Link LUCE | 3 |
+| SOLDOGAS S.R.L. | CARPE DIEM BUSINESS / CARPE DIEM BUILDING | 2 |
+| VUS COM SRL | VICHY SERENA AGENZIE / VICHY SERENA | 2 |
+| UNION S.P.A. | PRIME Condomini / PRIME Business | 2 |
+| UNION S.P.A. | Store Power Condomini / Store Power Business | 2 |
+| Vestina Gas & Luce S.p.A. | LUCE SEMPLICE FIX AU / LUCE SEMPLICE FIX PREMIUM AU | 2 |
+| ITALIAN GAS S.R.L. | EE VARIABILE ALTRI USI + FIBRA E MOBILE / EE VARIABILE ALTRI USI + FIBRA / EE VARIABILE ALTRI USI FASCE_03 | 3 |
+| Luce e Gas Italia S.p.A. | EB1125A / EB1224A | 2 |
+| Luce e Gas Italia S.p.A. | EB1125B / EB1224B | 2 |
+| Luce e Gas Italia S.p.A. | EB1125C / EB1224C | 2 |
+| Augusta Ratio S.p.A. | LUCE SEMPLICE FIX AU / LUCE SEMPLICE FIX PREMIUM AU | 4 |
+| PolisEnergia S.r.l. | SEMPLICE BUSINESS EE / NEXT BUSINESS EE | 2 |
+| PolisEnergia S.r.l. | ALTO VALORE EE 7.15 / PUN ORARIO EE 7.15 | 2 |
+| FIORESE BERNARDINO | ENERGIA BUSINESS VARIABILE S / ENERGIA BUSINESS VARIABILE ROMANO MEDICA | 3 |
+| FIORESE BERNARDINO | ENERGIA BUSINESS FINO 55 KW / ENERGIA BUSINESS INDEX A | 2 |
+| FIORESE BERNARDINO | ENERGIA BUSINESS FINO 55 KW / ENERGIA BUSINESS INDEX B | 2 |
+| FIORESE BERNARDINO | ENERGIA BUSINESS FIORESE / ENERGIA BUSINESS INDEX C | 2 |
+| Blu Gas Metano srl | BT - TD - BIORARIA- NON DOMESTICA 3 - PI 3.0 / BT - TD -BIORARIA - NON DOMESTICA 6 PD PI 6.0 / BT - TD - BIORARIA - NON DOMESTICA 6-10 PI 6.0-10-oltre / BT - TD - BIORARIA - NON DOMESTICA>15 PD > 16.5 PI > 15 | 4 |
+| Blu Gas Metano srl | BUSINESS TREND POWER NON DOMESTICA >3 PD PI 6.0 / RUBBI POWER | 2 |
+| Blu Gas Metano srl | EE_CON_NEW / EE_AU_NEW | 2 |
+| THEMA ENERGIA SRL | IMPRESA PURA / Impresa Smart EE L | 2 |
+| ATS Power srl | GUEST STAR FLEX LUCE BUSINESS / WEB ATS FLEX BUSINESS LUCE | 2 |
+| 4G ENERGIA S.R.L. | COMEBACK EE BIZ / COMEBACK EE BIZ FULL | 2 |
+| LIFEGATE Energy Srl – Società Benefit | LGE NEW SOLUTIONS LIGHT MICROBIZ EE 2026 / LGE MICROBIZ EE 2026 | 2 |
+| ARCADIA ITALIA SPA | ENJOY1510 / ENJOY BUSINESS 1510 | 2 |
+| Olimpia S.r.l. | BUSINESS LUCE 23BN EB B / BUSINESS LUCE D | 2 |
+| Olimpia S.r.l. | BUSINESS LUCE F / BIZLUCE APK5-0426 | 2 |
+| Olimpia S.r.l. | BUSINESS LUCE ML / BUSINESS LUCE UB | 2 |
+| Semplice Gas & Luce S.p.A. | SE_EE_PUN_AU WEB - Pun Altri usi / SE_EE_PUN_COND WEB - Pun Condominio | 2 |
+| Semplice Gas & Luce S.p.A. | SE_EE_PUN_AU_CS WEB - Pun Altri usi Logicard / SE_EE_PUN_COND_CS WEB - Pun Condominio | 2 |
+| Abaco Energia S.r.l. | Business LUCE / POSEIDONE LUCE | 2 |
+| UNION SRL | Corporate 7.0 / Corporate 6.0 Green | 2 |
+| PICCHIO GAS SRL | ALTRI USI IMPRESA / PICCHIO INDEX AZIENDA 15 | 2 |
+| PICCHIO GAS SRL | SPECIAL PLUS CONDOMINI LUCE / Special plus piu | 2 |
+| REVOLUCE SRL | Altri Usi Classic / Altri Usi Classic P.IVA | 2 |
+| Eneide Luce e Gas | DCA IDEA LUCE BUSINESS 2 / TOP IDEA LUCE BUSINESS 2 | 2 |
+| AMBIENS S.R.L. | POWER FLEXI BUSINESS / PUBLIC POWER / NEW PUBLIC POWER | 3 |
+| AMBIENS S.R.L. | ENERGIA SOCIALE / FLEXI MONO ENERGY BUSINESS | 2 |
+| AMBIENS S.R.L. | BUSINESS POWER FLEXI GREEN / ENERGIA SOCIALE GREEN | 2 |
+| NEXICOM SPA | NEX_EE_CF_AU_DOM WEB - Pun Altri Usi / NEX_EE_CF_COND_WEB - Pun Condomini | 2 |
+| NEXICOM SPA | NEX_EE_CF_PUN_AU_CS WEB - Pun Altri Usi Logicard / NEX_EE_CF_PUN_COND_CS WEB - Pun Condomini Logicard | 2 |
+| Noi Energetic S.r.l. | BUSINESS LIGHT / BUSINESS LIGHT R | 2 |
+| Noi Energetic S.r.l. | BUSINESS VARIABILE TRIO / BUSINESS VARIABILE TRIO R | 2 |
+| Noi Energetic S.r.l. | FOTOVOLTAICO LUCE BUSINESS / FOTOVOLTAICO LUCE BUSINESS R | 2 |
+| Noi Energetic S.r.l. | BUSINESS VARIABILE MONO / BUSINESS VARIABILE MONO R | 2 |
+| Tua Srl | BUSINESS LUCE / BUSINESS LUCE COND | 2 |
+| START SRL - SB UNIPERSONALE | P32202607PLUGBUSN / P45202607PLUGBUSN / PEE202607CAEBUSN1 / PEE202607CAEBUSN2 / PEE202607CAUINFIN / PEE202607CAUPREMI / PEE202607CAUSMART / PEE202607USEXSMRT / PEEBUSINESSCAF032 / PEEBUSINESSCAF045 | 10 |
+| ONE POWER COMPANY SRL | OPC CONDOMINI LUCE / OPC IMPRESA LUCE | 2 |
+| Be One Spa | AGENZIA_NEW_BUSINESS_0-25K / SEU_BUSINESS_0-25K | 2 |
+| Be One Spa | AGENZIA_NEW_BUSINESS_25K+ / SEU_BUSINESS_25K+ | 2 |
+| Be One Spa | BUSINESS_MEGA_0-10K / BUSINESS_MEGA_10-50K | 2 |
+| GAZEL SRL | VS ALTRI USI EE_07.2027 / DICESARE ALTRI USI EE_08.2027 / GAZEL ALTRI USI EE_07.2027 / SGL ALTRI USI EE_07.2027 | 4 |
+| GAZEL SRL | CNA ALTRI USI EE_08.2027 / ECCLESIAE EASY | 2 |
+| TOUCH SOCIETA' A RESPONSABILITA' LIMITATA | CONTROLUP-POWER / CONTROLUPBP-POWER | 2 |
+| Sunrise Energia | PMIVarSmall29med / PMIVarSmall2603 / PMIVarSmall2603med | 3 |
+| Sunrise Energia | PMIVarTOP2509med / PMIVarTOP2603 / PMIVarTOP2603med | 3 |
+| GREENING ENERGY ITALIA SRL | BUSINESS GREEN DYNAMIC START / BUSINESS GREEN DYNAMIC | 2 |
+| SAC Energy srl | SACBUSINESSGREEN25 / SACBUSINESSEE062025 | 2 |
+| Orbyta Energy Srl | ASS_EE_COSTELLAZIONE / BUS_EE_SOLAR_26 / COND_EE_INTERSTELLAR | 3 |
+| Orbyta Energy Srl | BUS_EE_EARTH_26 / COND_EE_ORION | 2 |
+| RESILIA ENERGIA SRL | RESILIA TREND POWER_RIN / RESILIA TREND POWER_ RIN | 2 |
 
 ## Escluse per plausibilità
 

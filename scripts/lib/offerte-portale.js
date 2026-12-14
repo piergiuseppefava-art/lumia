@@ -15,6 +15,8 @@
 import { createHash } from 'node:crypto'
 import { parseXml, figli, trova, testo } from './xml-semplice.js'
 import { parseCsv } from './csv-semplice.js'
+// Stessa definizione di "stesse condizioni" usata dall'app per mostrarle in una riga
+import { gruppiIdenticiTranneNome } from '../../src/domain/offerte.js'
 
 /**
  * Limiti di plausibilità: un'offerta fuori da questi intervalli non viene importata
@@ -377,6 +379,7 @@ export function reportImportazione(catalogo, { ml, placet }) {
   ]
   const tabellaEscluse = (escluse, origine) => escluse.map((e) => `| ${origine} | ${cella(e.id)} | ${cella(e.fornitore)} | ${cella(e.nome)} | ${cella(e.motivo)} |`)
   const fisse = catalogo.offerte.filter((o) => o.tipo === 'fissa').length
+  const identiche = gruppiIdenticiTranneNome(catalogo.offerte)
   const L = PLAUSIBILITA
   return [
     `# Importazione offerte del ${fonte.dataImportazione}`,
@@ -416,6 +419,14 @@ export function reportImportazione(catalogo, { ml, placet }) {
     '',
     '| Id | Fornitore | Offerta | Esito |', '|---|---|---|---|',
     ...ml.statistiche.spreadZero.map((z) => `| ${cella(z.id)} | ${cella(z.fornitore)} | ${cella(z.nome)} | ${z.esito === 'non_indicato' ? 'spread non indicato nella fonte' : 'spread dichiarato pari a 0'} |`),
+    '',
+    '## Offerte identiche tranne il nome',
+    '',
+    `${identiche.length} gruppi, ${identiche.reduce((n, g) => n + g.length, 0)} offerte: stesso venditore e stesse condizioni di prezzo, durata e limiti, nome diverso (spesso marchi o canali di vendita diversi, con siti diversi). `
+      + 'Restano tutte nel catalogo; l\'app ne mostra una riga sola, con gli altri nomi in "disponibile anche come".',
+    '',
+    '| Fornitore | Nomi | Offerte |', '|---|---|---|',
+    ...identiche.map((g) => `| ${cella(g[0].fornitore)} | ${cella([...new Set(g.map((o) => o.nome))].join(' / '))} | ${g.length} |`),
     '',
     '## Escluse per plausibilità',
     '',

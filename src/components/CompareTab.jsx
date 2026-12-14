@@ -70,6 +70,19 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <> · {t.componenti(r.componentiEnergia.map((c) => `${c.nome} ${fmt(c.prezzo, 4)}`).join(', '))}</>
           )}
         </div>
+        {r.altriNomi.length > 0 && (
+          <div className={styles.altriNomi}>
+            {t.disponibileAncheCome}:{' '}
+            {r.altriNomi.map((a, i) => (
+              <span key={a.id}>
+                {i > 0 && ', '}
+                {a.url && a.url !== r.url
+                  ? <a href={a.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>{a.nome}</a>
+                  : a.nome}
+              </span>
+            ))}
+          </div>
+        )}
         <ul className={styles.rNote}>
           {noteOfferta(r, potenzaImpegnata, t).map((nota) => <li key={nota}>{nota}</li>)}
         </ul>

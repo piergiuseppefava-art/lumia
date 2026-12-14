@@ -100,21 +100,64 @@ export function offerteValide(offerte, ctx, pun) {
     .sort((a, b) => a.costoAnnuo - b.costoAnnuo || a.id.localeCompare(b.id))
 }
 
-const chiaveVariante = (o) => `${o.fornitore}\u0000${o.nome}`.trim().toLowerCase().replace(/\s+/g, ' ')
+const normalizza = (testo) => testo.trim().toLowerCase().replace(/\s+/g, ' ')
+const chiaveVariante = (o) => normalizza(`${o.fornitore}\u0000${o.nome}`)
+
+/** Campi che non sono condizioni dell'offerta: identificativo, nome, sito, e quelli calcolati dall'app. */
+const NON_CONDIZIONI = new Set(['id', 'nome', 'url', 'costoAnnuo', 'varianti', 'altriNomi'])
 
 /**
- * Lo stesso venditore pubblica spesso la stessa offerta in più varianti (codici diversi,
- * stesso nome). Una riga per fornitore + nome: la variante più economica, con le altre
- * in `varianti`. L'input deve essere già ordinato per costo.
+ * Chiave delle condizioni: fornitore e tutti i campi di prezzo, durata e limiti.
+ * Si escludono i campi che NON sono condizioni (non si elencano quelli che lo sono):
+ * un campo aggiunto in futuro al catalogo conta come condizione, finché non si decide il contrario.
+ */
+export function chiaveCondizioni(offerta) {
+  return JSON.stringify(Object.keys(offerta)
+    .filter((k) => !NON_CONDIZIONI.has(k))
+    .sort()
+    .map((k) => [k, offerta[k]]))
+}
+
+/** Gruppi di offerte con le stesse condizioni e almeno due nomi diversi (per il report di importazione). */
+export function gruppiIdenticiTranneNome(offerte) {
+  const gruppi = new Map()
+  for (const o of offerte) {
+    const chiave = chiaveCondizioni(o)
+    gruppi.set(chiave, [...(gruppi.get(chiave) ?? []), o])
+  }
+  return [...gruppi.values()].filter((g) => new Set(g.map((o) => normalizza(o.nome))).size > 1)
+}
+
+/**
+ * Una riga per offerta, raggruppando due casi (l'input deve essere già ordinato per costo):
+ * - stesse condizioni, nome diverso (es. lo stesso prodotto venduto con marchi diversi):
+ *   è la stessa offerta, gli altri nomi vanno in `altriNomi` ("disponibile anche come");
+ * - stesso fornitore e nome, condizioni diverse (codici diversi): la più economica, con le
+ *   altre in `varianti`.
+ * Un doppione esatto (stesse condizioni, stesso nome) non aggiunge niente e non si ripete.
  */
 export function raggruppaVarianti(offerteOrdinate) {
-  const righe = new Map()
+  const perNome = new Map()
+  const perCondizioni = new Map()
+  const righe = []
   for (const o of offerteOrdinate) {
-    const chiave = chiaveVariante(o)
-    if (righe.has(chiave)) righe.get(chiave).varianti.push(o)
-    else righe.set(chiave, { ...o, varianti: [] })
+    const stessaOfferta = perCondizioni.get(chiaveCondizioni(o))
+    if (stessaOfferta) {
+      const nomi = [stessaOfferta.nome, ...stessaOfferta.altriNomi.map((a) => a.nome)].map(normalizza)
+      if (!nomi.includes(normalizza(o.nome))) stessaOfferta.altriNomi.push({ id: o.id, nome: o.nome, url: o.url })
+      continue
+    }
+    const stessoNome = perNome.get(chiaveVariante(o))
+    if (stessoNome) {
+      stessoNome.varianti.push(o)
+      continue
+    }
+    const riga = { ...o, varianti: [], altriNomi: [] }
+    perNome.set(chiaveVariante(o), riga)
+    perCondizioni.set(chiaveCondizioni(o), riga)
+    righe.push(riga)
   }
-  return [...righe.values()]
+  return righe
 }
 
 /**

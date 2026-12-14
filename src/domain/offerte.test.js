@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
-  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, punDiPareggio, OFFERTE_MOSTRATE,
+  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, punDiPareggio, chiaveCondizioni, gruppiIdenticiTranneNome, OFFERTE_MOSTRATE,
 } from './offerte.js'
 
 const PUN = 0.12
@@ -219,5 +219,42 @@ describe('PUN di pareggio fissa/indicizzata', () => {
   it('senza consumo o senza una delle due offerte non c\'è pareggio', () => {
     expect(punDiPareggio(0, fissa, indicizzata)).toBeNull()
     expect(punDiPareggio(15000, null, indicizzata)).toBeNull()
+  })
+})
+
+describe('offerte identiche tranne il nome', () => {
+  // Caso reale del 14/12/2026: START SRL (Recenergy) pubblica le stesse condizioni con nomi
+  // e siti diversi. Copiate da public/data/offerte.json.
+  const recenergy = (codice, nome, url) => ({
+    id: `ml:036052ESVFL01XX${codice}`, fornitore: 'START SRL - SB UNIPERSONALE', nome, tipo: 'indicizzata',
+    formula: 'mercato_libero', fasce: 'trioraria', prezzoEnergia: 0, quotaFissaAnnua: 240, validaFino: '2027-12-31', url,
+  })
+  const p32 = recenergy('P32202607PLUGBUSN', 'P32202607PLUGBUSN', 'https://www.plugenergy.it')
+  const caf032 = recenergy('PEEBUSINESSCAF032', 'PEEBUSINESSCAF032', 'https://www.caflucegas.it')
+  const caf111 = { ...recenergy('PEEBUSINESSCAF111', 'PEEBUSINESSCAF111', 'https://www.caflucegas.it'), quotaFissaAnnua: 180 }
+
+  it('stesse condizioni di prezzo, durata e limiti: una riga, con "disponibile anche come"', () => {
+    const righe = raggruppaVarianti(offerteValide([p32, caf032, caf111], ctx, PUN))
+    expect(righe).toHaveLength(2)
+    const riga = righe.find((r) => r.nome === 'P32202607PLUGBUSN')
+    expect(riga.altriNomi).toEqual([{ id: caf032.id, nome: 'PEEBUSINESSCAF032', url: 'https://www.caflucegas.it' }])
+    expect(riga.varianti).toEqual([])
+  })
+
+  it('basta una condizione diversa (qui la quota fissa) per restare offerte distinte', () => {
+    expect(chiaveCondizioni(caf111)).not.toBe(chiaveCondizioni(caf032))
+    expect(chiaveCondizioni(p32)).toBe(chiaveCondizioni(caf032))
+  })
+
+  it('fornitori diversi con le stesse condizioni restano distinti', () => {
+    const altro = { ...caf032, id: 'ml:altro', fornitore: 'Altro venditore' }
+    expect(raggruppaVarianti(offerteValide([p32, altro], ctx, PUN))).toHaveLength(2)
+  })
+
+  it('i gruppi per il report: solo quelli con almeno due nomi diversi', () => {
+    const doppione = { ...p32, id: 'ml:doppione' }
+    const gruppi = gruppiIdenticiTranneNome([p32, caf032, caf111, doppione])
+    expect(gruppi).toHaveLength(1)
+    expect(gruppi[0].map((o) => o.nome)).toEqual(['P32202607PLUGBUSN', 'PEEBUSINESSCAF032', 'P32202607PLUGBUSN'])
   })
 })

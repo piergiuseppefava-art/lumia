@@ -269,9 +269,20 @@ describe('catalogo e report', () => {
     expect(md).toContain('SACPREZZOFIXRSAEE')
     expect(md).toMatch(/opzionale[^\n]*\| 4 \|/)
     expect(md).toContain('spread non indicato nella fonte')
+    expect(md).toContain('## Offerte identiche tranne il nome')
     expect(md).toContain(FONTE_EVE.sha256)
     expect(md).toContain(sha256(XML))
     expect(md).toContain('https://example.test/placet.csv')
+  })
+
+  it('il report elenca le offerte identiche tranne il nome (caso reale START/Recenergy)', () => {
+    const start = (codice, url) => ({
+      id: `ml:036052ESVFL01XX${codice}`, fornitore: 'START SRL - SB UNIPERSONALE', nome: codice, tipo: 'indicizzata',
+      formula: 'mercato_libero', fasce: 'trioraria', prezzoEnergia: 0, quotaFissaAnnua: 240, validaFino: '2026-12-31', url,
+    })
+    const conStart = { ...catalogo, offerte: [...catalogo.offerte, start('P32202607PLUGBUSN', 'https://www.plugenergy.it'), start('PEEBUSINESSCAF032', 'https://www.caflucegas.it')] }
+    const md = reportImportazione(conStart, { ml, placet })
+    expect(md).toContain('| START SRL - SB UNIPERSONALE | P32202607PLUGBUSN / PEEBUSINESSCAF032 | 2 |')
   })
 })
 

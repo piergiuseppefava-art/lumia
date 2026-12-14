@@ -63,3 +63,19 @@ describe('PUN di pareggio nel riquadro fissa/indicizzata', () => {
     }
   })
 })
+
+describe('offerte identiche tranne il nome nella lista', () => {
+  it('una sola riga, con gli altri nomi come link al loro sito', () => {
+    const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+    const gemella = { ...catalogo.offerte[0], id: 'ml:a2', nome: 'Fissa Business Web', url: 'https://web.example.it' }
+    catalogo.offerte.push(gemella)
+    try {
+      const html = renderToString(<CompareTab inputs={inputs} t={t.compare} tPremium={t.premium} />)
+      expect(testo(html)).toContain(`${t.compare.disponibileAncheCome}: Fissa Business Web`)
+      expect(html).toContain('href="https://web.example.it"')
+      expect(testo(html)).toContain(t.compare.title(2, 2))
+    } finally {
+      catalogo.offerte.pop()
+    }
+  })
+})
