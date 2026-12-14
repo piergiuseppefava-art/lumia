@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import {
-  annualizzaConsumo, campiDaInserire, confrontoConPun, conValoreInserito, inputsDaBolletta, origineQuotaFissa,
+  annualizzaConsumo, campiDaInserire, confrontoConPun, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa,
   MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE,
 } from '../domain/energia'
-import { fmt, fmtSign, monthLabel } from '../utils/calc'
+import { fmt, fmtSign, monthLabel, prezzoNelCampo } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'
 import styles from './CalcTab.module.css'
@@ -203,13 +203,13 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label htmlFor={`${uid}-prezzo`}>{t.prezzoAttuale}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale ?? ''} min={0} step="0.001" onChange={setPrezzo} aria-invalid={daInserire('prezzoAttuale')} />
+              <input id={`${uid}-prezzo`} type="number" value={prezzoNelCampo(inputs)} min={0} step="0.0001" onChange={setPrezzo} aria-invalid={daInserire('prezzoAttuale')} />
               <span className={styles.unit}>€/kWh</span>
             </div>
             {daInserire('prezzoAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
-            <div className={styles.hint}>{t.prezzoAttualeHint}</div>
-            {prezzoBolletta?.fonte && (
-              <div className={styles.fonteConsumo}>{t.prezzoFonte[prezzoBolletta.fonte]?.(prezzoBolletta, fmt)}</div>
+            {/* Un solo testo: la fonte del prezzo usato (bolletta senza prezzo: solo la richiesta di verifica sotto) */}
+            {fontePrezzo(inputs) && (
+              <div className={styles.fonteConsumo}>{t.prezzoFonte[fontePrezzo(inputs)]?.(prezzoBolletta, fmt)}</div>
             )}
             {prezzoBolletta && (!prezzoBolletta.fonte || prezzoBolletta.coerente === false) && (
               <div className={styles.verificaBox} role="alert">

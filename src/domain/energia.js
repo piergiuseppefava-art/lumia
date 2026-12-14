@@ -197,6 +197,16 @@ export const QUOTA_FISSA_PREDEFINITA = 180
 export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta', 'da_inserire']
 
 /**
+ * Da dove viene il prezzo del contratto attuale: la voce della bolletta usata
+ * (prezzoEnergiaDaBolletta: 'box' | 'vendita_meno_dispacciamento' | 'righe_dettaglio'),
+ * null se la bolletta non lo riporta, 'utente' se non viene da una bolletta
+ * (conValoreInserito azzera prezzoBolletta quando l'utente scrive il prezzo).
+ */
+export function fontePrezzo({ prezzoBolletta }) {
+  return prezzoBolletta ? prezzoBolletta.fonte ?? null : 'utente'
+}
+
+/**
  * Da dove viene la quota fissa del contratto attuale. I dati salvati prima che l'origine
  * esistesse la ricevono dall'aggiornamento 4 → 5 (src/store/archivio.js).
  */

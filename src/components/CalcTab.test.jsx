@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import CalcTab from './CalcTab'
 import { T } from '../i18n'
+import { fmt } from '../utils/calc'
 
 const testo = (html) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const t = T.it
@@ -48,5 +49,55 @@ describe('fonte del prezzo: righe di dettaglio', () => {
   it('se non torna con il totale della materia energia, chiede di verificarlo', () => {
     const visibile = testo(rendi({ ...base, prezzoAttuale: 0.128, daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: false } }))
     expect(visibile).toContain(t.calc.prezzoIncoerenteRighe)
+  })
+})
+
+describe('prezzo mostrato nel campo', () => {
+  it('dalla bolletta: 4 decimali nel campo, come gli altri prezzi', () => {
+    const html = rendi({ ...base, prezzoAttuale: 0.12798192771084338, daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: true } })
+    expect(html).toContain('value="0.1280"')
+    expect(html).not.toContain('0.12798192771084338')
+  })
+
+  it('il valore preciso resta nei calcoli: il costo attuale usa 0,12798…, non 0,1280', () => {
+    const visibile = testo(rendi({ ...base, prezzoAttuale: 0.12798192771084338, daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: true } }))
+    expect(visibile).toContain('4.901,71 €') // 38.300 × 0,12798192771 (con 0,1280 sarebbe 4.902,40)
+  })
+
+  it('scritto dall\'utente: il campo mostra quello che ha scritto, anche con più decimali', () => {
+    expect(rendi({ ...base, prezzoAttuale: 0.12345, daInserire: [], prezzoBolletta: null })).toContain('value="0.12345"')
+  })
+})
+
+describe('un solo testo sotto il prezzo: quello della fonte usata', () => {
+  const p = { prezzoContratto: 0.1102, perditeRete: 0.0112, spesaVendita: 0.1350, coerente: true }
+  const testiFonte = [
+    t.calc.prezzoFonte.box({ ...p, fonte: 'box' }, fmt),
+    t.calc.prezzoFonte.vendita_meno_dispacciamento({ ...p, fonte: 'vendita_meno_dispacciamento' }, fmt),
+    t.calc.prezzoFonte.righe_dettaglio(),
+    t.calc.prezzoFonte.utente(),
+  ]
+  const presenti = (visibile) => testiFonte.filter((s) => visibile.includes(s))
+  const con = (prezzoBolletta) => testo(rendi({ ...base, prezzoAttuale: 0.1214, daInserire: [], prezzoBolletta }))
+
+  it.each([
+    ['Box dell\'offerta', { ...p, fonte: 'box' }, 0],
+    ['Scontrino dell\'energia', { ...p, fonte: 'vendita_meno_dispacciamento' }, 1],
+    ['righe di dettaglio', { fonte: 'righe_dettaglio', coerente: true }, 2],
+    ['inserito a mano', null, 3],
+  ])('%s', (_nome, prezzoBolletta, indice) => {
+    expect(presenti(con(prezzoBolletta))).toEqual([testiFonte[indice]])
+  })
+
+  it('i testi delle fonti dicono da dove viene il prezzo', () => {
+    expect(testiFonte[0]).toContain('Box')
+    expect(testiFonte[1]).toContain('Scontrino')
+    expect(testiFonte[3]).toContain('a mano')
+  })
+
+  it('bolletta senza prezzo ricavabile: solo la richiesta di verifica, nessun testo di fonte', () => {
+    const visibile = con({ fonte: null, coerente: null })
+    expect(presenti(visibile)).toEqual([])
+    expect(visibile).toContain(t.calc.prezzoNonRicavato)
   })
 })

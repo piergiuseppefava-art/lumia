@@ -5,6 +5,16 @@ export function calcCostoRiferimentoPun(consumoAnnuo, punRiferimento) {
 const formatters = new Map()
 
 /** Formato numerico italiano con separatore delle migliaia: 12345.6 → "12.345,60". */
+/**
+ * Valore del campo prezzo. Letto dalla bolletta (spesso una media, es. 0,12798192771…):
+ * 4 decimali, come gli altri prezzi; il valore preciso resta in inputs e nei calcoli.
+ * Scritto dall'utente: com'è, così il campo non cambia sotto le dita mentre scrive.
+ */
+export function prezzoNelCampo({ prezzoAttuale, prezzoBolletta }) {
+  if (prezzoAttuale == null) return ''
+  return prezzoBolletta?.fonte ? prezzoAttuale.toFixed(4) : prezzoAttuale
+}
+
 export function fmt(n, d = 2) {
   if (!formatters.has(d)) {
     formatters.set(d, new Intl.NumberFormat('it-IT', {
