@@ -169,6 +169,11 @@ export function validateBillExtraction(raw) {
   const euroKwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 2 ? v : null)
   if (f1 === null || f2 === null || f3 === null) return null
   if (f1 + f2 + f3 === 0) return null
+  // Bollette business: c'è anche l'energia reattiva, in kvarh, con la stessa tabella per fasce.
+  // Il modello la riporta a parte solo per questo controllo: se una fascia dei consumi coincide
+  // con la reattiva, ha letto la tabella sbagliata e i consumi non sono affidabili.
+  const reattiva = [raw.energiaReattivaF1, raw.energiaReattivaF2, raw.energiaReattivaF3].map(kwh)
+  if ([f1, f2, f3].some((attiva, i) => reattiva[i] !== null && reattiva[i] > 0 && attiva === reattiva[i])) return null
   const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
 
   // Periodo fatturato: le due date valgono solo insieme e solo se formano un periodo plausibile
