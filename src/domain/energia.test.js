@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA,
-  FATTORE_PERDITE_BT, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta } from './energia.js'
+  FATTORE_PERDITE_BT, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -308,5 +308,14 @@ describe('quota fissa di vendita letta dalla bolletta', () => {
     expect(quotaFissaAnnuaDaBolletta(null, 'mese')).toBeNull()
     expect(quotaFissaAnnuaDaBolletta(12.1, null)).toBeNull()
     expect(quotaFissaAnnuaDaBolletta(-3, 'mese')).toBeNull()
+  })
+})
+
+describe('stato del tipo di cliente', () => {
+  it('domestico, business o non verificato', () => {
+    expect(statoTipoCliente('domestico')).toBe('domestico')
+    expect(statoTipoCliente('altri_usi')).toBe('business')
+    expect(statoTipoCliente(null)).toBe('non_verificato')
+    expect(statoTipoCliente(undefined)).toBe('non_verificato')
   })
 })

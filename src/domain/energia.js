@@ -247,3 +247,10 @@ export function quotaFissaAnnuaDaBolletta(valore, unita) {
   if (!UNITA_QUOTA_FISSA.includes(unita)) return null
   return valore * FATTORI_QUOTA[unita]
 }
+
+/** 'domestico' | 'business' | 'non_verificato' (tipo non letto dalla bolletta né indicato). */
+export function statoTipoCliente(tipoCliente) {
+  if (tipoCliente === 'domestico') return 'domestico'
+  if (tipoCliente === 'altri_usi') return 'business'
+  return 'non_verificato'
+}

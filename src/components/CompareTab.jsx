@@ -3,7 +3,7 @@ import { calcCostoOfferta, fmt } from '../utils/calc'
 import { OFFERTE, ULTIMO_AGGIORNAMENTO, PUN_RIFERIMENTO, FONTE_DATI, FONTE_URL } from '../data/offerte'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
-import { confrontoOfferteApplicabile } from '../domain/energia'
+import { statoTipoCliente } from '../domain/energia'
 import styles from './CompareTab.module.css'
 
 function StrategyBox({ label, offerta, t }) {
@@ -50,8 +50,11 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
 
   return (
     <div className={styles.wrap}>
-      {!confrontoOfferteApplicabile(inputs.tipoCliente) && (
+      {statoTipoCliente(inputs.tipoCliente) === 'domestico' && (
         <div className={styles.domesticoNote} role="note">{t.domesticoNote}</div>
+      )}
+      {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
+        <div className={styles.domesticoNote} role="note">{t.tipoNonVerificatoNote}</div>
       )}
       <div className={styles.sourceBanner}>
         {t.sourceBanner(FONTE_DATI)}{' '}
