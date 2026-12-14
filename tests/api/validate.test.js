@@ -180,7 +180,7 @@ describe('buildEsgPrompt — score lato server', () => {
 })
 
 describe('validateBillExtraction — tipo di cliente', () => {
-  const base = { f1: 89, f2: 77, f3: 83, pc: 0.1994, fornitore: 'Iren', periodo: 'Luglio 2025' }
+  const base = { f1: 89, f2: 77, f3: 83, spesaVendita: 0.1994, fornitore: 'Iren', periodo: 'Luglio 2025' }
 
   it('riconosce un cliente domestico (bolletta Iren "DOMESTICO RESIDENTE")', () => {
     expect(validateBillExtraction({ ...base, tipoCliente: 'domestico' }).tipoCliente).toBe('domestico')
@@ -199,5 +199,47 @@ describe('validateBillExtraction — tipo di cliente', () => {
     const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
     expect(text).toContain('tipoCliente')
     expect(text).toContain('altri_usi')
+  })
+})
+
+describe('validateBillExtraction — prezzo e quota fissa (bolletta Iren, luglio 2025)', () => {
+  const iren = {
+    f1: 89, f2: 77, f3: 83, fornitore: 'Iren', periodo: 'Luglio 2025',
+    prezzoContratto: 0.15, perditeRete: 0.015, dispacciamento: 0.0344, spesaVendita: 0.1994,
+    quotaFissaVendita: 12.10, quotaFissaVenditaUnita: 'mese',
+  }
+
+  it('pc è il prezzo contratto + perdite (0,165), non il prezzo medio totale né la spesa per la vendita', () => {
+    const r = validateBillExtraction(iren)
+    expect(r.pc).toBeCloseTo(0.165, 6)
+    expect(r.pcFonte).toBe('box')
+    expect(r.pcCoerente).toBe(true)
+    expect(r.spesaVendita).toBe(0.1994)
+  })
+
+  it('la quota fissa estratta è quella di vendita, in €/anno', () => {
+    expect(validateBillExtraction(iren).quotaFissaAnnua).toBeCloseTo(145.2, 6)
+  })
+
+  it('una bolletta senza prezzo ricavabile resta valida per i consumi, con pc null', () => {
+    const r = validateBillExtraction({ f1: 89, f2: 77, f3: 83, spesaVendita: 0.1994 })
+    expect(r).not.toBeNull()
+    expect(r.pc).toBeNull()
+  })
+
+  it('valori fuori scala vengono scartati', () => {
+    const r = validateBillExtraction({ ...iren, prezzoContratto: 150, perditeRete: -1 })
+    expect(r.prezzoContratto).toBeNull()
+    expect(r.perditeRete).toBeNull()
+    expect(r.pcFonte).toBe('vendita_meno_dispacciamento')
+  })
+
+  it('il prompt chiede le righe del Box e la spesa per la vendita, non il prezzo medio', () => {
+    const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    for (const campo of ['prezzoContratto', 'perditeRete', 'dispacciamento', 'spesaVendita', 'quotaFissaVendita']) {
+      expect(text).toContain(campo)
+    }
+    expect(text).toContain('spesa per la vendita di energia elettrica')
+    expect(text).not.toContain('"pc"')
   })
 })

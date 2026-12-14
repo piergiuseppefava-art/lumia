@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { annualizzaConsumo, confrontoConPun, origineQuotaFissa, MESI_INDICABILI } from '../domain/energia'
+import { annualizzaConsumo, confrontoConPun, origineQuotaFissa, MESI_INDICABILI, FATTORE_PERDITE_BT } from '../domain/energia'
 import { fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
 import BollettaUpload from './BollettaUpload'
@@ -45,9 +45,10 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
   // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
-  const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: toNonNegative(e.target.value) }))
   // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
   const setConsumo = (e) => setInputs((p) => ({ ...p, consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
+  // Un prezzo inserito a mano è dell'utente: l'avviso "da verificare" e la provenienza si azzerano
+  const setPrezzo = (e) => setInputs((p) => ({ ...p, prezzoAttuale: toNonNegative(e.target.value), prezzoBolletta: null }))
   const setQuotaFissa = (e) => setInputs((p) => ({ ...p, quotaFissaAttuale: toNonNegative(e.target.value), quotaFissaOrigine: 'utente' }))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
 
@@ -82,7 +83,19 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         ...(conFasce ? { f1: Math.round(annuo.f1), f2: Math.round(annuo.f2), f3: Math.round(annuo.f3) } : {}),
         consumoAnnuo: Math.round(annuo.totale),
         fonteConsumo: { fonte: annuo.fonte, giorni: annuo.giorni ?? null, mesi: annuo.mesi ?? null },
-        prezzoAttuale: dati.pc || p.prezzoAttuale,
+        // Regola A: contratto + perdite (o vendita − dispacciamento). Se non si ricava, resta il
+        // prezzo precedente con l'avviso di verificarlo; il prezzo medio totale non si usa mai
+        prezzoAttuale: dati.pc ?? p.prezzoAttuale,
+        prezzoBolletta: {
+          fonte: dati.pcFonte ?? null,
+          coerente: dati.pcCoerente ?? null,
+          prezzoContratto: dati.prezzoContratto ?? null,
+          perditeRete: dati.perditeRete ?? null,
+          spesaVendita: dati.spesaVendita ?? null,
+        },
+        ...(dati.quotaFissaAnnua != null
+          ? { quotaFissaAttuale: Math.round(dati.quotaFissaAnnua * 100) / 100, quotaFissaOrigine: 'bolletta' }
+          : {}),
         tipoCliente: dati.tipoCliente ?? null,
       }
     })
@@ -101,7 +114,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     if (annuo) applicaConsumoAnnuo(bollettaInAttesa, annuo)
   }
 
-  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo } = inputs
+  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo, prezzoBolletta } = inputs
   const fonteLabel = fonteConsumo ? t.fonteConsumo[fonteConsumo.fonte]?.(fonteConsumo) : null
 
   // Solo componente energia su entrambi i lati: il PUN non ha quota fissa
@@ -196,9 +209,18 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label htmlFor={`${uid}-prezzo`}>{t.prezzoAttuale}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setNum('prezzoAttuale')} />
+              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setPrezzo} />
               <span className={styles.unit}>€/kWh</span>
             </div>
+            <div className={styles.hint}>{t.prezzoAttualeHint}</div>
+            {prezzoBolletta?.fonte && (
+              <div className={styles.fonteConsumo}>{t.prezzoFonte[prezzoBolletta.fonte]?.(prezzoBolletta, fmt)}</div>
+            )}
+            {prezzoBolletta && (!prezzoBolletta.fonte || prezzoBolletta.coerente === false) && (
+              <div className={styles.verificaBox} role="alert">
+                {prezzoBolletta.fonte ? t.prezzoIncoerente(prezzoBolletta, fmt) : t.prezzoNonRicavato}
+              </div>
+            )}
           </div>
           <div className={styles.field}>
             <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
@@ -209,10 +231,14 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             {origineQuotaFissa(inputs) === 'predefinita' && (
               <div className={styles.fonteConsumo} role="note">{t.quotaFissaPredefinita}</div>
             )}
+            {origineQuotaFissa(inputs) === 'bolletta' && (
+              <div className={styles.fonteConsumo}>{t.quotaFissaBolletta}</div>
+            )}
           </div>
           <div className={styles.field}>
             <label>{t.punRiferimentoLabel}</label>
             <div className={styles.readonlyBox}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</div>
+            <div className={styles.hint}>{t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))}</div>
           </div>
         </div>
 
@@ -244,7 +270,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         </div>
         <div className={styles.grid3}>
           <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali} · ${t.quotaFissaEsclusa(fmt(quotaFissaAttuale, 0))}`} />
-          <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={`${t.fonte} ${fmt(PUN_RIFERIMENTO, 4)} €/kWh`} />
+          <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))} />
           <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={statusColor} />
         </div>
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA } from './energia.js'
+import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA,
+  FATTORE_PERDITE_BT, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -172,21 +173,23 @@ describe('consumo annuo salvato prima che esistesse la fonte del dato', () => {
 
 describe('confronto tra contratto attuale e PUN', () => {
   const PUN = 0.12
+  // Prezzo del contratto al lordo delle perdite (regola A) pari al PUN più le perdite di rete
+  const PUN_LORDO = PUN * 1.1
 
   it('a parità di prezzo dell\'energia non mostra nessun risparmio, qualunque sia la quota fissa', () => {
-    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN, quotaFissaAttuale: 180 }, PUN)
+    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN_LORDO, quotaFissaAttuale: 180 }, PUN)
     expect(confronto.differenza).toBeCloseTo(0, 5)
   })
 
-  it('pagare 2 centesimi al kWh sopra il PUN su 15.000 kWh vale 300 € l\'anno', () => {
-    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN + 0.02, quotaFissaAttuale: 180 }, PUN)
+  it('pagare 2 centesimi al kWh sopra il PUN (perdite incluse) su 15.000 kWh vale 300 € l\'anno', () => {
+    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN_LORDO + 0.02, quotaFissaAttuale: 180 }, PUN)
     expect(confronto.differenza).toBeCloseTo(300, 5)
   })
 
   it('confronta due costi della stessa natura: solo energia, con la quota fissa riportata a parte', () => {
     const confronto = confrontoConPun({ consumoAnnuo: 10000, prezzoAttuale: 0.15, quotaFissaAttuale: 240 }, PUN)
     expect(confronto.costoEnergiaAttuale).toBeCloseTo(1500, 5)
-    expect(confronto.costoEnergiaPun).toBeCloseTo(1200, 5)
+    expect(confronto.costoEnergiaPun).toBeCloseTo(1320, 5)
     expect(confronto.quotaFissaEsclusa).toBe(240)
   })
 })
@@ -233,5 +236,77 @@ describe('quota fissa: valore predefinito da verificare', () => {
   it('dati salvati prima: 180 € è il valore predefinito, un altro valore è dell\'utente', () => {
     expect(origineQuotaFissa({ quotaFissaAttuale: 180 })).toBe('predefinita')
     expect(origineQuotaFissa({ quotaFissaAttuale: 168 })).toBe('utente')
+  })
+})
+
+// Bolletta Iren di luglio 2025. Box dell'offerta: prezzo contratto 0,15 + perdite 0,015
+// + dispacciamento 0,0344; Scontrino: "spesa per la vendita" 0,1994 €/kWh.
+// Il "prezzo medio energia attiva" (0,2442) include rete e oneri (0,0449): non si confronta.
+const boxIren = { prezzoContratto: 0.15, perditeRete: 0.015, dispacciamento: 0.0344, spesaVendita: 0.1994 }
+
+describe('prezzo dell\'energia da confrontare (regola A: al lordo delle perdite, senza dispacciamento)', () => {
+  it('fattore di perdita BT della Tabella 4 TIS: 10%', () => {
+    expect(FATTORE_PERDITE_BT).toBe(0.10)
+  })
+
+  it('bolletta Iren: prezzo contratto + perdite = 0,165 €/kWh, coerente con la spesa per la vendita', () => {
+    const r = prezzoEnergiaDaBolletta(boxIren)
+    expect(r.prezzo).toBeCloseTo(0.165, 6)
+    expect(r.fonte).toBe('box')
+    expect(r.coerente).toBe(true)
+  })
+
+  it('senza Box dell\'offerta: spesa per la vendita meno dispacciamento', () => {
+    const r = prezzoEnergiaDaBolletta({ spesaVendita: 0.1994, dispacciamento: 0.0344 })
+    expect(r.prezzo).toBeCloseTo(0.165, 6)
+    expect(r.fonte).toBe('vendita_meno_dispacciamento')
+  })
+
+  it('con la sola spesa per la vendita il prezzo non si ricava: va verificato dall\'utente', () => {
+    expect(prezzoEnergiaDaBolletta({ spesaVendita: 0.1994 })).toEqual({ prezzo: null, fonte: null, coerente: null })
+  })
+
+  it('se le righe del Box non sommano alla spesa per la vendita, il prezzo è segnalato come incoerente', () => {
+    // Errore tipico: al posto della vendita viene letto il prezzo medio totale (0,2442)
+    const r = prezzoEnergiaDaBolletta({ ...boxIren, spesaVendita: 0.2442 })
+    expect(r.prezzo).toBeCloseTo(0.165, 6)
+    expect(r.coerente).toBe(false)
+  })
+
+  it('senza dispacciamento la coerenza non è verificabile', () => {
+    const r = prezzoEnergiaDaBolletta({ prezzoContratto: 0.15, perditeRete: 0.015, spesaVendita: 0.1994 })
+    expect(r.prezzo).toBeCloseTo(0.165, 6)
+    expect(r.coerente).toBeNull()
+  })
+})
+
+describe('confronto con il PUN sulla stessa base (perdite incluse)', () => {
+  it('un contratto fisso al valore del PUN, perdite comprese, non costa né più né meno del PUN', () => {
+    // prezzo netto = PUN = 0,15 → in bolletta 0,15 + 10% di perdite = 0,165
+    const r = confrontoConPun({ consumoAnnuo: 3002, prezzoAttuale: 0.165, quotaFissaAttuale: 145.2 }, 0.15)
+    expect(r.differenza).toBeCloseTo(0, 6)
+  })
+
+  it('bolletta Iren contro un PUN di 0,1195: il riferimento è 0,1195 × 1,10', () => {
+    const r = confrontoConPun({ consumoAnnuo: 3002, prezzoAttuale: 0.165 }, 0.1195)
+    expect(r.costoEnergiaPun).toBeCloseTo(3002 * 0.1195 * 1.1, 6)
+    expect(r.costoEnergiaAttuale).toBeCloseTo(3002 * 0.165, 6)
+  })
+})
+
+describe('quota fissa di vendita letta dalla bolletta', () => {
+  it('bolletta Iren: 12,10 €/mese di vendita = 145,20 €/anno', () => {
+    expect(quotaFissaAnnuaDaBolletta(12.10, 'mese')).toBeCloseTo(145.2, 6)
+  })
+
+  it('quota già annua o giornaliera', () => {
+    expect(quotaFissaAnnuaDaBolletta(145.2, 'anno')).toBeCloseTo(145.2, 6)
+    expect(quotaFissaAnnuaDaBolletta(0.4, 'giorno')).toBeCloseTo(146, 6)
+  })
+
+  it('valore o unità mancanti: nessuna quota dalla bolletta', () => {
+    expect(quotaFissaAnnuaDaBolletta(null, 'mese')).toBeNull()
+    expect(quotaFissaAnnuaDaBolletta(12.1, null)).toBeNull()
+    expect(quotaFissaAnnuaDaBolletta(-3, 'mese')).toBeNull()
   })
 })

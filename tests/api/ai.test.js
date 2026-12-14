@@ -139,13 +139,20 @@ describe('POST /api/ai — task', () => {
   })
 
   it('bill-extract: restituisce solo dati numerici validati', async () => {
-    const json = '{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.1785, "fornitore": "Enel", "periodo": "Marzo 2026", "dataInizio": "2026-03-01", "dataFine": "2026-03-31", "consumoAnnuo": null, "consumoAnnuoTipo": null, "comando": "rm -rf"}'
+    // Un "pc" restituito dal modello viene ignorato: il prezzo si calcola dalle righe del Box
+    const json = '{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.2442, "prezzoContratto": 0.15, "perditeRete": 0.015, "dispacciamento": 0.0344, "spesaVendita": 0.1994, "quotaFissaVendita": 12.1, "quotaFissaVenditaUnita": "mese", "fornitore": "Enel", "periodo": "Marzo 2026", "dataInizio": "2026-03-01", "dataFine": "2026-03-31", "consumoAnnuo": null, "consumoAnnuoTipo": null, "comando": "rm -rf"}'
     const { handler } = makeHandler({ message: textMessage(json) })
     const res = mockRes()
     await handler(mockReq({ body: { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'JVBERi0xLjQK' } } }), res)
     expect(res.status).toBe(200)
-    expect(res.body.data).toEqual({
-      f1: 1200, f2: 400, f3: 300, pc: 0.1785, fornitore: 'Enel', periodo: 'Marzo 2026',
+    const { pc, quotaFissaAnnua, ...resto } = res.body.data
+    expect(pc).toBeCloseTo(0.165, 6)
+    expect(quotaFissaAnnua).toBeCloseTo(145.2, 6)
+    expect(resto).toEqual({
+      f1: 1200, f2: 400, f3: 300,
+      prezzoContratto: 0.15, perditeRete: 0.015, dispacciamento: 0.0344, spesaVendita: 0.1994,
+      pcFonte: 'box', pcCoerente: true,
+      fornitore: 'Enel', periodo: 'Marzo 2026',
       dataInizio: '2026-03-01', dataFine: '2026-03-31',
       consumoAnnuo: null, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null, consumoAnnuoTipo: null,
       tipoCliente: null,

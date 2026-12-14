@@ -10,8 +10,11 @@
 import { confrontoConPun } from './energia.js'
 import { monthLabel } from '../utils/calc.js'
 
-/** Versione del calcolo delle voci: 1 (senza campo) includeva la quota fissa nel confronto. */
-export const VERSIONE_CALCOLO_STORICO = 2
+/**
+ * Versione del calcolo delle voci: 1 (senza campo) includeva la quota fissa nel confronto;
+ * 2 confrontava con il PUN senza perdite di rete; 3 con PUN × (1 + perdite).
+ */
+export const VERSIONE_CALCOLO_STORICO = 3
 export const MAX_PERIODI_STORICO = 24
 
 /** Periodo di una data, nel fuso dell'utente: '2026-03'. */

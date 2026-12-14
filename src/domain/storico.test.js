@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { registraNelloStorico, riepilogoStorico, creaVoceStorico, VERSIONE_CALCOLO_STORICO } from './storico.js'
 
-const PUN = 0.12
+// PUN scelto in modo che, con il 10% di perdite di rete, il riferimento sia 0,12 €/kWh
+const PUN = 0.12 / 1.1
 const voce = (periodo, prezzoAttuale = 0.14, consumoAnnuo = 15000) =>
   creaVoceStorico({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale: 180 }, PUN, new Date(`${periodo}-15T12:00:00Z`))
 
@@ -60,6 +61,13 @@ describe('riepilogo dello storico', () => {
     expect(riepilogo.andamento).toHaveLength(1)
     expect(riepilogo.nonConfrontabili).toBe(1)
     expect(riepilogo.ultima.periodo).toBe('2026-03')
+  })
+
+  it('le voci calcolate con il PUN senza perdite (versione 2) non sono confrontabili con le nuove', () => {
+    const v2 = { ...voce('2026-02'), versioneCalcolo: 2 }
+    const riepilogo = riepilogoStorico([voce('2026-03'), v2])
+    expect(riepilogo.andamento).toHaveLength(1)
+    expect(riepilogo.nonConfrontabili).toBe(1)
   })
 
   it('una voce registra la versione del calcolo e il confronto sulla sola energia', () => {

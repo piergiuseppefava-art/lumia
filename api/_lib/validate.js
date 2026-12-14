@@ -8,7 +8,9 @@
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
-import { giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE } from '../../src/domain/energia.js'
+import {
+  giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta,
+} from '../../src/domain/energia.js'
 
 export class ValidationError extends Error {
   constructor(message) {
@@ -163,16 +165,35 @@ export function validateBillExtraction(raw) {
   const f1 = kwh(raw.f1)
   const f2 = kwh(raw.f2)
   const f3 = kwh(raw.f3)
-  const pc = typeof raw.pc === 'number' && Number.isFinite(raw.pc) && raw.pc > 0 && raw.pc < 5 ? raw.pc : null
-  if (f1 === null || f2 === null || f3 === null || pc === null) return null
+  // Righe di prezzo in €/kWh: oltre 2 €/kWh è un errore di lettura (es. € al posto di €/kWh)
+  const euroKwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 2 ? v : null)
+  if (f1 === null || f2 === null || f3 === null) return null
   if (f1 + f2 + f3 === 0) return null
   const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
 
   // Periodo fatturato: le due date valgono solo insieme e solo se formano un periodo plausibile
   const periodoValido = giorniPeriodo(raw.dataInizio, raw.dataFine) !== null
 
+  // Prezzo da confrontare (regola A): calcolato qui dalle righe estratte, mai letto come "prezzo medio"
+  const righePrezzo = {
+    prezzoContratto: euroKwh(raw.prezzoContratto),
+    perditeRete: euroKwh(raw.perditeRete),
+    dispacciamento: euroKwh(raw.dispacciamento),
+    spesaVendita: euroKwh(raw.spesaVendita),
+  }
+  const prezzo = prezzoEnergiaDaBolletta(righePrezzo)
+  const quotaFissaAnnua = quotaFissaAnnuaDaBolletta(
+    typeof raw.quotaFissaVendita === 'number' && raw.quotaFissaVendita < 10_000 ? raw.quotaFissaVendita : null,
+    raw.quotaFissaVenditaUnita,
+  )
+
   return {
-    f1, f2, f3, pc,
+    f1, f2, f3,
+    ...righePrezzo,
+    pc: prezzo.prezzo,
+    pcFonte: prezzo.fonte,
+    pcCoerente: prezzo.coerente,
+    quotaFissaAnnua,
     fornitore: text(raw.fornitore),
     periodo: text(raw.periodo),
     dataInizio: periodoValido ? raw.dataInizio : null,

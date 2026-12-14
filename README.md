@@ -158,7 +158,17 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 
 ### Confronto con il PUN
 
-Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
+Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto.
+
+Il confronto avviene su una base comune, la stessa dei prezzi del Portale Offerte: **energia al lordo delle perdite di rete, senza dispacciamento, rete e oneri**. Dalla bolletta si leggono le righe del Box dell'offerta (prezzo del contratto, perdite di rete, dispacciamento) e la "spesa per la vendita di energia elettrica" dello Scontrino dell'energia:
+
+1. prezzo = prezzo del contratto + perdite di rete (Box dell'offerta);
+2. se il Box manca: spesa per la vendita − dispacciamento;
+3. altrimenti il prezzo non si ricava e l'app chiede di verificarlo.
+
+Se contratto + perdite + dispacciamento non corrisponde alla spesa per la vendita (tolleranza 0,001 €/kWh), l'app lo segnala. Il "prezzo medio energia attiva" non si usa mai: include rete e oneri di sistema. Il PUN viene portato sulla stessa base: PUN × (1 + λ), con λ = 10%, il fattore di perdita per i prelievi in bassa tensione della Tabella 4 del TIS (ARERA), confermato per il 2027 dalla delibera 459/2026/R/eel.
+
+La quota fissa letta dalla bolletta è quella di **vendita** (ad esempio 12,10 €/mese, cioè 145,20 €/anno), non il totale con la quota di rete: è la voce confrontabile con la "commercializzazione quota fissa" delle offerte. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
 
 ### Fasce orarie
 
@@ -166,7 +176,7 @@ Le fasce F1/F2/F3 servono solo a inserire il consumo: vengono sommate nel consum
 
 ### Storico
 
-Ogni salvataggio registra la stima annua del periodo (mese), sulla sola componente energia; salvare di nuovo nello stesso mese aggiorna la voce. Lo storico mostra l'ultima stima, la variazione rispetto al periodo precedente e l'andamento: le stime annue non vengono mai sommate. Le voci salvate con il calcolo precedente (quota fissa inclusa nel confronto) restano in tabella ma sono escluse dal riepilogo.
+Ogni salvataggio registra la stima annua del periodo (mese), sulla sola componente energia; salvare di nuovo nello stesso mese aggiorna la voce. Lo storico mostra l'ultima stima, la variazione rispetto al periodo precedente e l'andamento: le stime annue non vengono mai sommate. Le voci salvate con un calcolo precedente (quota fissa inclusa nel confronto, oppure PUN senza perdite di rete) restano in tabella ma sono escluse dal riepilogo.
 
 ### Scoring ESG
 

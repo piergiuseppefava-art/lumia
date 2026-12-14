@@ -4,6 +4,16 @@
  * dal server (api/_lib/validate.js).
  */
 
+/**
+ * Fattore convenzionale di perdita per i prelievi in bassa tensione (λ): il venditore
+ * compra al PUN l'energia prelevata più quella persa in rete, quindi paga PUN × (1 + λ).
+ * Fonte: Tabella 4 del TIS (ARERA), 10% dal 1° gennaio 2023 (delibera 117/2022/R/eel);
+ * confermata per il 2027 dalla delibera 459/2026/R/eel del 1° dicembre 2026, che rinvia
+ * il nuovo regime delle perdite al 1° gennaio 2028.
+ */
+export const FATTORE_PERDITE_BT = 0.10
+export const FATTORE_PERDITE_BT_VERIFICATO = '2026-12-14'
+
 /** Durate che l'utente può indicare quando la bolletta non riporta il periodo. */
 export const MESI_INDICABILI = [1, 2, 3, 6, 12]
 
@@ -153,12 +163,16 @@ export function aggiornaConsumoDichiarato(stato, evento) {
  *
  * Il PUN è un prezzo all'ingrosso dell'energia, senza quota fissa: per confrontarlo
  * con il contratto attuale si usa solo la componente energia (consumo × prezzo).
+ * Regola A: prezzoAttuale è il prezzo del contratto al lordo delle perdite, senza
+ * dispacciamento (vedi prezzoEnergiaDaBolletta), e il PUN viene portato sulla stessa
+ * base: PUN × (1 + perdite).
  * La quota fissa del contratto attuale viene restituita a parte, esclusa dal confronto.
  * Il risparmio rispetto a offerte reali (energia + quota fissa) è nel confronto offerte.
  */
-export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0 }, pun) {
+export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0 }, pun, perdite = FATTORE_PERDITE_BT) {
   const costoEnergiaAttuale = consumoAnnuo * prezzoAttuale
-  const costoEnergiaPun = consumoAnnuo * pun
+  // Stessa base del prezzo dell'utente: l'energia prelevata in BT si paga al lordo delle perdite
+  const costoEnergiaPun = consumoAnnuo * pun * (1 + perdite)
   return {
     costoEnergiaAttuale,
     costoEnergiaPun,
@@ -190,4 +204,46 @@ export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta']
 export function origineQuotaFissa({ quotaFissaAttuale, quotaFissaOrigine }) {
   if (ORIGINI_QUOTA_FISSA.includes(quotaFissaOrigine)) return quotaFissaOrigine
   return quotaFissaAttuale === QUOTA_FISSA_PREDEFINITA ? 'predefinita' : 'utente'
+}
+
+/**
+ * Prezzo dell'energia del contratto attuale, sulla stessa base dei prezzi del Portale
+ * Offerte: al lordo delle perdite di rete, senza dispacciamento né rete e oneri.
+ *
+ * Catena di ripiego:
+ * 1. Box dell'offerta: prezzo del contratto + perdite di rete (fonte 'box');
+ * 2. Scontrino dell'energia: spesa per la vendita − dispacciamento ('vendita_meno_dispacciamento');
+ * 3. altrimenti null: il prezzo va verificato dall'utente.
+ * Il "prezzo medio energia attiva" dello Scontrino include rete e oneri e non si usa mai.
+ *
+ * coerente: true se contratto + perdite + dispacciamento corrisponde alla spesa per
+ * la vendita (entro TOLLERANZA_COERENZA_PREZZO), false se no, null se non verificabile.
+ */
+export const TOLLERANZA_COERENZA_PREZZO = 0.001 // €/kWh: arrotondamenti delle righe in bolletta
+
+export function prezzoEnergiaDaBolletta({ prezzoContratto, perditeRete, dispacciamento, spesaVendita } = {}) {
+  const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
+  let prezzo = null
+  let fonte = null
+  if (ok(prezzoContratto) && prezzoContratto > 0 && ok(perditeRete)) {
+    prezzo = prezzoContratto + perditeRete
+    fonte = 'box'
+  } else if (ok(spesaVendita) && ok(dispacciamento) && spesaVendita - dispacciamento > 0) {
+    prezzo = spesaVendita - dispacciamento
+    fonte = 'vendita_meno_dispacciamento'
+  }
+  const coerente = fonte === 'box' && ok(dispacciamento) && ok(spesaVendita)
+    ? Math.abs(prezzo + dispacciamento - spesaVendita) <= TOLLERANZA_COERENZA_PREZZO
+    : null
+  return { prezzo, fonte, coerente }
+}
+
+/** Quota fissa di vendita in €/anno a partire dal valore stampato e dalla sua unità. */
+const FATTORI_QUOTA = { anno: 1, mese: 12, giorno: GIORNI_ANNO }
+export const UNITA_QUOTA_FISSA = Object.keys(FATTORI_QUOTA)
+
+export function quotaFissaAnnuaDaBolletta(valore, unita) {
+  if (typeof valore !== 'number' || !Number.isFinite(valore) || valore < 0) return null
+  if (!UNITA_QUOTA_FISSA.includes(unita)) return null
+  return valore * FATTORI_QUOTA[unita]
 }

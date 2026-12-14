@@ -97,7 +97,8 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
               <span>F1: <strong>{datiEstratti.f1} kWh</strong></span>
               <span>F2: <strong>{datiEstratti.f2} kWh</strong></span>
               <span>F3: <strong>{datiEstratti.f3} kWh</strong></span>
-              <span>€/kWh: <strong>{datiEstratti.pc}</strong></span>
+              {datiEstratti.pc != null && <span>{t.prezzoEstratto}: <strong>{datiEstratti.pc.toFixed(4)} €/kWh</strong></span>}
+              {datiEstratti.spesaVendita != null && <span>{t.spesaVendita}: <strong>{datiEstratti.spesaVendita} €/kWh</strong></span>}
             </div>
             <div className={styles.sub} style={{ textDecoration: 'underline', marginTop: 8 }}>
               {t.another}
