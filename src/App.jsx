@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { risolviRotta, percorsoDopoOnboarding, percorsoServizio, percorsoSottoScheda } from './router/rotte'
+import { naviga, usePosizione, useTitoloEFocus } from './router/navigazione'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
 import { QUOTA_FISSA_PREDEFINITA, campiDaInserire } from './domain/energia'
@@ -17,6 +19,7 @@ import WelcomeHub from './components/WelcomeHub'
 import ServiceSelector from './components/ServiceSelector'
 import ProfileModal from './components/ProfileModal'
 import ErrorBoundary from './components/ErrorBoundary'
+import NonTrovata from './components/NonTrovata'
 
 // I moduli secondari (grafici, markdown, PDF) vengono scaricati solo quando servono
 const CompareTab = lazy(() => import('./components/CompareTab'))
@@ -44,11 +47,8 @@ const DEFAULT_INPUTS = {
 }
 
 export default function App() {
-  const [view, setView] = useState('landing')
   const [storedLang, setLang] = useStorage('eb_lang', 'it')
   const lang = storedLang === 'en' ? 'en' : 'it'
-  const [modulo, setModulo] = useState('consumi')   // 'consumi' | 'cer' | 'esg'
-  const [subTab, setSubTab] = useState('calc')         // 'calc' | 'compare' | 'history'
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)
   const [inputs, setInputs] = useStorage('eb_inputs', DEFAULT_INPUTS)
@@ -58,33 +58,37 @@ export default function App() {
   const t = T[lang]
   const clearHistory = useCallback(() => setHistory([]), [setHistory])
 
+  // Schermata dall'indirizzo (src/router/rotte.js): refresh e link diretti portano alla stessa pagina
+  const { percorso, ricerca } = usePosizione()
+  const { rotta, reindirizza } = risolviRotta(percorso, ricerca, { haProfilo: Boolean(org.id) })
+  const { schermata, modulo, subTab } = rotta
+
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
 
-  // Storico nel primo formato: azzerato dall'aggiornamento 3 → 4 (src/store/archivio.js)
+  // Reindirizzamenti (es. pagina dell'app senza profilo → onboarding): sostituiscono la voce
+  // nella cronologia, così il tasto indietro non riporta alla pagina appena lasciata
+  useEffect(() => {
+    if (reindirizza) naviga(reindirizza, { sostituisci: true })
+  }, [reindirizza])
+
+  // Titolo della scheda del browser: "Pagina · Lumia" (la landing ha il titolo completo dell'app)
+  const nomePagina = t.rotte[rotta.titolo]
+  useTitoloEFocus(rotta.titolo === 'landing' ? nomePagina : `${nomePagina} · Lumia`, percorso)
 
   function handleEnterApp() {
-    if (!org.id) setView('onboarding')
-    else setView('selector')
+    naviga(org.id ? '/servizi' : '/inizia')
   }
 
+  // Finito l'onboarding: la pagina richiesta prima (?dopo=...) oppure il benvenuto
   function handleOnboardingComplete() {
-    setView('welcome')
+    naviga(percorsoDopoOnboarding(ricerca), { sostituisci: true })
   }
 
-  // Called from ServiceSelector (svcId: 'calc' | 'cer' | 'esg')
-  // and from Drawer (same ids, from hub.selector.services)
+  // Servizi del selettore e del menu: 'calc' | 'cer' | 'esg'
   function handleSelectService(svcId) {
-    if (svcId === 'calc') {
-      setModulo('consumi')
-      setSubTab('calc')
-    } else if (svcId === 'cer') {
-      setModulo('cer')
-    } else if (svcId === 'esg') {
-      setModulo('esg')
-    }
-    setView('app')
+    naviga(percorsoServizio(svcId))
   }
 
   function handleResetAll() {
@@ -92,7 +96,7 @@ export default function App() {
     setHistory([])
     setInputs(DEFAULT_INPUTS)
     setProfileModalOpen(false)
-    setView('landing')
+    naviga('/', { sostituisci: true })
   }
 
   // `annuo` è il risultato di annualizzaConsumo: la bolletta copre di solito 1–2 mesi,
@@ -119,19 +123,25 @@ export default function App() {
     setTimeout(() => setSavedMsg(false), 2000)
   }
 
-  if (view === 'landing') {
+  if (reindirizza) return null
+
+  if (schermata === 'nonTrovata') {
+    return <NonTrovata haProfilo={Boolean(org.id)} t={t.nonTrovata} />
+  }
+
+  if (schermata === 'landing') {
     return <Landing onEntra={handleEnterApp} lang={lang} setLang={setLang} />
   }
 
-  if (view === 'onboarding') {
+  if (schermata === 'onboarding') {
     return <Onboarding onComplete={handleOnboardingComplete} lang={lang} />
   }
 
-  if (view === 'welcome') {
-    return <WelcomeHub onContinue={() => setView('selector')} lang={lang} t={t.hub.welcome} />
+  if (schermata === 'welcome') {
+    return <WelcomeHub onContinue={() => naviga('/servizi')} lang={lang} t={t.hub.welcome} />
   }
 
-  if (view === 'selector') {
+  if (schermata === 'selector') {
     return <ServiceSelector onSelect={handleSelectService} lang={lang} t={t.hub.selector} />
   }
 
@@ -143,7 +153,7 @@ export default function App() {
         onClose={() => setDrawerOpen(false)}
         modulo={modulo}
         onSelectModulo={handleSelectService}
-        onHome={() => setView('selector')}
+        onHome={() => naviga('/servizi')}
         onOpenProfile={() => setProfileModalOpen(true)}
         t={t}
       />
@@ -156,7 +166,9 @@ export default function App() {
       <main style={{ flex: 1 }}>
       {modulo === 'consumi' && (
         <>
-          <SubTabs subTab={subTab} setSubTab={setSubTab} t={t.header} />
+          {/* Le pagine dei consumi non hanno un titolo visibile: questo serve a lettori di schermo e focus */}
+          <h1 className="sr-only">{nomePagina}</h1>
+          <SubTabs subTab={subTab} setSubTab={(id) => naviga(percorsoSottoScheda(id))} t={t.header} />
           <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.5rem 2rem 0', width: '100%' }}>
             <AlertContratto inputs={inputs} t={t.alert} />
           </div>

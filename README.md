@@ -35,6 +35,18 @@ flowchart LR
 ```
 
 - **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON. Un solo meccanismo di salvataggio (`src/store/persistito.js`), letto da React con `useSyncExternalStore`: con l'app aperta in più schede, una modifica in una scheda arriva subito alle altre (evento `storage`) e nessuna sovrascrive i dati dell'altra.
+- **Versione dei dati salvati:** un solo numero (`VERSIONE_DATI` in `src/store/archivio.js`) per localStorage e per il backup. Ogni cambio di formato è un passaggio della tabella `AGGIORNAMENTI` (funzione pura, con test): all'avvio i dati salvati e, all'import, i backup vecchi passano dagli stessi passaggi. Dati di una versione più nuova (un'altra scheda con l'app aggiornata): non vengono sovrascritti, la pagina mostra un avviso e lavora in sola lettura.
+- **Indirizzi delle pagine:** navigazione con la History API, senza librerie (`src/router/`). Ogni pagina ha il suo indirizzo, quindi refresh, link diretti e tasti indietro/avanti funzionano:
+
+  | Indirizzo | Pagina |
+  |---|---|
+  | `/` | presentazione |
+  | `/inizia` | creazione del profilo aziendale |
+  | `/benvenuto`, `/servizi` | benvenuto e scelta del servizio |
+  | `/consumi/calcolo`, `/consumi/offerte`, `/consumi/storico` | modulo consumi |
+  | `/cer`, `/esg` | CER Navigator e report ESG |
+
+  Un indirizzo sconosciuto mostra "Pagina non trovata". Senza profilo aziendale, un link a una pagina dell'app porta alla creazione del profilo e poi alla pagina richiesta. A ogni cambio di pagina si aggiornano il titolo della scheda e il focus, che va sul titolo principale (per chi usa un lettore di schermo). Su Vercel ogni indirizzo che non è un file né `/api/` riceve `index.html` (`vercel.json`); `npm run preview` fa lo stesso e monta anche `/api/ai`.
 - **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
 - **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
 
@@ -92,7 +104,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `npm run test` | Test (Vitest) |
 | `npm run lint` | ESLint, zero warning ammessi |
 | `npm run build` | Build di produzione |
-| `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione |
+| `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione, gli indirizzi delle pagine e `/api/ai` |
 | `npm run check` | Lint + test + build, come in CI |
 | `npm run importa-offerte` | Rigenera il catalogo offerte dai dati aperti del giorno (vedi Fonte dati) |
 
@@ -132,11 +144,13 @@ api/
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati
-  store/             persistenza in localStorage (persistito.js, sincronizzata tra schede) e stato dell'organizzazione
+  store/             persistenza in localStorage (persistito.js, sincronizzata tra schede), versione dei dati
+                     e aggiornamenti (archivio.js), stato dell'organizzazione
+  router/            indirizzi delle pagine (rotte.js, funzioni pure) e History API (navigazione.js)
   domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
   data/              PUN e fattore di emissione, indicatori ESG con le soglie
-public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch
   utils/             calcoli, validazione, backup, PDF
+public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
 scripts/             importazione delle offerte dai dati aperti (solo Node, fuori dal bundle)

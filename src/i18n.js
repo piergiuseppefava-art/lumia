@@ -417,6 +417,24 @@ export const T = {
       skip: 'Salta per ora',
       of: 'di',
     },
+    rotte: {
+      landing: 'Lumia — Energy tool per PMI italiane',
+      onboarding: 'Crea il profilo aziendale',
+      welcome: 'Benvenuto',
+      selector: 'Servizi',
+      calc: 'Calcolo consumi',
+      compare: 'Confronto offerte',
+      history: 'Storico',
+      cer: 'CER Navigator',
+      esg: 'Report ESG',
+      nonTrovata: 'Pagina non trovata',
+    },
+    nonTrovata: {
+      titolo: 'Pagina non trovata',
+      testo: 'L\'indirizzo non corrisponde a nessuna pagina di Lumia. Forse il link è sbagliato o la pagina è stata spostata.',
+      servizi: 'Vai ai servizi',
+      home: 'Torna alla home',
+    },
     hub: {
       welcome: {
         mission: "Energia, comunità rinnovabili e sostenibilità in un'unica piattaforma intelligente.",
@@ -857,6 +875,24 @@ export const T = {
       finish: 'Start using Lumia →',
       skip: 'Skip for now',
       of: 'of',
+    },
+    rotte: {
+      landing: 'Lumia — Energy tool for Italian SMEs',
+      onboarding: 'Create your company profile',
+      welcome: 'Welcome',
+      selector: 'Services',
+      calc: 'Energy calculator',
+      compare: 'Offer comparison',
+      history: 'History',
+      cer: 'CER Navigator',
+      esg: 'ESG report',
+      nonTrovata: 'Page not found',
+    },
+    nonTrovata: {
+      titolo: 'Page not found',
+      testo: 'This address does not match any Lumia page. The link may be wrong or the page may have moved.',
+      servizi: 'Go to services',
+      home: 'Back to home',
     },
     hub: {
       welcome: {
