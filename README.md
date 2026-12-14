@@ -34,7 +34,7 @@ flowchart LR
   P -- "@anthropic-ai/sdk" --> C[Claude API]
 ```
 
-- **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON.
+- **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON. Un solo meccanismo di salvataggio (`src/store/persistito.js`), letto da React con `useSyncExternalStore`: con l'app aperta in più schede, una modifica in una scheda arriva subito alle altre (evento `storage`) e nessuna sovrascrive i dati dell'altra.
 - **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
 - **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
 
@@ -132,7 +132,7 @@ api/
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati
-  store/             stato dell'organizzazione (localStorage)
+  store/             persistenza in localStorage (persistito.js, sincronizzata tra schede) e stato dell'organizzazione
   domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
   data/              PUN e fattore di emissione, indicatori ESG con le soglie
 public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch

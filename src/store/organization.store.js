@@ -2,10 +2,13 @@
  * Organization Store
  * Stato globale dell'organizzazione loggata.
  * Tutti e tre i moduli (Consumi & Offerte, CER Navigator, ESG) leggono da qui.
+ *
+ * Persistenza e sincronizzazione tra schede: creaValorePersistito (./persistito.js).
+ * I componenti lo leggono con useOrganization (useSyncExternalStore).
  */
 
-import { useEffect, useState } from 'react'
 import { migraConsumoDichiarato, aggiornaConsumoDichiarato } from '../domain/energia'
+import { creaValorePersistito, useValorePersistito } from './persistito'
 
 const STORAGE_KEY = 'eb_organization'
 
@@ -40,53 +43,29 @@ const DEFAULT_ORG = {
   updatedAt: null,
 }
 
+/** Migrazione: i salvataggi più vecchi (o di un'altra scheda con una versione precedente) non hanno tutte le sezioni. */
+function migraOrganizzazione(parsed) {
+  return {
+    ...structuredClone(DEFAULT_ORG),
+    ...parsed,
+    ...migraConsumoDichiarato(parsed),
+    esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
+  }
+}
+
 class OrganizationStore {
-  constructor() {
-    this.listeners = new Set()
-    this.state = this._load()
+  constructor(opzioni) {
+    this.persistito = creaValorePersistito(STORAGE_KEY, { iniziale: DEFAULT_ORG, leggi: migraOrganizzazione, ...opzioni })
+    // Funzioni stabili: useSyncExternalStore le riceve così come sono
+    this.subscribe = this.persistito.subscribe
+    this.get = this.persistito.get
   }
 
-  _load() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (!stored) return structuredClone(DEFAULT_ORG)
-      const parsed = JSON.parse(stored)
-      // Migrazione: i salvataggi più vecchi non hanno tutte le sezioni
-      return {
-        ...structuredClone(DEFAULT_ORG),
-        ...parsed,
-        ...migraConsumoDichiarato(parsed),
-        esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
-      }
-    } catch {
-      return structuredClone(DEFAULT_ORG)
-    }
-  }
-
-  _save() {
-    this.state = { ...this.state, updatedAt: new Date().toISOString() }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state))
-    } catch (err) {
-      console.warn('[store] impossibile salvare su localStorage', err)
-    }
-    this._notify()
-  }
-
-  _notify() {
-    this.listeners.forEach(fn => fn(this.state))
-  }
-
-  subscribe(fn) {
-    this.listeners.add(fn)
-    return () => this.listeners.delete(fn)
-  }
-
-  get() { return this.state }
+  /** Stato corrente: sempre l'ultimo salvato, anche se scritto da un'altra scheda. */
+  get state() { return this.persistito.get() }
 
   update(patch) {
-    this.state = { ...this.state, ...patch }
-    this._save()
+    this.persistito.set({ ...this.state, ...patch, updatedAt: new Date().toISOString() })
   }
 
   setIdentita({ nome, partitaIva, settoreAteco, numeroDipendenti }) {
@@ -209,13 +188,7 @@ class OrganizationStore {
   }
 
   reset() {
-    this.state = structuredClone(DEFAULT_ORG)
-    try {
-      localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // storage non disponibile: lo stato in memoria è comunque azzerato
-    }
-    this._notify()
+    this.persistito.rimuovi()
   }
 
   _generateId() {
@@ -223,12 +196,15 @@ class OrganizationStore {
   }
 }
 
-const store = new OrganizationStore()
+/** Uno store; `storage` e `finestra` si sostituiscono solo nei test. */
+export function creaOrganizationStore(opzioni = {}) {
+  return new OrganizationStore(opzioni)
+}
+
+const store = creaOrganizationStore()
 
 export function useOrganization() {
-  const [state, setState] = useState(store.get())
-  useEffect(() => store.subscribe(setState), [])
-  return [state, store]
+  return [useValorePersistito(store), store]
 }
 
 export default store
