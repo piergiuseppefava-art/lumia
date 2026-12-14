@@ -1,3 +1,5 @@
+import { etichettaMese } from './utils/calc.js'
+
 export const T = {
   it: {
     aiErrors: {
@@ -58,6 +60,7 @@ export const T = {
       prezzoIncoerente: (p, fmt) => `Le righe di prezzo lette non corrispondono alla spesa per la vendita (${fmt(p.spesaVendita, 4)} €/kWh): verifica il prezzo sulla bolletta.`,
       quotaFissaBolletta: 'Dalla bolletta: quota fissa di vendita (esclusa la quota di rete).',
       punConPerdite: (lordo, perc) => `con perdite di rete (${perc}%): ${lordo} €/kWh`,
+      punMese: (mese) => `PUN Index GME, media di ${etichettaMese(mese)} (fonte GME)`,
       quotaFissaAttuale: 'Quota fissa di vendita',
       punRiferimentoLabel: 'PUN di riferimento',
       podTitle: 'Dati aggiuntivi (opzionale)',
@@ -120,6 +123,7 @@ export const T = {
       nessuna: 'Nessuna offerta trovata.',
       punRef: 'PUN riferimento',
       fonte: 'Fonte:',
+      punMese: (mese) => `Media di ${etichettaMese(mese)}`,
       lastUpdate: 'Ultimo aggiornamento:',
       sourceBanner: (fonte) => `Offerte estratte da dati ufficiali: ${fonte}.`,
       fisso: 'Fisso',
@@ -469,6 +473,7 @@ export const T = {
       prezzoIncoerente: (p, fmt) => `The price lines read do not add up to the supply cost (${fmt(p.spesaVendita, 4)} €/kWh): check the price on the bill.`,
       quotaFissaBolletta: 'From the bill: supply fixed fee (network fee excluded).',
       punConPerdite: (lordo, perc) => `with network losses (${perc}%): ${lordo} €/kWh`,
+      punMese: (mese) => `GME PUN Index, ${etichettaMese(mese, 'en-GB')} average (source: GME)`,
       quotaFissaAttuale: 'Supply fixed fee',
       punRiferimentoLabel: 'PUN reference',
       podTitle: 'Additional data (optional)',
@@ -526,6 +531,7 @@ export const T = {
       nessuna: 'No offers found.',
       punRef: 'PUN reference',
       fonte: 'Source:',
+      punMese: (mese) => `${etichettaMese(mese, 'en-GB')} average`,
       lastUpdate: 'Last update:',
       sourceBanner: (fonte) => `Offers extracted from official data: ${fonte}.`,
       fisso: 'Fixed',

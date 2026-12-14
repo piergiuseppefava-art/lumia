@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { calcCostoOfferta, fmt } from '../utils/calc'
-import { OFFERTE, ULTIMO_AGGIORNAMENTO, PUN_RIFERIMENTO, FONTE_DATI, FONTE_URL } from '../data/offerte'
+import { OFFERTE, ULTIMO_AGGIORNAMENTO, FONTE_DATI, FONTE_URL } from '../data/offerte'
+import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
 import { statoTipoCliente } from '../domain/energia'
@@ -81,7 +82,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
               <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'DM Mono, monospace', color: 'var(--amber)' }}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text3)', fontFamily: 'DM Mono, monospace', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
-              {t.fonte} <a href={FONTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', textDecoration: 'none' }}>{FONTE_DATI}</a> · {ULTIMO_AGGIORNAMENTO}
+              {t.punMese(PUN_MESE)} · {t.fonte} <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', textDecoration: 'none' }}>{PUN_FONTE}</a>
             </div>
           </div>
         </div>

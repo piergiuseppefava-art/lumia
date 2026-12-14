@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { annualizzaConsumo, confrontoConPun, origineQuotaFissa, MESI_INDICABILI, FATTORE_PERDITE_BT } from '../domain/energia'
 import { fmt, fmtSign, monthLabel } from '../utils/calc'
-import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
+import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'
 import styles from './CalcTab.module.css'
 
@@ -245,6 +245,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             <label>{t.punRiferimentoLabel}</label>
             <div className={styles.readonlyBox}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</div>
             <div className={styles.hint}>{t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))}</div>
+            <div className={styles.hint}>
+              <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer">{t.punMese(PUN_MESE)}</a>
+            </div>
           </div>
         </div>
 

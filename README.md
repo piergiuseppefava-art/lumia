@@ -192,7 +192,9 @@ Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcola
 
 ## Fonte dati
 
-Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026. Il PUN di riferimento è inserito manualmente e non è in tempo reale: i prezzi reali sono su [mercatoelettrico.org](https://www.mercatoelettrico.org), e l'uso commerciale dei dati GME richiede un accordo con il Gestore.
+Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026.
+
+**PUN.** Il PUN di riferimento è la media mensile del PUN Index GME dell'ultimo mese pubblicato: **ottobre 2026, 230,82 €/MWh** (0,23082 €/kWh), letto il 14/12/2026 nella [Newsletter GME n. 208](https://www.mercatoelettrico.org/Portals/0/Documents/Newsletter/20261116Newsletter.pdf). Valore, mese e fonte sono costanti in `src/data/riferimenti.js` e l'interfaccia mostra il mese accanto al valore. È inserito a mano e non in tempo reale: va aggiornato insieme alle offerte, e un test fallisce se è più vecchio di 3 mesi rispetto ai dati delle offerte, perché il confronto fisse/indicizzate dipende da questo valore. **I dati GME sono pubblici, ma il loro uso commerciale richiede un accordo con il GME**: Lumia è un progetto dimostrativo e non li usa a fini commerciali.
 
 **Glossario.** **PUN**: Prezzo Unico Nazionale, il prezzo all'ingrosso dell'energia elettrica. **F1/F2/F3**: fasce orarie ARERA. **CER**: Comunità Energetica Rinnovabile (D.Lgs. 199/2021). **GSE**: Gestore dei Servizi Energetici.
 

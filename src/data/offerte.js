@@ -1,8 +1,6 @@
 export const ULTIMO_AGGIORNAMENTO = 'Giugno 2026'
 export const FONTE_DATI = 'Portale Offerte (ARERA / Acquirente Unico) - Open Data'
 export const FONTE_URL = 'https://www.ilportaleofferte.it'
-export const PUN_RIFERIMENTO = 0.1195
-export const FATTORE_EMISSIONI = 0.233
 
 export const OFFERTE = [
   { id: 'sorgenia-next-ebusiness', fornitore: 'Sorgenia', nome: 'Next E-Business Luce Smart', tipo: 'fissa', fasce: 'trioraria', prezzoFisso: 0.1540, spreadPun: null, quotaFissaAnnua: 180, durataMesi: 12, green: true, idealePer: 'Aziende che vogliono un prezzo fisso conveniente e energia 100% verde, con impegno annuale flessibile', link: 'https://www.sorgenia.it' },

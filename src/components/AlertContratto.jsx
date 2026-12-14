@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
-import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte'
+import { OFFERTE } from '../data/offerte'
+import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { calcCostoOfferta, calcCostoAttuale, fmt } from '../utils/calc'
 import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'

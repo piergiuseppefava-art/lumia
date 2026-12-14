@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { OFFERTE, FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
+import { OFFERTE } from '../data/offerte'
+import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/riferimenti'
 import { calcCostoOfferta, fmt } from '../utils/calc'
 import styles from './PremiumVerde.module.css'
 

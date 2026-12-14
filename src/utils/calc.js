@@ -42,6 +42,12 @@ export function fmtSign(n) {
   return (n >= 0 ? '+' : '') + fmt(n)
 }
 
+/** '2026-10' → "ottobre 2026" (it-IT) o "October 2026" (en-GB). */
+export function etichettaMese(aaaamm, locale = 'it-IT') {
+  const [anno, mese] = aaaamm.split('-').map(Number)
+  return new Date(Date.UTC(anno, mese - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+}
+
 export function monthLabel(date = new Date()) {
   return date.toLocaleDateString('it-IT', { month: 'short', year: 'numeric' })
 }
