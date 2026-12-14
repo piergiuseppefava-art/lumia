@@ -76,7 +76,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
 - **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
-- **Layout responsive** controllato fino a 390 px di larghezza
+- **Layout responsive** controllato fino a 390 px di larghezza; controlli visivi manuali (sovrapposizioni di testi e campi) in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md)
 
 ## Stack tecnico
 

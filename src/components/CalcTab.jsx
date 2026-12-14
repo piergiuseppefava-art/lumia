@@ -163,7 +163,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         </button>
 
         {fasceAvanzate ? (
-          <>
+          <div className={styles.campi}>
             <div className={styles.grid3}>
               {[
                 { id: 'f1', label: t.f1, sub: t.f1sub, val: f1 },
@@ -179,13 +179,13 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
                 </div>
               ))}
             </div>
-            <div className={styles.hint}>{t.fasceToggleOn}</div>
             <div className={styles.field}>
               <label>{t.consumoAnnuo}</label>
               <div className={styles.readonlyBox}>{fmt(consumoAnnuo, 0)} kWh</div>
               {fonteLabel && <div className={styles.fonteConsumo}>{fonteLabel}</div>}
+              <div className={styles.hint}>{t.fasceToggleOn}</div>
             </div>
-          </>
+          </div>
         ) : (
           <div className={styles.field}>
             <label htmlFor={`${uid}-consumo`}>{t.consumoAnnuo}</label>
@@ -245,27 +245,29 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
 
         <div className={styles.divider} />
         <div className={styles.sectionTitle}>{t.podTitle}</div>
-        <div className={styles.field}>
-          <label htmlFor={`${uid}-pod`}>{t.pod}<span className={styles.fsub}>{t.podSub}</span></label>
-          <input id={`${uid}-pod`} type="text" value={numeroPod} onChange={setPod} placeholder="IT001Exxxxxxxxx" />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor={`${uid}-potenza`}>{t.potenzaImpegnata}</label>
-          <div className={styles.inputWrap}>
-            <input id={`${uid}-potenza`} type="number" value={potenzaImpegnata ?? ''} min={0} step="0.5" onChange={setPotenza} aria-invalid={daInserire('potenzaImpegnata')} />
-            <span className={styles.unit}>kW</span>
+        <div className={styles.campi}>
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-pod`}>{t.pod}<span className={styles.fsub}>{t.podSub}</span></label>
+            <input id={`${uid}-pod`} type="text" value={numeroPod} onChange={setPod} placeholder="IT001Exxxxxxxxx" />
           </div>
-          <div className={styles.hint}>{t.potenzaImpegnataHint}</div>
-          {daInserire('potenzaImpegnata') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
-        </div>
-        <div className={styles.field}>
-          <label htmlFor={`${uid}-tipo`}>{t.tipoCliente}</label>
-          <select id={`${uid}-tipo`} value={inputs.tipoCliente ?? ''} onChange={setTipoCliente} aria-invalid={daInserire('tipoCliente')}>
-            <option value="">{t.tipoClienteOpzioni.nonIndicato}</option>
-            <option value="altri_usi">{t.tipoClienteOpzioni.altri_usi}</option>
-            <option value="domestico">{t.tipoClienteOpzioni.domestico}</option>
-          </select>
-          {daInserire('tipoCliente') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-potenza`}>{t.potenzaImpegnata}</label>
+            <div className={styles.inputWrap}>
+              <input id={`${uid}-potenza`} type="number" value={potenzaImpegnata ?? ''} min={0} step="0.5" onChange={setPotenza} aria-invalid={daInserire('potenzaImpegnata')} />
+              <span className={styles.unit}>kW</span>
+            </div>
+            <div className={styles.hint}>{t.potenzaImpegnataHint}</div>
+            {daInserire('potenzaImpegnata') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={`${uid}-tipo`}>{t.tipoCliente}</label>
+            <select id={`${uid}-tipo`} value={inputs.tipoCliente ?? ''} onChange={setTipoCliente} aria-invalid={daInserire('tipoCliente')}>
+              <option value="">{t.tipoClienteOpzioni.nonIndicato}</option>
+              <option value="altri_usi">{t.tipoClienteOpzioni.altri_usi}</option>
+              <option value="domestico">{t.tipoClienteOpzioni.domestico}</option>
+            </select>
+            {daInserire('tipoCliente') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
+          </div>
         </div>
 
         <div className={styles.divider} />

@@ -34,6 +34,13 @@
   gap: 1rem;
 }
 
+/* Campi uno sotto l'altro: lo spazio tra i campi viene solo da qui, non da margini dei singoli campi */
+.campi {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .field label {
   display: flex;
   flex-direction: column;
@@ -280,13 +287,16 @@
   color: var(--amber);
 }
 
+/* Testo di aiuto sotto un input: staccato dall'input come .fonteConsumo, nessuno spazio sotto
+   (lo spazio tra i campi viene da .campi o .grid3) */
 .hint {
   font-size: 11px;
   color: var(--text3);
-  margin-top: -6px;
-  margin-bottom: 1rem;
+  margin-top: 6px;
   font-family: 'DM Mono', monospace;
 }
+.hint a { color: var(--text2); text-decoration: underline; }
+.hint a:hover { color: var(--text); }
 
 /* Fonte del consumo annuo (bolletta, stima dal periodo, mesi indicati dall'utente) */
 .fonteConsumo {
@@ -309,7 +319,7 @@
   color: var(--amber);
   padding: 0 4px;
 }
-.mesiBox .hint { margin-top: 0; }
+.mesiBox .hint { margin: 0 0 10px; }
 .mesiOptions {
   display: flex;
   flex-wrap: wrap;
@@ -330,6 +340,8 @@
   line-height: 1.5;
 }
 .verificaBox p { margin: 0 0 10px; }
+/* Dentro un campo: attaccato al campo come gli altri testi, lo spazio sotto lo dà .grid3/.campi */
+.field .verificaBox { margin: 6px 0 0; }
 .verificaBox .toggleBtn { width: auto; }
 
 .daInserire {
