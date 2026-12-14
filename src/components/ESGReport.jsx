@@ -34,6 +34,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     await generatePDF({
       title: `Report ESG — ${organizzazione.nome}`,
       headerLines: intestazioneReportPdf(reportEsistente, risposte, t),
+      footer: reportEsistente.incompleto ? t.incompleteFooter : null,
       content: reportEsistente.content,
       filename: safeFilename(`Report_ESG_${organizzazione.nome}`, 'pdf'),
     })

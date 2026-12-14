@@ -87,6 +87,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
     await generatePDF({
       title: t.docs[docKey],
       headerLines: documentoCompleto(doc) ? [] : [t.incompletePdf],
+      footer: documentoCompleto(doc) ? null : t.incompleteFooter,
       content: doc.content,
       filename: safeFilename(`${cer.nome}_${docKey}`, 'pdf'),
     })
