@@ -215,7 +215,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             {daInserire('prezzoAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
             {/* Un solo testo: la fonte del prezzo usato (bolletta senza prezzo: solo la richiesta di verifica sotto) */}
             {fontePrezzo(inputs) && (
-              <div className={styles.fonteConsumo}>{t.prezzoFonte[fontePrezzo(inputs)]?.(prezzoBolletta, fmt)}</div>
+              <div className={fontePrezzo(inputs) === 'esempio' ? styles.esempio : styles.fonteConsumo}>{t.prezzoFonte[fontePrezzo(inputs)]?.(prezzoBolletta, fmt)}</div>
             )}
             {prezzoBolletta && (!prezzoBolletta.fonte || prezzoBolletta.coerente === false) && (
               <div className={styles.verificaBox} role="alert">
