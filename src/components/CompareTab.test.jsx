@@ -79,3 +79,21 @@ describe('offerte identiche tranne il nome nella lista', () => {
     }
   })
 })
+
+describe('valori del contratto da inserire dopo una bolletta nuova', () => {
+  const daInserire = { consumoAnnuo: 15000, prezzoAttuale: null, quotaFissaAttuale: 216, tipoCliente: 'altri_usi', potenzaImpegnata: 16.5, daInserire: ['prezzoAttuale'] }
+
+  it('il risparmio potenziale non si mostra e dice cosa inserire', () => {
+    const scheda = testo(renderToString(<CompareTab inputs={daInserire} t={t.compare} tPremium={t.premium} />))
+    expect(scheda).not.toContain('passando a')
+    expect(scheda).not.toContain('NaN')
+    expect(scheda).toContain(t.compare.risparmioDaInserire(t.compare.nomiCampi.prezzoAttuale))
+  })
+
+  it('l\'avviso contratto non dà un verdetto e dice cosa inserire', () => {
+    const avviso = testo(renderToString(<AlertContratto inputs={daInserire} t={t.alert} />))
+    expect(avviso).not.toContain(t.alert.notOptimal)
+    expect(avviso).not.toContain(t.alert.optimal)
+    expect(avviso).toContain(t.alert.daInserire(t.alert.nomiCampi.prezzoAttuale))
+  })
+})

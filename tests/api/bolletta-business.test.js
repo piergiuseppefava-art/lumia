@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { validateBillExtraction } from '../../api/_lib/validate.js'
 import { buildBillPrompt } from '../../api/_lib/prompts.js'
-import { statoTipoCliente } from '../../src/domain/energia.js'
+import {
+  statoTipoCliente, annualizzaConsumo, inputsDaBolletta, campiDaInserire, conValoreInserito,
+} from '../../src/domain/energia.js'
 
 /**
  * Bolletta business SINTETICA (dati inventati): tests/fixtures/bolletta-business-sintetica.txt.
@@ -13,7 +15,9 @@ import { statoTipoCliente } from '../../src/domain/energia.js'
  * test controlla che ogni numero sia davvero scritto nella bolletta, così fixture e test
  * non possono divergere. La prova del modello sul PDF resta manuale (in locale).
  */
-const BOLLETTA = readFileSync(new URL('../fixtures/bolletta-business-sintetica.txt', import.meta.url), 'utf8')
+const FIXTURE = readFileSync(new URL('../fixtures/bolletta-business-sintetica.txt', import.meta.url), 'utf8')
+const BOLLETTA = FIXTURE.slice(FIXTURE.indexOf('##### BOLLETTA A #####'), FIXTURE.indexOf('##### BOLLETTA B #####'))
+const BOLLETTA_B = FIXTURE.slice(FIXTURE.indexOf('##### BOLLETTA B #####'))
 
 const ESTRAZIONE = {
   f1: 2180, f2: 1020, f3: 940,
@@ -25,11 +29,31 @@ const ESTRAZIONE = {
   consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'altri_usi', potenzaImpegnata: 30,
 }
 
+/** Bolletta B: formato vecchio, senza Box né Scontrino (numeri della bolletta "Voltaria" dell'utente). */
+const ESTRAZIONE_B = {
+  f1: 1850, f2: 820, f3: 650,
+  prezzoContratto: null, perditeRete: null, dispacciamento: null, spesaVendita: null,
+  quotaFissaVendita: 18, quotaFissaVenditaUnita: 'mese',
+  fornitore: 'Fornitore Fittizio Due S.r.l.', periodo: 'Novembre 2026', dataInizio: '2026-11-01', dataFine: '2026-11-30',
+  consumoAnnuo: 38300, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null,
+  consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'altri_usi', potenzaImpegnata: 16.5,
+}
+
 const it2 = (n, decimali = 0) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimali, maximumFractionDigits: decimali, useGrouping: 'always' }).format(n)
 
 describe('bolletta business sintetica', () => {
   it('è marcata come dati inventati', () => {
-    expect(BOLLETTA).toMatch(/^=+\nDATI INVENTATI/)
+    expect(FIXTURE).toMatch(/^=+\nDATI INVENTATI/)
+  })
+
+  it('bolletta B: i numeri dell\'estrazione attesa sono scritti nella bolletta, e non c\'è né Box né Scontrino', () => {
+    for (const campo of ['f1', 'f2', 'f3', 'consumoAnnuo']) {
+      expect(BOLLETTA_B, campo).toContain(`${it2(ESTRAZIONE_B[campo])} kWh`)
+    }
+    expect(BOLLETTA_B).toContain('Potenza impegnata: 16,5 kW')
+    expect(BOLLETTA_B).toContain('18,00 €/mese')
+    expect(BOLLETTA_B).toContain('BTA ALTRI USI')
+    expect(BOLLETTA_B).not.toMatch(/BOX DELL'OFFERTA|SCONTRINO/)
   })
 
   it('ogni numero dell\'estrazione attesa è scritto nella bolletta', () => {
@@ -99,5 +123,56 @@ describe('validatore sulla bolletta business sintetica', () => {
     expect(text).toContain('kvarh')
     expect(text).toContain('energiaReattivaF1')
     expect(text).toMatch(/energia attiva/i)
+  })
+})
+
+describe('una bolletta nuova non eredita i valori della precedente', () => {
+  const carica = (precedenti, estrazione) => {
+    const dati = validateBillExtraction(estrazione)
+    return inputsDaBolletta(precedenti, dati, annualizzaConsumo(dati))
+  }
+  const INIZIALI = { consumoAnnuo: 15000, fasceAvanzate: false, f1: 9000, f2: 4000, f3: 2000, prezzoAttuale: 0.18, quotaFissaAttuale: 180, quotaFissaOrigine: 'predefinita', potenzaImpegnata: null, tipoCliente: null }
+  const dopoA = carica(INIZIALI, ESTRAZIONE)
+
+  it('bolletta A (con Box): prezzo, quota fissa, potenza, tipo cliente e fasce annue dalla bolletta', () => {
+    expect(dopoA.prezzoAttuale).toBeCloseTo(0.1488, 6)
+    expect(dopoA.quotaFissaAttuale).toBe(180)
+    expect(dopoA.quotaFissaOrigine).toBe('bolletta')
+    expect(dopoA.potenzaImpegnata).toBe(30)
+    expect(dopoA.tipoCliente).toBe('altri_usi')
+    expect([dopoA.f1, dopoA.f2, dopoA.f3]).toEqual([25400, 12100, 11100])
+    expect(dopoA.daInserire).toEqual([])
+  })
+
+  it('poi bolletta B senza Box: il prezzo di A non sopravvive, resta da inserire', () => {
+    const dopoB = carica(dopoA, { ...ESTRAZIONE_B })
+    expect(dopoB.prezzoAttuale).toBeNull()
+    expect(dopoB.daInserire).toEqual(['prezzoAttuale'])
+    // gli altri valori sono quelli di B, non di A
+    expect(dopoB.quotaFissaAttuale).toBe(216)
+    expect(dopoB.potenzaImpegnata).toBe(16.5)
+    expect(dopoB.consumoAnnuo).toBe(38300)
+    // B non ha il consumo annuo per fascia: le fasce di A non restano
+    expect([dopoB.f1, dopoB.f2, dopoB.f3]).toEqual([null, null, null])
+  })
+
+  it('bolletta B senza nessun dato del contratto: nessun valore di A sopravvive', () => {
+    const spoglia = { ...ESTRAZIONE_B, quotaFissaVendita: null, quotaFissaVenditaUnita: null, potenzaImpegnata: null, tipoCliente: null }
+    const dopoB = carica(dopoA, spoglia)
+    for (const campo of ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente']) {
+      expect(dopoB[campo], campo).toBeNull()
+    }
+    expect(dopoB.quotaFissaOrigine).toBe('da_inserire')
+    expect(dopoB.daInserire).toEqual(['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'])
+  })
+
+  it('i risultati che dipendono da un valore da inserire non si calcolano finché l\'utente non lo inserisce', () => {
+    const dopoB = carica(dopoA, { ...ESTRAZIONE_B })
+    expect(campiDaInserire(dopoB, 'confrontoPun')).toEqual(['prezzoAttuale'])
+    expect(campiDaInserire(dopoB, 'confrontoOfferte')).toEqual(['prezzoAttuale'])
+    const inserito = conValoreInserito(dopoB, 'prezzoAttuale', 0.128)
+    expect(inserito.prezzoAttuale).toBe(0.128)
+    expect(campiDaInserire(inserito, 'confrontoPun')).toEqual([])
+    expect(campiDaInserire(inserito, 'confrontoOfferte')).toEqual([])
   })
 })

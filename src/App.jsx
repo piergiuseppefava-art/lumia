@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
-import { QUOTA_FISSA_PREDEFINITA } from './domain/energia'
+import { QUOTA_FISSA_PREDEFINITA, campiDaInserire } from './domain/energia'
 import { PUN_RIFERIMENTO } from './data/riferimenti'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
@@ -40,6 +40,7 @@ const DEFAULT_INPUTS = {
   fonteConsumo: null,   // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
   tipoCliente: null,    // 'domestico' | 'altri_usi' letto dall'ultima bolletta
   prezzoBolletta: null, // da dove viene prezzoAttuale se letto dalla bolletta: vedi prezzoEnergiaDaBolletta
+  daInserire: [],       // valori non letti dall'ultima bolletta: vedi inputsDaBolletta
 }
 
 export default function App() {
@@ -117,6 +118,8 @@ export default function App() {
   }
 
   function handleSave() {
+    // Senza prezzo non c'è niente da salvare (il pulsante non è mostrato)
+    if (campiDaInserire(inputs, 'confrontoPun').length > 0) return
     const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale } = inputs
     // Un solo salvataggio per periodo: salvare di nuovo nello stesso mese sovrascrive
     const voce = creaVoceStorico({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale }, PUN_RIFERIMENTO)

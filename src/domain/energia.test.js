@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA,
+import { annualizzaConsumo, campiDaInserire, conValoreInserito, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA,
   FATTORE_PERDITE_BT, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
@@ -317,5 +317,28 @@ describe('stato del tipo di cliente', () => {
     expect(statoTipoCliente('altri_usi')).toBe('business')
     expect(statoTipoCliente(null)).toBe('non_verificato')
     expect(statoTipoCliente(undefined)).toBe('non_verificato')
+  })
+})
+
+describe('valori del contratto da inserire', () => {
+  const base = { prezzoAttuale: null, quotaFissaAttuale: 216, potenzaImpegnata: null, tipoCliente: 'altri_usi', daInserire: ['prezzoAttuale', 'potenzaImpegnata'] }
+
+  it('il confronto col PUN dipende solo dal prezzo; il confronto con le offerte da tutti e quattro i valori', () => {
+    expect(campiDaInserire(base, 'confrontoPun')).toEqual(['prezzoAttuale'])
+    expect(campiDaInserire(base, 'confrontoOfferte')).toEqual(['prezzoAttuale', 'potenzaImpegnata'])
+    expect(campiDaInserire({ prezzoAttuale: 0.2 }, 'confrontoOfferte')).toEqual([])
+  })
+
+  it('un valore inserito dall\'utente toglie il campo da quelli da inserire', () => {
+    const r = conValoreInserito(base, 'potenzaImpegnata', 6)
+    expect(r.potenzaImpegnata).toBe(6)
+    expect(r.daInserire).toEqual(['prezzoAttuale'])
+  })
+
+  it('prezzo o quota fissa cancellati tornano da inserire; potenza e tipo cancellati restano solo "non noti"', () => {
+    const conTutto = { ...base, prezzoAttuale: 0.2, potenzaImpegnata: 6, daInserire: [] }
+    expect(conValoreInserito(conTutto, 'prezzoAttuale', null).daInserire).toEqual(['prezzoAttuale'])
+    expect(conValoreInserito(conTutto, 'quotaFissaAttuale', null).daInserire).toEqual(['quotaFissaAttuale'])
+    expect(conValoreInserito(conTutto, 'potenzaImpegnata', null).daInserire).toEqual([])
   })
 })

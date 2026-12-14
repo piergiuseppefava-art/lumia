@@ -169,7 +169,9 @@ Il confronto avviene su una base comune, la stessa dei prezzi del Portale Offert
 
 1. prezzo = prezzo del contratto + perdite di rete (Box dell'offerta);
 2. se il Box manca: spesa per la vendita − dispacciamento;
-3. altrimenti il prezzo non si ricava e l'app chiede di verificarlo.
+3. altrimenti il prezzo non si ricava: il campo resta vuoto, "da inserire".
+
+**Una bolletta nuova sostituisce tutti i dati della precedente.** Prezzo, quota fissa, potenza impegnata, tipo di cliente e fasce annue vengono dalla bolletta appena caricata: quelli che non si leggono restano vuoti e marcati "da inserire", mai con il valore di una bolletta precedente. Finché il prezzo manca non si mostrano costo attuale, differenza col PUN e salvataggio nello storico; finché manca uno dei quattro valori non si mostrano avviso contratto e risparmio potenziale.
 
 Se contratto + perdite + dispacciamento non corrisponde alla spesa per la vendita (tolleranza 0,001 €/kWh), l'app lo segnala. Il "prezzo medio energia attiva" non si usa mai: include rete e oneri di sistema. Il PUN viene portato sulla stessa base: PUN × (1 + λ), con λ = 10%, il fattore di perdita per i prelievi in bassa tensione della Tabella 4 del TIS (ARERA), confermato per il 2027 dalla delibera 459/2026/R/eel.
 

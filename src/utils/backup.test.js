@@ -90,3 +90,24 @@ describe('buildBackup', () => {
     expect(backup.eb_history).toEqual([])
   })
 })
+
+describe('valori del contratto da inserire nel backup', () => {
+  const conInputs = (eb_inputs) => parseBackup(JSON.stringify({ ...validBackup, eb_inputs })).eb_inputs
+
+  it('un valore da inserire resta null e da inserire, non diventa un valore predefinito', () => {
+    const r = conInputs({
+      consumoAnnuo: 38300, prezzoAttuale: null, quotaFissaAttuale: 216, quotaFissaOrigine: 'bolletta',
+      potenzaImpegnata: null, tipoCliente: null, f1: null, f2: null, f3: null,
+      daInserire: ['prezzoAttuale', 'potenzaImpegnata', 'tipoCliente', 'campoInventato'],
+    })
+    expect(r.prezzoAttuale).toBeNull()
+    expect(r.daInserire).toEqual(['prezzoAttuale', 'potenzaImpegnata', 'tipoCliente'])
+    expect([r.f1, r.f2, r.f3]).toEqual([null, null, null])
+  })
+
+  it('prezzo o quota fissa mancanti senza indicazione: diventano da inserire', () => {
+    const r = conInputs({ consumoAnnuo: 15000, prezzoAttuale: null, quotaFissaAttuale: null, quotaFissaOrigine: 'da_inserire' })
+    expect(r.daInserire).toEqual(['prezzoAttuale', 'quotaFissaAttuale'])
+    expect(r.quotaFissaOrigine).toBe('da_inserire')
+  })
+})

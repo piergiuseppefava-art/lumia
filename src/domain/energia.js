@@ -194,7 +194,7 @@ export function confrontoOfferteApplicabile(tipoCliente) {
 
 /** Quota fissa di esempio mostrata finché l'utente non inserisce la propria. */
 export const QUOTA_FISSA_PREDEFINITA = 180
-export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta']
+export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta', 'da_inserire']
 
 /**
  * Da dove viene la quota fissa del contratto attuale. Per i dati salvati prima che
@@ -253,4 +253,79 @@ export function statoTipoCliente(tipoCliente) {
   if (tipoCliente === 'domestico') return 'domestico'
   if (tipoCliente === 'altri_usi') return 'business'
   return 'non_verificato'
+}
+
+/**
+ * Valori del contratto che vengono dalla bolletta. Quando si carica una bolletta nuova,
+ * quelli che non si leggono si svuotano e diventano "da inserire": un valore della
+ * bolletta precedente (magari di un altro fornitore) non deve sopravvivere in silenzio.
+ */
+export const CAMPI_DA_BOLLETTA = ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente']
+
+/** Risultati e valori da cui dipendono: finché uno di questi è da inserire il risultato non si mostra. */
+export const CAMPI_RICHIESTI = {
+  // costo attuale e differenza col PUN: solo energia, la quota fissa è esclusa
+  confrontoPun: ['prezzoAttuale'],
+  // avviso contratto e risparmio potenziale: costo completo, offerte valide per potenza e tipo cliente
+  confrontoOfferte: ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'],
+}
+
+/** I valori da inserire che servono a un risultato ('confrontoPun' | 'confrontoOfferte'). */
+export function campiDaInserire(inputs, risultato) {
+  const mancanti = inputs.daInserire ?? []
+  return CAMPI_RICHIESTI[risultato].filter((campo) => mancanti.includes(campo))
+}
+
+/** Senza prezzo né quota fissa non si calcola niente: cancellarli li rende di nuovo da inserire. */
+const SEMPRE_NECESSARI = ['prezzoAttuale', 'quotaFissaAttuale']
+
+/** Un valore inserito (o cancellato, null) dall'utente. */
+export function conValoreInserito(inputs, campo, valore) {
+  const altri = (inputs.daInserire ?? []).filter((c) => c !== campo)
+  const daInserire = valore === null && SEMPRE_NECESSARI.includes(campo) ? [...altri, campo] : altri
+  return {
+    ...inputs,
+    [campo]: valore,
+    daInserire: CAMPI_DA_BOLLETTA.filter((c) => daInserire.includes(c)),
+    ...(campo === 'prezzoAttuale' ? { prezzoBolletta: null } : {}),
+    ...(campo === 'quotaFissaAttuale' ? { quotaFissaOrigine: valore === null ? 'da_inserire' : 'utente' } : {}),
+  }
+}
+
+/**
+ * Dati del contratto dopo aver caricato una bolletta. `dati` è l'estrazione validata
+ * (validateBillExtraction), `annuo` il risultato di annualizzaConsumo.
+ * Tutto ciò che viene dalla bolletta viene sostituito: con il valore letto, oppure con
+ * null e il campo in `daInserire`. Fasce annue assenti: null (non si inventano e non
+ * restano quelle della bolletta precedente).
+ */
+export function inputsDaBolletta(precedenti, dati, annuo) {
+  const quota = dati.quotaFissaAnnua != null ? Math.round(dati.quotaFissaAnnua * 100) / 100 : null
+  const valori = {
+    prezzoAttuale: dati.pc ?? null,
+    quotaFissaAttuale: quota,
+    potenzaImpegnata: dati.potenzaImpegnata ?? null,
+    tipoCliente: dati.tipoCliente ?? null,
+  }
+  const conFasce = annuo.f1 !== null
+  return {
+    ...precedenti,
+    ...valori,
+    daInserire: CAMPI_DA_BOLLETTA.filter((c) => valori[c] === null),
+    quotaFissaOrigine: quota !== null ? 'bolletta' : 'da_inserire',
+    prezzoBolletta: {
+      fonte: dati.pcFonte ?? null,
+      coerente: dati.pcCoerente ?? null,
+      prezzoContratto: dati.prezzoContratto ?? null,
+      perditeRete: dati.perditeRete ?? null,
+      spesaVendita: dati.spesaVendita ?? null,
+    },
+    consumoAnnuo: Math.round(annuo.totale),
+    fonteConsumo: { fonte: annuo.fonte, giorni: annuo.giorni ?? null, mesi: annuo.mesi ?? null },
+    // Senza fasce annue in bolletta si mostra solo il totale
+    fasceAvanzate: conFasce,
+    f1: conFasce ? Math.round(annuo.f1) : null,
+    f2: conFasce ? Math.round(annuo.f2) : null,
+    f3: conFasce ? Math.round(annuo.f3) : null,
+  }
 }

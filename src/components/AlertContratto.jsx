@@ -3,7 +3,7 @@ import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
 import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
-import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { campiDaInserire, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
@@ -35,6 +35,21 @@ export default function AlertContratto({ inputs, t }) {
           <div className={styles.content}>
             <div className={styles.title}>{t.domesticoTitle}</div>
             <div className={styles.sub}>{t.domesticoDesc}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Un valore non letto dall'ultima bolletta: nessun verdetto, si dice cosa inserire
+  const mancanti = campiDaInserire(inputs, 'confrontoOfferte')
+  if (mancanti.length > 0) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.sub}>{t.daInserire(mancanti.map((c) => t.nomiCampi[c]).join(', '))}</div>
           </div>
         </div>
       </div>

@@ -1,8 +1,12 @@
 =====================================================================
-DATI INVENTATI - BOLLETTA SINTETICA PER I TEST DI LUMIA
+DATI INVENTATI - BOLLETTE SINTETICHE PER I TEST DI LUMIA
 Nessun riferimento a persone, aziende, contratti o punti di prelievo reali.
-Fornitore, cliente, P.IVA e POD sono fittizi; i numeri sono scelti per i test.
+Fornitori, clienti, P.IVA e POD sono fittizi; i numeri sono scelti per i test.
+Due bollette: A (con Box dell'offerta e Scontrino) e B (formato vecchio,
+senza Box né Scontrino, prezzo solo nelle righe di dettaglio).
 =====================================================================
+
+##### BOLLETTA A #####
 
 FORNITORE FITTIZIO S.p.A.
 Bolletta n. 0000/2026 del 05/11/2026
@@ -73,3 +77,52 @@ CONSUMO ANNUO
 ---------------------------------------------------------------------
 Consumo annuo (ultimi 12 mesi, da novembre 2025 a ottobre 2026): 48.600 kWh
 di cui F1 25.400 kWh, F2 12.100 kWh, F3 11.100 kWh
+
+##### BOLLETTA B #####
+
+Stessi numeri della bolletta sintetica "Voltaria" provata dall'utente il
+14/12/2026, con un nome di fornitore di fantasia. Formato vecchio: niente Box
+dell'offerta, niente Scontrino dell'energia.
+
+FORNITORE FITTIZIO DUE S.r.l.
+Fattura n. 0000/B/2026 del 04/12/2026
+
+Intestatario: LABORATORIO INVENTATO S.n.c.
+Partita IVA: 00000000000
+Codice POD: IT000E00000001
+
+Tipologia cliente: BTA ALTRI USI
+Potenza impegnata: 16,5 kW
+Potenza disponibile: 18,2 kW
+
+Periodo di fatturazione: Novembre 2026 (dal 01/11/2026 al 30/11/2026)
+
+---------------------------------------------------------------------
+RIEPILOGO
+---------------------------------------------------------------------
+Spesa per la materia energia                          490,04 €
+Spesa per il trasporto e la gestione del contatore    132,40 €
+Spesa per oneri di sistema                             66,30 €
+Imposte (accisa)                                        33,23 €
+Totale imponibile                                     721,97 €
+IVA 22% su 721,97 €                                    158,83 €
+TOTALE DA PAGARE                                      880,80 €
+
+Costo medio della bolletta (IVA inclusa): 0,2653 €/kWh
+
+---------------------------------------------------------------------
+DETTAGLIO SPESA PER LA MATERIA ENERGIA
+---------------------------------------------------------------------
+Quota energia F1 (perdite incluse)   1.850 kWh x 0,134000 €/kWh   247,90 €
+Quota energia F2 (perdite incluse)     820 kWh x 0,128500 €/kWh   105,37 €
+Quota energia F3 (perdite incluse)     650 kWh x 0,110200 €/kWh    71,63 €
+Quota fissa di vendita               1 mese x 18,00 €/mese        18,00 €
+Dispacciamento                       3.320 kWh x 0,014199 €/kWh   47,14 €
+Totale materia energia                                           490,04 €
+
+---------------------------------------------------------------------
+CONSUMI DEL PERIODO (energia attiva)
+---------------------------------------------------------------------
+F1 1.850 kWh    F2 820 kWh    F3 650 kWh    Totale 3.320 kWh
+
+Consumo annuo (ultimi 12 mesi): 38.300 kWh

@@ -1,5 +1,8 @@
 import { useId, useState } from 'react'
-import { annualizzaConsumo, confrontoConPun, origineQuotaFissa, MESI_INDICABILI, FATTORE_PERDITE_BT } from '../domain/energia'
+import {
+  annualizzaConsumo, campiDaInserire, confrontoConPun, conValoreInserito, inputsDaBolletta, origineQuotaFissa,
+  MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE,
+} from '../domain/energia'
 import { fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'
@@ -47,19 +50,26 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
   // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
   const setConsumo = (e) => setInputs((p) => ({ ...p, consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
+  // Valori del contratto inseriti a mano: vedi conValoreInserito (campo vuoto = null).
   // Un prezzo inserito a mano è dell'utente: l'avviso "da verificare" e la provenienza si azzerano
-  const setPrezzo = (e) => setInputs((p) => ({ ...p, prezzoAttuale: toNonNegative(e.target.value), prezzoBolletta: null }))
-  const setQuotaFissa = (e) => setInputs((p) => ({ ...p, quotaFissaAttuale: toNonNegative(e.target.value), quotaFissaOrigine: 'utente' }))
+  const inserisci = (campo, valore) => setInputs((p) => conValoreInserito(p, campo, valore))
+  const numeroOppureNull = (testo) => (testo.trim() === '' ? null : toNonNegative(testo))
+  const setPrezzo = (e) => inserisci('prezzoAttuale', numeroOppureNull(e.target.value))
+  const setQuotaFissa = (e) => inserisci('quotaFissaAttuale', numeroOppureNull(e.target.value))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
   // Potenza impegnata: vuota = non nota (le offerte con limiti di potenza restano, con una nota)
   const setPotenza = (e) => {
     const v = parseFloat(e.target.value)
-    setInputs((p) => ({ ...p, potenzaImpegnata: Number.isFinite(v) && v > 0 ? v : null }))
+    inserisci('potenzaImpegnata', Number.isFinite(v) && v > 0 ? v : null)
   }
+  const setTipoCliente = (e) => inserisci('tipoCliente', TIPI_CLIENTE.includes(e.target.value) ? e.target.value : null)
+  const daInserire = (campo) => (inputs.daInserire ?? []).includes(campo)
 
   function toggleFasceAvanzate() {
     setInputs((p) => {
       if (!p.fasceAvanzate) {
+        // Fasce non note (bolletta senza consumo annuo per fascia): si inseriscono, il totale resta
+        if (p.f1 === null || p.f2 === null || p.f3 === null) return { ...p, fasceAvanzate: true }
         const somma = p.f1 + p.f2 + p.f3
         return { ...p, fasceAvanzate: true, consumoAnnuo: somma, fonteConsumo: somma === p.consumoAnnuo ? p.fonteConsumo : null }
       }
@@ -72,39 +82,15 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
       const val = toNonNegative(e.target.value)
       setInputs((p) => {
         const next = { ...p, [k]: val, fonteConsumo: null }
-        next.consumoAnnuo = next.f1 + next.f2 + next.f3
+        if (next.f1 !== null && next.f2 !== null && next.f3 !== null) next.consumoAnnuo = next.f1 + next.f2 + next.f3
         return next
       })
     }
   }
 
   function applicaConsumoAnnuo(dati, annuo) {
-    setInputs((p) => {
-      const conFasce = annuo.f1 !== null
-      return {
-        ...p,
-        // Senza fasce annue in bolletta si mostra solo il totale: le fasce non si inventano
-        fasceAvanzate: conFasce,
-        ...(conFasce ? { f1: Math.round(annuo.f1), f2: Math.round(annuo.f2), f3: Math.round(annuo.f3) } : {}),
-        consumoAnnuo: Math.round(annuo.totale),
-        fonteConsumo: { fonte: annuo.fonte, giorni: annuo.giorni ?? null, mesi: annuo.mesi ?? null },
-        // Regola A: contratto + perdite (o vendita − dispacciamento). Se non si ricava, resta il
-        // prezzo precedente con l'avviso di verificarlo; il prezzo medio totale non si usa mai
-        prezzoAttuale: dati.pc ?? p.prezzoAttuale,
-        prezzoBolletta: {
-          fonte: dati.pcFonte ?? null,
-          coerente: dati.pcCoerente ?? null,
-          prezzoContratto: dati.prezzoContratto ?? null,
-          perditeRete: dati.perditeRete ?? null,
-          spesaVendita: dati.spesaVendita ?? null,
-        },
-        ...(dati.quotaFissaAnnua != null
-          ? { quotaFissaAttuale: Math.round(dati.quotaFissaAnnua * 100) / 100, quotaFissaOrigine: 'bolletta' }
-          : {}),
-        tipoCliente: dati.tipoCliente ?? null,
-        ...(dati.potenzaImpegnata != null ? { potenzaImpegnata: dati.potenzaImpegnata } : {}),
-      }
-    })
+    // Ogni valore della bolletta precedente viene sostituito: quelli non letti diventano "da inserire"
+    setInputs((p) => inputsDaBolletta(p, dati, annuo))
     setBollettaInAttesa(null)
     onBollettaEstratta?.(dati, annuo)
   }
@@ -123,6 +109,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo, prezzoBolletta, potenzaImpegnata } = inputs
   const fonteLabel = fonteConsumo ? t.fonteConsumo[fonteConsumo.fonte]?.(fonteConsumo) : null
 
+  // Prezzo da inserire (bolletta senza prezzo ricavabile): nessun risultato finché manca
+  const mancaPrezzo = campiDaInserire(inputs, 'confrontoPun').length > 0
   // Solo componente energia su entrambi i lati: il PUN non ha quota fissa
   const { costoEnergiaAttuale: cCurr, costoEnergiaPun: cPun, differenza: deltaAnno } =
     confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale }, PUN_RIFERIMENTO)
@@ -185,7 +173,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
                 <div key={field.id} className={styles.field}>
                   <label htmlFor={`${uid}-${field.id}`}>{field.label}<span className={styles.fsub}>{field.sub}</span></label>
                   <div className={styles.inputWrap}>
-                    <input id={`${uid}-${field.id}`} type="number" value={field.val} min={0} onChange={setFascia(field.id)} />
+                    <input id={`${uid}-${field.id}`} type="number" value={field.val ?? ''} min={0} onChange={setFascia(field.id)} />
                     <span className={styles.unit}>kWh</span>
                   </div>
                 </div>
@@ -215,9 +203,10 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label htmlFor={`${uid}-prezzo`}>{t.prezzoAttuale}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale} min={0} step="0.001" onChange={setPrezzo} />
+              <input id={`${uid}-prezzo`} type="number" value={prezzoAttuale ?? ''} min={0} step="0.001" onChange={setPrezzo} aria-invalid={daInserire('prezzoAttuale')} />
               <span className={styles.unit}>€/kWh</span>
             </div>
+            {daInserire('prezzoAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
             <div className={styles.hint}>{t.prezzoAttualeHint}</div>
             {prezzoBolletta?.fonte && (
               <div className={styles.fonteConsumo}>{t.prezzoFonte[prezzoBolletta.fonte]?.(prezzoBolletta, fmt)}</div>
@@ -231,9 +220,10 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setQuotaFissa} />
+              <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale ?? ''} min={0} step="1" onChange={setQuotaFissa} aria-invalid={daInserire('quotaFissaAttuale')} />
               <span className={styles.unit}>€/anno</span>
             </div>
+            {daInserire('quotaFissaAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
             {origineQuotaFissa(inputs) === 'predefinita' && (
               <div className={styles.fonteConsumo} role="note">{t.quotaFissaPredefinita}</div>
             )}
@@ -260,10 +250,20 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         <div className={styles.field}>
           <label htmlFor={`${uid}-potenza`}>{t.potenzaImpegnata}</label>
           <div className={styles.inputWrap}>
-            <input id={`${uid}-potenza`} type="number" value={potenzaImpegnata ?? ''} min={0} step="0.5" onChange={setPotenza} />
+            <input id={`${uid}-potenza`} type="number" value={potenzaImpegnata ?? ''} min={0} step="0.5" onChange={setPotenza} aria-invalid={daInserire('potenzaImpegnata')} />
             <span className={styles.unit}>kW</span>
           </div>
           <div className={styles.hint}>{t.potenzaImpegnataHint}</div>
+          {daInserire('potenzaImpegnata') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
+        </div>
+        <div className={styles.field}>
+          <label htmlFor={`${uid}-tipo`}>{t.tipoCliente}</label>
+          <select id={`${uid}-tipo`} value={inputs.tipoCliente ?? ''} onChange={setTipoCliente} aria-invalid={daInserire('tipoCliente')}>
+            <option value="">{t.tipoClienteOpzioni.nonIndicato}</option>
+            <option value="altri_usi">{t.tipoClienteOpzioni.altri_usi}</option>
+            <option value="domestico">{t.tipoClienteOpzioni.domestico}</option>
+          </select>
+          {daInserire('tipoCliente') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
         </div>
 
         <div className={styles.divider} />
@@ -282,6 +282,10 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
       </div>
 
       <div className={styles.resultSection}>
+        {mancaPrezzo ? (
+          <div className={styles.verificaBox} role="note">{t.risultatiDaInserire}</div>
+        ) : (
+        <>
         <div className={styles.statusBar} style={{ borderColor: statusColor, color: statusColor }}>
           {statusLabel}
         </div>
@@ -303,6 +307,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         <button className={styles.saveBtn} onClick={onSave}>
           {t.salva(monthLabel())}
         </button>
+        </>
+        )}
       </div>
     </div>
   )

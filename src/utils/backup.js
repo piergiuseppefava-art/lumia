@@ -7,7 +7,7 @@
  */
 
 import { ESG_INDICATORS } from '../data/esg-indicators'
-import { migraConsumoDichiarato } from '../domain/energia'
+import { migraConsumoDichiarato, CAMPI_DA_BOLLETTA, ORIGINI_QUOTA_FISSA } from '../domain/energia'
 
 export const BACKUP_VERSION = 1
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
@@ -122,17 +122,27 @@ function organization(v) {
 function inputs(v) {
   if (!isObj(v)) return null
   const pos = (x, fallback) => Math.max(0, num(x, fallback))
+  // null = non noto / da inserire: resta null, non diventa un valore predefinito
+  const posOrNull = (x, fallback) => (x === null ? null : pos(x, fallback))
+  const prezzoAttuale = posOrNull(v.prezzoAttuale, 0.18)
+  const quotaFissaAttuale = posOrNull(v.quotaFissaAttuale, 0)
+  const dichiarati = Array.isArray(v.daInserire) ? v.daInserire : []
+  // prezzo e quota fissa servono sempre: se mancano sono da inserire anche se il backup non lo dice
+  const daInserire = CAMPI_DA_BOLLETTA.filter((c) => dichiarati.includes(c)
+    || (c === 'prezzoAttuale' && prezzoAttuale === null)
+    || (c === 'quotaFissaAttuale' && quotaFissaAttuale === null))
   return {
     consumoAnnuo: pos(v.consumoAnnuo, 15000),
     fasceAvanzate: v.fasceAvanzate === true,
-    f1: pos(v.f1, 0), f2: pos(v.f2, 0), f3: pos(v.f3, 0),
-    prezzoAttuale: pos(v.prezzoAttuale, 0.18),
-    quotaFissaAttuale: pos(v.quotaFissaAttuale, 0),
+    f1: posOrNull(v.f1, 0), f2: posOrNull(v.f2, 0), f3: posOrNull(v.f3, 0),
+    prezzoAttuale,
+    quotaFissaAttuale,
+    daInserire,
     numeroPod: str(v.numeroPod, 20),
     potenzaImpegnata: typeof v.potenzaImpegnata === 'number' && v.potenzaImpegnata > 0 && v.potenzaImpegnata <= 1000 ? v.potenzaImpegnata : null,
     fonteConsumo: fonteConsumo(v.fonteConsumo),
     tipoCliente: ['domestico', 'altri_usi'].includes(v.tipoCliente) ? v.tipoCliente : null,
-    ...(['predefinita', 'utente', 'bolletta'].includes(v.quotaFissaOrigine) ? { quotaFissaOrigine: v.quotaFissaOrigine } : {}),
+    ...(ORIGINI_QUOTA_FISSA.includes(v.quotaFissaOrigine) ? { quotaFissaOrigine: v.quotaFissaOrigine } : {}),
   }
 }
 
