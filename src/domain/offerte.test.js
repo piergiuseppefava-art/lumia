@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
-  offerteValide, raggruppaVarianti, classificaOfferte, OFFERTE_MOSTRATE,
+  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, OFFERTE_MOSTRATE,
 } from './offerte.js'
 
 const PUN = 0.12
@@ -148,5 +148,14 @@ describe('catalogo generato (public/data/offerte.json)', () => {
       expect(o.validaFino).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
     expect(catalogo.fonte.dataImportazione).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe('etichetta dell\'offerta', () => {
+  it('un\'offerta senza spread nella fonte porta sempre la nota accanto al nome', () => {
+    const edison = offerta({ fornitore: 'Edison Energia S.p.A.', nome: 'Edison World Business Luce', spreadNonIndicato: true })
+    expect(etichettaOfferta(edison, 'spread non indicato nella fonte'))
+      .toBe('Edison Energia S.p.A. — Edison World Business Luce (spread non indicato nella fonte)')
+    expect(etichettaOfferta(offerta({ fornitore: 'A2A', nome: 'Fissa' }), 'spread non indicato nella fonte')).toBe('A2A — Fissa')
   })
 })

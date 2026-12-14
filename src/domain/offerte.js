@@ -8,6 +8,15 @@
 
 import { FATTORE_PERDITE_BT } from './energia.js'
 
+/**
+ * "Fornitore — Nome", con la nota se lo spread non è indicato nella fonte: un'offerta
+ * così non deve mai comparire (tanto meno come "migliore") senza l'avvertenza.
+ */
+export function etichettaOfferta(offerta, notaSpreadNonIndicato) {
+  const nome = `${offerta.fornitore} — ${offerta.nome}`
+  return offerta.spreadNonIndicato ? `${nome} (${notaSpreadNonIndicato})` : nome
+}
+
 /** Righe mostrate nella classifica, dopo i filtri. */
 export const OFFERTE_MOSTRATE = 20
 

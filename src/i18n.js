@@ -26,6 +26,7 @@ export const T = {
       profile: 'Profilo azienda',
     },
     alert: {
+      spreadNonIndicato: 'spread non indicato nella fonte',
       domesticoTitle: 'Cliente domestico: confronto offerte non applicabile',
       tipoNonVerificato: 'Tipo cliente non verificato: le offerte confrontate sono per imprese (BT altri usi).',
       domesticoDesc: 'La bolletta è per uso domestico, mentre le offerte dell\'app sono per imprese. Il confronto con il PUN nel calcolatore resta valido.',
@@ -111,6 +112,7 @@ export const T = {
       disclaimer: '⚠ Estrazione sperimentale. Verifica sempre i dati estratti con la tua bolletta originale prima di procedere.',
     },
     compare: {
+      spreadNonIndicato: 'spread non indicato nella fonte',
       tipoNonVerificatoNote: 'Tipo cliente non verificato: queste offerte sono per imprese (BT altri usi). Se la tua fornitura è domestica il confronto non è applicabile; caricando una bolletta il tipo viene letto in automatico.',
       domesticoNote: 'La bolletta caricata è di un cliente domestico: queste sono offerte per imprese (BT altri usi) e il confronto non è applicabile. Per le offerte domestiche consulta ilportaleofferte.it.',
       title: (mostrate, totale) => (mostrate < totale
@@ -160,6 +162,7 @@ export const T = {
       strategyVerdictFissa: (nomeFissa, nomeInd, diff) => `La fissa più conveniente (${nomeFissa}) costa ${diff} €/anno in meno rispetto alla migliore indicizzata (${nomeInd}) e blocca il prezzo per tutta la durata del contratto: massima prevedibilità di spesa.`,
     },
     premium: {
+      spreadNonIndicato: 'spread non indicato nella fonte',
       title: 'Analisi premium energia verde',
       migliorVerde: 'Migliore offerta verde',
       migliorStd: 'Migliore offerta standard',
@@ -463,6 +466,7 @@ export const T = {
       profile: 'Company profile',
     },
     alert: {
+      spreadNonIndicato: 'spread not stated in the source',
       domesticoTitle: 'Household customer: offer comparison not applicable',
       tipoNonVerificato: 'Customer type not verified: the offers compared are for businesses (LV other uses).',
       domesticoDesc: 'Your bill is for household use, while the offers in this app are for businesses. The comparison with the PUN in the calculator remains valid.',
@@ -542,6 +546,7 @@ export const T = {
       disclaimer: '⚠ Experimental extraction. Always verify the extracted data against your original bill before proceeding.',
     },
     compare: {
+      spreadNonIndicato: 'spread not stated in the source',
       tipoNonVerificatoNote: 'Customer type not verified: these offers are for businesses (LV other uses). If your supply is for household use the comparison does not apply; uploading a bill reads the type automatically.',
       domesticoNote: 'The uploaded bill belongs to a household customer: these are business offers (LV other uses) and the comparison does not apply. For household offers see ilportaleofferte.it.',
       title: (mostrate, totale) => (mostrate < totale
@@ -589,6 +594,7 @@ export const T = {
       strategyVerdictFissa: (nomeFissa, nomeInd, diff) => `The best fixed offer (${nomeFissa}) costs €${diff}/year less than the best indexed offer (${nomeInd}) and locks the price for the whole contract term: maximum spending predictability.`,
     },
     premium: {
+      spreadNonIndicato: 'spread not stated in the source',
       title: 'Green energy premium analysis',
       migliorVerde: 'Best green offer',
       migliorStd: 'Best standard offer',

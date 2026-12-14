@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { FATTORE_EMISSIONI } from '../data/riferimenti'
 import { fmt } from '../utils/calc'
+import { etichettaOfferta } from '../domain/offerte'
 import styles from './PremiumVerde.module.css'
 
 /**
@@ -35,7 +36,7 @@ export default function PremiumVerde({ inputs, valide, t }) {
       <div className={styles.confronto}>
         <div className={styles.offertaBox}>
           <div className={styles.offertaLabel}>{t.migliorVerde}</div>
-          <div className={styles.offertaNome}>{miglioreVerde.fornitore} — {miglioreVerde.nome}</div>
+          <div className={styles.offertaNome}>{etichettaOfferta(miglioreVerde, t.spreadNonIndicato)}</div>
           <div className={styles.offertaPrezzo}>{fmt(miglioreVerde.costoAnnuo)} {t.perYear}</div>
           <div className={styles.offertaBadge} style={{ color: 'var(--green)', background: 'rgba(46,204,113,0.1)' }}>
             ✓ {t.verde}
@@ -46,7 +47,7 @@ export default function PremiumVerde({ inputs, valide, t }) {
 
         <div className={styles.offertaBox}>
           <div className={styles.offertaLabel}>{t.migliorStd}</div>
-          <div className={styles.offertaNome}>{miglioreNonVerde.fornitore} — {miglioreNonVerde.nome}</div>
+          <div className={styles.offertaNome}>{etichettaOfferta(miglioreNonVerde, t.spreadNonIndicato)}</div>
           <div className={styles.offertaPrezzo}>{fmt(miglioreNonVerde.costoAnnuo)} {t.perYear}</div>
           <div className={styles.offertaBadge} style={{ color: 'var(--text3)', background: 'var(--bg3)' }}>
             ◆ {t.standard}

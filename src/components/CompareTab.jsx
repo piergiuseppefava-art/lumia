@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, notaPotenza, oggiIso } from '../domain/offerte'
+import { classificaOfferte, etichettaOfferta, notaPotenza, oggiIso } from '../domain/offerte'
 import { FATTORE_PERDITE_BT, statoTipoCliente } from '../domain/energia'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
@@ -15,7 +15,7 @@ function StrategyBox({ label, offerta, t }) {
   return (
     <div className={styles.strategyBox}>
       <div className={styles.strategyLabel}>{label}</div>
-      <div className={styles.strategyName}>{offerta.fornitore} — {offerta.nome}</div>
+      <div className={styles.strategyName}>{etichettaOfferta(offerta, t.spreadNonIndicato)}</div>
       <div className={styles.strategyPrice}>{fmt(offerta.costoAnnuo)} {t.perYear}</div>
     </div>
   )
@@ -51,7 +51,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
       </div>
       <div className={styles.rMain}>
         <div className={styles.rNameRow}>
-          <span className={styles.rName}>{r.fornitore} — {r.nome}</span>
+          <span className={styles.rName}>{etichettaOfferta(r, t.spreadNonIndicato)}</span>
           {isBest && <span className={styles.bestBadge}>{t.migliore}</span>}
         </div>
         <div className={styles.rMeta}>
@@ -104,7 +104,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <ul className={styles.variantiList}>
               {r.varianti.map((v) => (
                 <li key={v.id}>
-                  {fmt(v.costoAnnuo)} €/anno · {formulaPrezzo(v, t)} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
+                  {fmt(v.costoAnnuo)} €/anno · {formulaPrezzo(v, t)}{v.spreadNonIndicato && ` (${t.spreadNonIndicato})`} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
                   {v.url && <> · <a href={v.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>{t.attiva}</a></>}
                 </li>
               ))}
@@ -204,7 +204,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
               +{fmt(worst - best)} €/anno
             </div>
             <div className={styles.bigSub}>
-              {t.scegliendo(mostrate[0].nome)}
+              {t.scegliendo(etichettaOfferta(mostrate[0], t.spreadNonIndicato))}
             </div>
           </div>
         )}
@@ -222,8 +222,8 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
             </div>
             <div className={styles.strategyVerdict}>
               {strategia.convieneIndicizzata
-                ? t.strategyVerdictIndicizzata(strategia.migliorIndicizzata.nome, strategia.migliorFissa.nome, fmt(strategia.diff))
-                : t.strategyVerdictFissa(strategia.migliorFissa.nome, strategia.migliorIndicizzata.nome, fmt(strategia.diff))
+                ? t.strategyVerdictIndicizzata(etichettaOfferta(strategia.migliorIndicizzata, t.spreadNonIndicato), etichettaOfferta(strategia.migliorFissa, t.spreadNonIndicato), fmt(strategia.diff))
+                : t.strategyVerdictFissa(etichettaOfferta(strategia.migliorFissa, t.spreadNonIndicato), etichettaOfferta(strategia.migliorIndicizzata, t.spreadNonIndicato), fmt(strategia.diff))
               }
             </div>
             <div className={styles.rNote}>{t.strategyNota(classifica.valide.length)}</div>

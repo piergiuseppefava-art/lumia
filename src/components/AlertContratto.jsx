@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { calcCostoAttuale, fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, oggiIso } from '../domain/offerte'
+import { classificaOfferte, etichettaOfferta, oggiIso } from '../domain/offerte'
 import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
@@ -53,7 +53,7 @@ export default function AlertContratto({ inputs, t }) {
             <div className={styles.content}>
               <div className={styles.title}>{t.notOptimal}</div>
               <div className={styles.sub}>
-                {t.notOptimalDesc(`${migliore.fornitore} — ${migliore.nome}`, fmt(risparmioAnno), fmt(soglia, 0))}
+                {t.notOptimalDesc(etichettaOfferta(migliore, t.spreadNonIndicato), fmt(risparmioAnno), fmt(soglia, 0))}
               </div>
               {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
                 <div className={styles.sub}>{t.tipoNonVerificato}</div>
