@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createMemoryLimiter, limitatoreUpstash, PER_IP_DAILY_LIMIT } from '../../api/_lib/rate-limit.js'
+import { createMemoryLimiter, limitatoreUpstash, PER_IP_DAILY_LIMIT, PER_IP_LIMIT } from '../../api/_lib/rate-limit.js'
 
 describe('createMemoryLimiter', () => {
   it('blocca un IP oltre il limite e lo sblocca dopo la finestra', async () => {
@@ -132,5 +132,27 @@ describe('limitatore Upstash: quota giornaliera per IP e Retry-After', () => {
   it('tutto disponibile: richiesta accettata', async () => {
     const lim = limitatoreUpstash({ perIp: finto(true, T0), perIpGiorno: finto(true, T0), globale: finto(true, T0), now: () => T0 })
     expect(await lim.check('a')).toEqual({ ok: true })
+  })
+})
+
+describe('limite breve: 10 richieste ogni 10 minuti', () => {
+  it('il limite breve è di 10 richieste', () => {
+    expect(PER_IP_LIMIT).toBe(10)
+  })
+
+  it('una raffica viene fermata all\'11ª richiesta, prima della quota giornaliera', async () => {
+    let t = 0
+    const limiter = createMemoryLimiter({ now: () => t })
+    for (let i = 0; i < 10; i++) expect((await limiter.check('a')).ok).toBe(true)
+    const bloccata = await limiter.check('a')
+    expect(bloccata.ok).toBe(false)
+    expect(bloccata.retryAfterMs).toBe(10 * MINUTO)
+    t = 10 * MINUTO
+    expect((await limiter.check('a')).ok).toBe(true)
+  })
+
+  it('i 4 documenti della CER, rigenerati una volta ciascuno, stanno nel limite', async () => {
+    const limiter = createMemoryLimiter({ now: () => 0 })
+    for (let i = 0; i < 8; i++) expect((await limiter.check('a')).ok).toBe(true)
   })
 })

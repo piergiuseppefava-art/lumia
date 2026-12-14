@@ -3,7 +3,7 @@ import { Redis } from '@upstash/redis'
 
 /**
  * Tre limiti per proteggere la chiave API:
- *  - per IP: 20 richieste ogni 10 minuti (sliding window)
+ *  - per IP: 10 richieste ogni 10 minuti (sliding window): frena le raffiche
  *  - per IP: 20 richieste al giorno (giorno UTC)
  *  - globale: tetto giornaliero di richieste AI, a protezione dei costi
  *
@@ -20,7 +20,7 @@ import { Redis } from '@upstash/redis'
  * resta mai privo di protezione.
  */
 
-const PER_IP_LIMIT = 20
+export const PER_IP_LIMIT = 10
 const PER_IP_WINDOW_MS = 10 * 60 * 1000
 export const PER_IP_DAILY_LIMIT = 20
 const DAILY_LIMIT = Number.parseInt(process.env.AI_DAILY_LIMIT ?? '', 10) || 300
