@@ -58,3 +58,12 @@ describe('client AI: documenti interrotti per lunghezza', () => {
     await expect(generateCerDocument('statuto', cer, org)).resolves.toMatchObject({ incompleto: false })
   })
 })
+
+describe('limiti del file della bolletta', () => {
+  it('client e server usano le stesse costanti, da un solo modulo', async () => {
+    const server = await import('../../api/_lib/validate.js')
+    const client = await import('./ai.js')
+    expect(client.MAX_BILL_BYTES).toBe(server.MAX_BILL_BYTES)
+    expect(client.BILL_MEDIA_TYPES).toBe(server.BILL_MEDIA_TYPES) // stesso array, non una copia
+  })
+})

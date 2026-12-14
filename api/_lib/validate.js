@@ -8,6 +8,7 @@
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
+import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../../src/utils/limiti-bolletta.js'
 import {
   giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta,
 } from '../../src/domain/energia.js'
@@ -19,9 +20,7 @@ export class ValidationError extends Error {
   }
 }
 
-export const BILL_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
-// Vercel accetta body fino a 4,5 MB: ~3 MB di file diventano ~4 MB in base64
-export const MAX_BILL_BYTES = 3 * 1024 * 1024
+export { BILL_MEDIA_TYPES, MAX_BILL_BYTES }
 const MAX_BILL_BASE64_CHARS = Math.ceil(MAX_BILL_BYTES / 3) * 4
 
 export const CER_DOC_TYPES = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']

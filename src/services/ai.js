@@ -7,10 +7,11 @@
  */
 
 import { T } from '../i18n'
+import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../utils/limiti-bolletta'
+
+export { BILL_MEDIA_TYPES, MAX_BILL_BYTES }
 
 const ENDPOINT = '/api/ai'
-export const MAX_BILL_BYTES = 3 * 1024 * 1024
-export const BILL_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 
 export class AiError extends Error {
   constructor(code, status) {
