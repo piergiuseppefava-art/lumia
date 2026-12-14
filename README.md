@@ -131,6 +131,22 @@ tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
 ```
 
+## Cosa calcola l'app: ipotesi e limiti
+
+### Consumo annuo da bolletta
+
+Una bolletta copre di solito uno o due mesi, mentre tutti i confronti dell'app sono annui. Il consumo annuo si ricava con una sola funzione (`annualizzaConsumo` in `src/domain/energia.js`), che usa la prima fonte disponibile in quest'ordine:
+
+| Fonte | Quando | Calcolo | Stima? |
+|---|---|---|---|
+| `bolletta_annuo` | La bolletta riporta il consumo degli ultimi 12 mesi (Bolletta 2.0 ARERA) | Valore usato così com'è, con le fasce F1/F2/F3 se stampate | No |
+| `periodo` | Manca il dato annuo, ma ci sono le date di inizio e fine del periodo fatturato | consumo del periodo × 365 / giorni del periodo | Sì |
+| `utente` | Mancano sia il dato annuo sia le date | consumo del periodo × 12 / mesi indicati dall'utente (1, 2, 3, 6 o 12) | Sì |
+
+Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un dato annuo e viene ignorato. Viene ignorato anche un consumo annuo inferiore ai consumi del solo periodo fatturato, che è quasi certamente un errore di lettura. Senza nessuna delle tre fonti l'app non fa ipotesi e chiede all'utente quanti mesi copre la bolletta. L'interfaccia mostra sempre la fonte del valore.
+
+**Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
+
 ## Fonte dati
 
 Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026. Il PUN di riferimento è inserito manualmente e non è in tempo reale: i prezzi reali sono su [mercatoelettrico.org](https://www.mercatoelettrico.org), e l'uso commerciale dei dati GME richiede un accordo con il Gestore.

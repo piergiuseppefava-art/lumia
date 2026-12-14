@@ -8,6 +8,7 @@
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
+import { giorniPeriodo, TIPI_CONSUMO_ANNUO } from '../../src/domain/energia.js'
 
 export class ValidationError extends Error {
   constructor(message) {
@@ -166,5 +167,21 @@ export function validateBillExtraction(raw) {
   if (f1 === null || f2 === null || f3 === null || pc === null) return null
   if (f1 + f2 + f3 === 0) return null
   const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
-  return { f1, f2, f3, pc, fornitore: text(raw.fornitore), periodo: text(raw.periodo) }
+
+  // Periodo fatturato: le due date valgono solo insieme e solo se formano un periodo plausibile
+  const periodoValido = giorniPeriodo(raw.dataInizio, raw.dataFine) !== null
+
+  return {
+    f1, f2, f3, pc,
+    fornitore: text(raw.fornitore),
+    periodo: text(raw.periodo),
+    dataInizio: periodoValido ? raw.dataInizio : null,
+    dataFine: periodoValido ? raw.dataFine : null,
+    // Consumo annuo stampato in bolletta: la scelta se usarlo spetta a annualizzaConsumo
+    consumoAnnuo: kwh(raw.consumoAnnuo),
+    consumoAnnuoF1: kwh(raw.consumoAnnuoF1),
+    consumoAnnuoF2: kwh(raw.consumoAnnuoF2),
+    consumoAnnuoF3: kwh(raw.consumoAnnuoF3),
+    consumoAnnuoTipo: TIPI_CONSUMO_ANNUO.includes(raw.consumoAnnuoTipo) ? raw.consumoAnnuoTipo : null,
+  }
 }

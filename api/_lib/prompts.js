@@ -61,11 +61,14 @@ export function buildBillPrompt({ mediaType, data }) {
         fileBlock,
         {
           type: 'text',
-          text: `Estrai i consumi del periodo fatturato.
+          text: `Estrai i consumi del periodo fatturato e il consumo annuo riportato in bolletta.
 Fasce ARERA: F1 (lun-ven 8-19), F2 (lun-ven 7-8 e 19-23, sab 7-23), F3 (notti, domeniche e festivi).
 Se la bolletta è monoraria, riporta il totale in f1 e 0 in f2 e f3.
+- dataInizio e dataFine: primo e ultimo giorno del periodo a cui si riferiscono i consumi, in formato AAAA-MM-GG; null se non sono indicati.
+- consumoAnnuo: il "consumo annuo" stampato in bolletta, in kWh, con il dettaglio per fascia in consumoAnnuoF1/F2/F3 se presente. Riportalo solo se scritto nel documento: non calcolarlo e non stimarlo. Se manca usa null.
+- consumoAnnuoTipo: "ultimi_12_mesi" se il dato si riferisce a 12 mesi consecutivi; "da_inizio_fornitura" se la bolletta indica il consumo da inizio fornitura o comunque relativo a meno di 12 mesi; null se consumoAnnuo è null.
 Rispondi SOLO con questo JSON, senza markdown né testo aggiuntivo:
-{"f1": <kWh>, "f2": <kWh>, "f3": <kWh>, "pc": <prezzo medio energia in €/kWh, 4 decimali>, "fornitore": "<nome>", "periodo": "<es. Marzo 2026>"}
+{"f1": <kWh>, "f2": <kWh>, "f3": <kWh>, "pc": <prezzo medio energia in €/kWh, 4 decimali>, "fornitore": "<nome>", "periodo": "<es. Marzo 2026>", "dataInizio": "<AAAA-MM-GG o null>", "dataFine": "<AAAA-MM-GG o null>", "consumoAnnuo": <kWh o null>, "consumoAnnuoF1": <kWh o null>, "consumoAnnuoF2": <kWh o null>, "consumoAnnuoF3": <kWh o null>, "consumoAnnuoTipo": <"ultimi_12_mesi" | "da_inizio_fornitura" | null>}
 Se il documento non è una bolletta elettrica rispondi {"errore": "non_bolletta"}.`,
         },
       ],

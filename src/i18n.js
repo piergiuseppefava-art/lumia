@@ -68,6 +68,14 @@ export const T = {
       conveniente: '↑ Contratto attuale più conveniente',
       kwhTotali: 'kWh/anno',
       fonte: 'Fonte:',
+      fonteConsumo: {
+        bolletta_annuo: () => 'Fonte: consumo annuo riportato in bolletta (ultimi 12 mesi)',
+        periodo: ({ giorni }) => `Fonte: stima annua da una bolletta di ${giorni} giorni`,
+        utente: ({ mesi }) => `Fonte: stima annua da una bolletta di ${mesi} ${mesi === 1 ? 'mese' : 'mesi'} (durata indicata da te)`,
+      },
+      mesiDomanda: 'Quanti mesi copre questa bolletta?',
+      mesiSpiegazione: 'La bolletta non riporta né il consumo annuo né le date del periodo fatturato: indica la durata per stimare il consumo annuo.',
+      mesiOpzione: (m) => (m === 1 ? '1 mese' : `${m} mesi`),
     },
     upload: {
       label: 'Carica PDF o foto della bolletta',
@@ -427,6 +435,14 @@ export const T = {
       risparmio: '↓ Potential savings with PUN',
       conveniente: '↑ Current contract more competitive',
       kwhTotali: 'kWh/year', fonte: 'Source:',
+      fonteConsumo: {
+        bolletta_annuo: () => 'Source: annual consumption printed on the bill (last 12 months)',
+        periodo: ({ giorni }) => `Source: annual estimate from a ${giorni}-day bill`,
+        utente: ({ mesi }) => `Source: annual estimate from a ${mesi}-month bill (period entered by you)`,
+      },
+      mesiDomanda: 'How many months does this bill cover?',
+      mesiSpiegazione: 'The bill shows neither the annual consumption nor the billing period dates: enter its length to estimate annual consumption.',
+      mesiOpzione: (m) => (m === 1 ? '1 month' : `${m} months`),
     },
     upload: {
       label: 'Upload PDF or photo of your bill',

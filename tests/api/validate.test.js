@@ -6,7 +6,7 @@ import {
   validateBillPayload,
   validateEsgPayload,
 } from '../../api/_lib/validate.js'
-import { buildCerPrompt, buildEsgPrompt, todayIt } from '../../api/_lib/prompts.js'
+import { buildBillPrompt, buildCerPrompt, buildEsgPrompt, todayIt } from '../../api/_lib/prompts.js'
 
 describe('cleanText', () => {
   it('rimuove caratteri di controllo e delimitatori del prompt', () => {
@@ -60,6 +60,61 @@ describe('validateBillExtraction', () => {
     expect(validateBillExtraction({ f1: '100', f2: 0, f3: 0, pc: 0.2 })).toBeNull()
     expect(validateBillExtraction({ f1: 0, f2: 0, f3: 0, pc: 0.2 })).toBeNull()
     expect(validateBillExtraction(null)).toBeNull()
+  })
+
+  const base = { f1: 750, f2: 312.5, f3: 187.5, pc: 0.18, fornitore: 'Enel', periodo: 'Marzo 2026' }
+
+  it('restituisce il periodo fatturato quando le date sono valide', () => {
+    const data = validateBillExtraction({ ...base, dataInizio: '2026-03-01', dataFine: '2026-03-31' })
+    expect(data).toMatchObject({ dataInizio: '2026-03-01', dataFine: '2026-03-31' })
+  })
+
+  it('scarta il periodo se le date sono inesistenti, invertite o assurde', () => {
+    for (const [dataInizio, dataFine] of [
+      ['2026-02-30', '2026-03-31'],
+      ['2026-03-31', '2026-03-01'],
+      ['2020-01-01', '2026-03-31'],
+      ['01/03/2026', '31/03/2026'],
+    ]) {
+      const data = validateBillExtraction({ ...base, dataInizio, dataFine })
+      expect(data.dataInizio).toBeNull()
+      expect(data.dataFine).toBeNull()
+    }
+  })
+
+  it('restituisce il consumo annuo stampato in bolletta e la sua natura', () => {
+    const data = validateBillExtraction({
+      ...base,
+      consumoAnnuo: 16200, consumoAnnuoF1: 9700, consumoAnnuoF2: 4300, consumoAnnuoF3: 2200,
+      consumoAnnuoTipo: 'ultimi_12_mesi',
+    })
+    expect(data).toMatchObject({
+      consumoAnnuo: 16200, consumoAnnuoF1: 9700, consumoAnnuoF2: 4300, consumoAnnuoF3: 2200,
+      consumoAnnuoTipo: 'ultimi_12_mesi',
+    })
+  })
+
+  it('normalizza a null un consumo annuo non numerico o di tipo sconosciuto', () => {
+    const data = validateBillExtraction({ ...base, consumoAnnuo: '16200', consumoAnnuoTipo: 'stimato' })
+    expect(data.consumoAnnuo).toBeNull()
+    expect(data.consumoAnnuoTipo).toBeNull()
+  })
+
+  it('i campi annui e del periodo assenti diventano null, senza invalidare la bolletta', () => {
+    expect(validateBillExtraction(base)).toMatchObject({
+      dataInizio: null, dataFine: null,
+      consumoAnnuo: null, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null,
+      consumoAnnuoTipo: null,
+    })
+  })
+})
+
+describe('buildBillPrompt', () => {
+  it('chiede al modello periodo fatturato e consumo annuo stampato in bolletta', () => {
+    const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    for (const key of ['dataInizio', 'dataFine', 'consumoAnnuo', 'consumoAnnuoF1', 'consumoAnnuoF2', 'consumoAnnuoF3', 'consumoAnnuoTipo', 'da_inizio_fornitura']) {
+      expect(text).toContain(key)
+    }
   })
 })
 

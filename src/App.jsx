@@ -34,6 +34,7 @@ const DEFAULT_INPUTS = {
   prezzoAttuale: 0.18,
   quotaFissaAttuale: 180,
   numeroPod: '',
+  fonteConsumo: null,   // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
 }
 
 export default function App() {
@@ -97,10 +98,16 @@ export default function App() {
     setView('landing')
   }
 
-  function handleBollettaEstratta(dati) {
-    const kwh = (dati.f1 || 0) + (dati.f2 || 0) + (dati.f3 || 0)
-    store.addBolletta({ kwh, f1: dati.f1, f2: dati.f2, f3: dati.f3, pc: dati.pc, fornitore: dati.fornitore, periodo: dati.periodo })
-    store.setConsumoAnnuoDichiarato(kwh)
+  // `annuo` è il risultato di annualizzaConsumo: la bolletta copre di solito 1–2 mesi,
+  // quindi il consumo del periodo (kwh) e quello annuo restano due dati distinti
+  function handleBollettaEstratta(dati, annuo) {
+    const kwh = dati.f1 + dati.f2 + dati.f3
+    store.addBolletta({
+      kwh, f1: dati.f1, f2: dati.f2, f3: dati.f3, pc: dati.pc, fornitore: dati.fornitore, periodo: dati.periodo,
+      dataInizio: dati.dataInizio, dataFine: dati.dataFine,
+      consumoAnnuo: Math.round(annuo.totale), fonteConsumoAnnuo: annuo.fonte,
+    })
+    store.setConsumoAnnuoDichiarato(Math.round(annuo.totale))
   }
 
   function handleSave() {

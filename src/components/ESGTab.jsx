@@ -27,13 +27,10 @@ export default function ESGTab({ t }) {
   const datiAutomatici = useMemo(() => {
     const dati = {}
 
-    // Da consumo annuo dichiarato (Profilo Consumi — manuale o da bolletta) o, in mancanza, stima dalle bollette caricate
-    let totalKwhAnnuo = null
-    if (org.consumoAnnuoDichiarato) {
-      totalKwhAnnuo = org.consumoAnnuoDichiarato
-    } else if (org.bollette && org.bollette.length > 0) {
-      totalKwhAnnuo = (org.bollette.reduce((sum, b) => sum + (b.kwh || 0), 0) / org.bollette.length) * 12
-    }
+    // Consumo annuo dichiarato nel Profilo Consumi: inserito a mano oppure già annualizzato
+    // da annualizzaConsumo al caricamento della bolletta. Qui non si ricalcola nulla:
+    // il consumo del solo periodo fatturato (bollette[].kwh) non è un dato annuo.
+    const totalKwhAnnuo = org.consumoAnnuoDichiarato
     if (totalKwhAnnuo) {
       const co2 = (totalKwhAnnuo * FATTORE_EMISSIONI) / 1000
       dati.E01 = Math.round(co2 * 100) / 100

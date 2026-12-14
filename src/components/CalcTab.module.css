@@ -287,3 +287,33 @@
   margin-bottom: 1rem;
   font-family: 'DM Mono', monospace;
 }
+
+/* Fonte del consumo annuo (bolletta, stima dal periodo, mesi indicati dall'utente) */
+.fonteConsumo {
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+/* Richiesta della durata quando la bolletta non riporta periodo né consumo annuo */
+.mesiBox {
+  border: 1px solid var(--amber);
+  border-radius: var(--radius);
+  padding: 12px 14px 4px;
+  margin: 1rem 0 0;
+}
+.mesiTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--amber);
+  padding: 0 4px;
+}
+.mesiBox .hint { margin-top: 0; }
+.mesiOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mesiOptions .toggleBtn { width: auto; }

@@ -18,6 +18,7 @@ export const STORAGE_KEYS = {
 
 const CER_STATES = ['in_costituzione', 'in_attivazione', 'attiva', 'sospesa']
 const CER_DOC_KEYS = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
+const FONTI_CONSUMO = ['bolletta_annuo', 'periodo', 'utente']
 const INDICATOR_IDS = new Set(ESG_INDICATORS.map((i) => i.id))
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -25,6 +26,7 @@ const str = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '')
 const num = (v, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
 const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 const isoDate = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? v : null)
+const isoDay = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : [])
 
 function generatedDoc(v) {
@@ -82,6 +84,9 @@ function organization(v) {
     bollette: list(v.bollette, 24).filter(isObj).map((b) => ({
       kwh: num(b.kwh), f1: num(b.f1), f2: num(b.f2), f3: num(b.f3), pc: num(b.pc),
       fornitore: str(b.fornitore, 80), periodo: str(b.periodo, 80),
+      dataInizio: isoDay(b.dataInizio), dataFine: isoDay(b.dataFine),
+      consumoAnnuo: numOrNull(b.consumoAnnuo),
+      fonteConsumoAnnuo: FONTI_CONSUMO.includes(b.fonteConsumoAnnuo) ? b.fonteConsumoAnnuo : null,
     })),
     contrattoAttuale: null,
     consumoAnnuoDichiarato: numOrNull(v.consumoAnnuoDichiarato),
@@ -107,7 +112,14 @@ function inputs(v) {
     prezzoAttuale: pos(v.prezzoAttuale, 0.18),
     quotaFissaAttuale: pos(v.quotaFissaAttuale, 0),
     numeroPod: str(v.numeroPod, 20),
+    fonteConsumo: fonteConsumo(v.fonteConsumo),
   }
+}
+
+function fonteConsumo(v) {
+  if (!isObj(v) || !FONTI_CONSUMO.includes(v.fonte)) return null
+  const intero = (x) => (Number.isInteger(x) && x > 0 && x <= 400 ? x : null)
+  return { fonte: v.fonte, giorni: intero(v.giorni), mesi: intero(v.mesi) }
 }
 
 function history(v) {

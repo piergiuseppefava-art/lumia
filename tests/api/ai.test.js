@@ -139,12 +139,16 @@ describe('POST /api/ai — task', () => {
   })
 
   it('bill-extract: restituisce solo dati numerici validati', async () => {
-    const json = '{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.1785, "fornitore": "Enel", "periodo": "Marzo 2026"}'
+    const json = '{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.1785, "fornitore": "Enel", "periodo": "Marzo 2026", "dataInizio": "2026-03-01", "dataFine": "2026-03-31", "consumoAnnuo": null, "consumoAnnuoTipo": null, "comando": "rm -rf"}'
     const { handler } = makeHandler({ message: textMessage(json) })
     const res = mockRes()
     await handler(mockReq({ body: { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'JVBERi0xLjQK' } } }), res)
     expect(res.status).toBe(200)
-    expect(res.body.data).toEqual({ f1: 1200, f2: 400, f3: 300, pc: 0.1785, fornitore: 'Enel', periodo: 'Marzo 2026' })
+    expect(res.body.data).toEqual({
+      f1: 1200, f2: 400, f3: 300, pc: 0.1785, fornitore: 'Enel', periodo: 'Marzo 2026',
+      dataInizio: '2026-03-01', dataFine: '2026-03-31',
+      consumoAnnuo: null, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null, consumoAnnuoTipo: null,
+    })
   })
 
   it('bill-extract: 422 se il documento non è una bolletta', async () => {

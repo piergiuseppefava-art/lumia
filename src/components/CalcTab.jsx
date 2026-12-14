@@ -1,4 +1,5 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
+import { annualizzaConsumo, MESI_INDICABILI } from '../domain/energia'
 import { calcCostoAttuale, calcCostoRiferimentoPun, fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
 import BollettaUpload from './BollettaUpload'
@@ -40,15 +41,20 @@ function CompareBar({ label, attualeCost, punCost }) {
 
 export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta, t, tUpload }) {
   const uid = useId()
+  // Bolletta letta ma senza periodo né consumo annuo: si attende che l'utente indichi i mesi
+  const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
   // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
   const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: toNonNegative(e.target.value) }))
+  // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
+  const setConsumo = (e) => setInputs((p) => ({ ...p, consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
 
   function toggleFasceAvanzate() {
     setInputs((p) => {
       if (!p.fasceAvanzate) {
-        return { ...p, fasceAvanzate: true, consumoAnnuo: p.f1 + p.f2 + p.f3 }
+        const somma = p.f1 + p.f2 + p.f3
+        return { ...p, fasceAvanzate: true, consumoAnnuo: somma, fonteConsumo: somma === p.consumoAnnuo ? p.fonteConsumo : null }
       }
       return { ...p, fasceAvanzate: false }
     })
@@ -58,30 +64,43 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     return (e) => {
       const val = toNonNegative(e.target.value)
       setInputs((p) => {
-        const next = { ...p, [k]: val }
+        const next = { ...p, [k]: val, fonteConsumo: null }
         next.consumoAnnuo = next.f1 + next.f2 + next.f3
         return next
       })
     }
   }
 
-  function handleDatiEstratti(dati) {
+  function applicaConsumoAnnuo(dati, annuo) {
     setInputs((p) => {
-      const f1 = dati.f1 ?? p.f1
-      const f2 = dati.f2 ?? p.f2
-      const f3 = dati.f3 ?? p.f3
+      const conFasce = annuo.f1 !== null
       return {
         ...p,
-        fasceAvanzate: true,
-        f1, f2, f3,
-        consumoAnnuo: f1 + f2 + f3,
+        // Senza fasce annue in bolletta si mostra solo il totale: le fasce non si inventano
+        fasceAvanzate: conFasce,
+        ...(conFasce ? { f1: Math.round(annuo.f1), f2: Math.round(annuo.f2), f3: Math.round(annuo.f3) } : {}),
+        consumoAnnuo: Math.round(annuo.totale),
+        fonteConsumo: { fonte: annuo.fonte, giorni: annuo.giorni ?? null, mesi: annuo.mesi ?? null },
         prezzoAttuale: dati.pc || p.prezzoAttuale,
       }
     })
-    onBollettaEstratta?.(dati)
+    setBollettaInAttesa(null)
+    onBollettaEstratta?.(dati, annuo)
   }
 
-  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod } = inputs
+  function handleDatiEstratti(dati) {
+    const annuo = annualizzaConsumo(dati)
+    if (annuo) applicaConsumoAnnuo(dati, annuo)
+    else setBollettaInAttesa(dati)
+  }
+
+  function handleMesiIndicati(mesi) {
+    const annuo = annualizzaConsumo(bollettaInAttesa, { mesiIndicati: mesi })
+    if (annuo) applicaConsumoAnnuo(bollettaInAttesa, annuo)
+  }
+
+  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo } = inputs
+  const fonteLabel = fonteConsumo ? t.fonteConsumo[fonteConsumo.fonte]?.(fonteConsumo) : null
 
   const cCurr = calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale)
   const cPun = calcCostoRiferimentoPun(consumoAnnuo, PUN_RIFERIMENTO)
@@ -99,6 +118,20 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
       <div className={styles.inputSection}>
         <div className={styles.sectionTitle}>{t.upload}</div>
         <BollettaUpload onDatiEstratti={handleDatiEstratti} t={tUpload} />
+
+        {bollettaInAttesa && (
+          <fieldset className={styles.mesiBox}>
+            <legend className={styles.mesiTitle}>{t.mesiDomanda}</legend>
+            <p className={styles.hint}>{t.mesiSpiegazione}</p>
+            <div className={styles.mesiOptions}>
+              {MESI_INDICABILI.map((m) => (
+                <button key={m} type="button" className={styles.toggleBtn} onClick={() => handleMesiIndicati(m)}>
+                  {t.mesiOpzione(m)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <div className={styles.divider} />
         <div className={styles.sectionTitle}>{t.consumoTitle}</div>
@@ -131,15 +164,17 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             <div className={styles.field}>
               <label>{t.consumoAnnuo}</label>
               <div className={styles.readonlyBox}>{fmt(consumoAnnuo, 0)} kWh</div>
+              {fonteLabel && <div className={styles.fonteConsumo}>{fonteLabel}</div>}
             </div>
           </>
         ) : (
           <div className={styles.field}>
             <label htmlFor={`${uid}-consumo`}>{t.consumoAnnuo}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-consumo`} type="number" value={consumoAnnuo} min={0} onChange={setNum('consumoAnnuo')} />
+              <input id={`${uid}-consumo`} type="number" value={consumoAnnuo} min={0} onChange={setConsumo} />
               <span className={styles.unit}>kWh</span>
             </div>
+            {fonteLabel && <div className={styles.fonteConsumo}>{fonteLabel}</div>}
           </div>
         )}
 
