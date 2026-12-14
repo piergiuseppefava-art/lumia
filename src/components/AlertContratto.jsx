@@ -1,7 +1,8 @@
 import { useId, useMemo, useState } from 'react'
-import { OFFERTE } from '../data/offerte'
 import { PUN_RIFERIMENTO } from '../data/riferimenti'
-import { calcCostoOfferta, calcCostoAttuale, fmt } from '../utils/calc'
+import { calcCostoAttuale, fmt } from '../utils/calc'
+import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
+import { classificaOfferte, oggiIso } from '../domain/offerte'
 import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
@@ -9,24 +10,19 @@ export default function AlertContratto({ inputs, t }) {
   const sogliaId = useId()
   const [soglia, setSoglia] = useState(200)
   const [chiuso, setChiuso] = useState(false)
+  const { catalogo } = useCatalogoOfferte()
 
+  // Migliore tra TUTTE le offerte valide per l'utente (scadenza, consumo, potenza), senza filtri
   const analisi = useMemo(() => {
-    const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale } = inputs
-    const results = OFFERTE.map(o => {
-      const annual = calcCostoOfferta(consumoAnnuo, o, PUN_RIFERIMENTO)
-      return { ...o, annual }
-    }).sort((a, b) => a.annual - b.annual)
-
-    const migliore = results[0]
-    const attuale = {
-      annual: calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale),
-    }
-
-    const risparmioAnno = attuale.annual - migliore.annual
-    const conviene = risparmioAnno >= soglia
-
-    return { migliore, attuale, risparmioAnno, conviene }
-  }, [inputs, soglia])
+    if (!catalogo) return null
+    const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale, potenzaImpegnata } = inputs
+    const { migliore } = classificaOfferte(catalogo.offerte, {
+      consumoAnnuo, potenzaImpegnata, oggi: oggiIso(), pun: PUN_RIFERIMENTO,
+    })
+    if (!migliore) return null
+    const risparmioAnno = calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale) - migliore.costoAnnuo
+    return { migliore, risparmioAnno, conviene: risparmioAnno >= soglia }
+  }, [catalogo, inputs, soglia])
 
   if (chiuso) return null
 
@@ -45,6 +41,7 @@ export default function AlertContratto({ inputs, t }) {
     )
   }
 
+  if (!analisi) return null
   const { migliore, risparmioAnno, conviene } = analisi
 
   return (
@@ -56,7 +53,7 @@ export default function AlertContratto({ inputs, t }) {
             <div className={styles.content}>
               <div className={styles.title}>{t.notOptimal}</div>
               <div className={styles.sub}>
-                {t.notOptimalDesc(migliore.nome, fmt(risparmioAnno), fmt(soglia, 0))}
+                {t.notOptimalDesc(`${migliore.fornitore} — ${migliore.nome}`, fmt(risparmioAnno), fmt(soglia, 0))}
               </div>
               {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
                 <div className={styles.sub}>{t.tipoNonVerificato}</div>

@@ -1,0 +1,152 @@
+import { describe, it, expect } from 'vitest'
+import {
+  prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
+  offerteValide, raggruppaVarianti, classificaOfferte, OFFERTE_MOSTRATE,
+} from './offerte.js'
+
+const PUN = 0.12
+const OGGI = '2026-12-14'
+const ctx = { consumoAnnuo: 15000, potenzaImpegnata: null, oggi: OGGI }
+
+let n = 0
+const offerta = (campi) => ({
+  id: `o${++n}`, fornitore: 'F', nome: `Offerta ${n}`, tipo: 'fissa', formula: 'mercato_libero',
+  prezzoEnergia: 0.2, quotaFissaAnnua: 120, validaFino: '2027-01-31', ...campi,
+})
+
+describe('prezzo energia per formula', () => {
+  it('fissa: il prezzo del Portale, già comprensivo delle perdite', () => {
+    expect(prezzoEnergiaOfferta(offerta({ prezzoEnergia: 0.21 }), PUN)).toBe(0.21)
+  })
+
+  it('indicizzata del mercato libero: (1 + λ) · PUN + spread', () => {
+    const o = offerta({ tipo: 'indicizzata', prezzoEnergia: 0.02 })
+    expect(prezzoEnergiaOfferta(o, PUN)).toBeCloseTo(1.1 * 0.12 + 0.02, 10)
+  })
+
+  it('indicizzata PLACET: (1 + λ) · (PUN + α), perché α è al netto delle perdite', () => {
+    const o = offerta({ tipo: 'indicizzata', formula: 'placet', prezzoEnergia: 0.02 })
+    expect(prezzoEnergiaOfferta(o, PUN)).toBeCloseTo(1.1 * (0.12 + 0.02), 10)
+  })
+
+  it('a parità di spread la PLACET costa di più: λ si applica anche ad α', () => {
+    const ml = offerta({ tipo: 'indicizzata', prezzoEnergia: 0.05, quotaFissaAnnua: 0 })
+    const placet = { ...ml, formula: 'placet' }
+    expect(costoAnnuoOfferta(10000, placet, PUN) - costoAnnuoOfferta(10000, ml, PUN)).toBeCloseTo(10000 * 0.1 * 0.05, 6)
+  })
+
+  it('a parità di prezzo netto, una fissa e un\'indicizzata del mercato libero costano uguale', () => {
+    // Prezzo netto PUN + 0,01: al lordo delle perdite la fissa vale (PUN + 0,01) × 1,1;
+    // lo spread del Portale è anch'esso al lordo: 0,01 × 1,1
+    const fissa = offerta({ prezzoEnergia: (PUN + 0.01) * 1.1, quotaFissaAnnua: 150 })
+    const indicizzata = offerta({ tipo: 'indicizzata', prezzoEnergia: 0.01 * 1.1, quotaFissaAnnua: 150 })
+    expect(costoAnnuoOfferta(15000, indicizzata, PUN)).toBeCloseTo(costoAnnuoOfferta(15000, fissa, PUN), 6)
+  })
+
+  it('mercato libero: le perdite non si applicano due volte allo spread', () => {
+    const conSpread = costoAnnuoOfferta(10000, offerta({ tipo: 'indicizzata', prezzoEnergia: 0.02 }), PUN)
+    const senzaSpread = costoAnnuoOfferta(10000, offerta({ tipo: 'indicizzata', prezzoEnergia: 0 }), PUN)
+    expect(conSpread - senzaSpread).toBeCloseTo(10000 * 0.02, 6)
+  })
+
+  it('costo annuo: consumo × prezzo energia + quota fissa', () => {
+    expect(costoAnnuoOfferta(15000, offerta({ prezzoEnergia: 0.2, quotaFissaAnnua: 120 }), PUN)).toBeCloseTo(3120, 6)
+    expect(costoAnnuoOfferta(0, offerta({ quotaFissaAnnua: 120 }), PUN)).toBe(120)
+  })
+})
+
+describe('offerte applicabili all\'utente', () => {
+  it('esclude le offerte scadute, valide fino a ieri; tiene quelle valide fino a oggi', () => {
+    expect(motivoNonApplicabile(offerta({ validaFino: '2026-12-13' }), ctx)).toBe('scaduta')
+    expect(motivoNonApplicabile(offerta({ validaFino: OGGI }), ctx)).toBeNull()
+  })
+
+  it('esclude le offerte fuori dai limiti di consumo', () => {
+    expect(motivoNonApplicabile(offerta({ consumoMax: 10000 }), ctx)).toBe('consumo')
+    expect(motivoNonApplicabile(offerta({ consumoMin: 20000 }), ctx)).toBe('consumo')
+    expect(motivoNonApplicabile(offerta({ consumoMin: 10000, consumoMax: 30000 }), ctx)).toBeNull()
+  })
+
+  it('bolletta Iren (3,0 kW impegnati): esclude le offerte riservate a potenze diverse', () => {
+    const iren = { ...ctx, potenzaImpegnata: 3 }
+    expect(motivoNonApplicabile(offerta({ potenzaMin: 4.5, potenzaMax: 50 }), iren)).toBe('potenza')
+    expect(motivoNonApplicabile(offerta({ potenzaMax: 1.5 }), iren)).toBe('potenza')
+    expect(motivoNonApplicabile(offerta({ potenzaMax: 3 }), iren)).toBeNull()
+    expect(motivoNonApplicabile(offerta({ potenzaMax: 6 }), iren)).toBeNull()
+  })
+
+  it('potenza non nota: l\'offerta resta, con la nota sui limiti di potenza', () => {
+    const o = offerta({ potenzaMax: 6 })
+    expect(motivoNonApplicabile(o, ctx)).toBeNull()
+    expect(notaPotenza(o, null)).toEqual({ min: undefined, max: 6 })
+    expect(notaPotenza(o, 3)).toBeNull() // potenza nota e compatibile: nessuna nota
+    expect(notaPotenza(offerta({}), null)).toBeNull() // nessun limite: nessuna nota
+  })
+})
+
+describe('classifica', () => {
+  it('offerte valide ordinate per costo annuo, senza le non applicabili', () => {
+    const cara = offerta({ prezzoEnergia: 0.3 })
+    const economica = offerta({ prezzoEnergia: 0.15 })
+    const scaduta = offerta({ prezzoEnergia: 0.1, validaFino: '2026-01-01' })
+    const valide = offerteValide([cara, economica, scaduta], ctx, PUN)
+    expect(valide.map((o) => o.id)).toEqual([economica.id, cara.id])
+    expect(valide[0].costoAnnuo).toBeCloseTo(15000 * 0.15 + 120, 6)
+  })
+
+  it('varianti con stesso fornitore e nome: una riga con la più economica e le altre come varianti', () => {
+    const a = offerta({ fornitore: 'Sorgenia', nome: 'Next', prezzoEnergia: 0.19 })
+    const b = offerta({ fornitore: 'Sorgenia', nome: 'NEXT ', prezzoEnergia: 0.17 })
+    const c = offerta({ fornitore: 'Sorgenia', nome: 'Next', prezzoEnergia: 0.21 })
+    const altra = offerta({ fornitore: 'Edison', nome: 'Next', prezzoEnergia: 0.18 })
+    const righe = raggruppaVarianti(offerteValide([a, b, c, altra], ctx, PUN))
+    expect(righe.map((r) => r.id)).toEqual([b.id, altra.id])
+    expect(righe[0].varianti.map((v) => v.id)).toEqual([a.id, c.id])
+    expect(righe[1].varianti).toEqual([])
+  })
+
+  it(`mostra le prime ${OFFERTE_MOSTRATE} righe, dopo aver applicato i filtri verde e tipo`, () => {
+    // 25 fisse non verdi più economiche, poi 3 indicizzate verdi
+    const fisse = Array.from({ length: 25 }, (_, i) => offerta({ nome: `Fissa ${i}`, prezzoEnergia: 0.1 + i / 1000 }))
+    const verdi = Array.from({ length: 3 }, (_, i) => offerta({ nome: `Verde ${i}`, tipo: 'indicizzata', verde: true, prezzoEnergia: 0.1 + i / 100 }))
+    const tutte = [...fisse, ...verdi]
+
+    const senzaFiltri = classificaOfferte(tutte, { ...ctx, pun: PUN })
+    expect(senzaFiltri.mostrate).toHaveLength(OFFERTE_MOSTRATE)
+    expect(senzaFiltri.righeFiltrate).toBe(28)
+
+    const soloVerdi = classificaOfferte(tutte, { ...ctx, pun: PUN, soloVerde: true })
+    expect(soloVerdi.mostrate.map((o) => o.nome)).toEqual(['Verde 0', 'Verde 1', 'Verde 2'])
+
+    const soloIndicizzate = classificaOfferte(tutte, { ...ctx, pun: PUN, tipo: 'indicizzata' })
+    expect(soloIndicizzate.mostrate).toHaveLength(3)
+  })
+
+  it('strategia e avviso usano tutte le offerte valide, non solo quelle filtrate o mostrate', () => {
+    const fisse = Array.from({ length: 25 }, (_, i) => offerta({ nome: `Fissa ${i}`, prezzoEnergia: 0.1 + i / 1000 }))
+    const indicizzata = offerta({ tipo: 'indicizzata', prezzoEnergia: 0.5 }) // fuori dalle prime 20
+    const r = classificaOfferte([...fisse, indicizzata], { ...ctx, pun: PUN, soloVerde: true })
+    expect(r.mostrate).toHaveLength(0)
+    expect(r.valide).toHaveLength(26)
+    expect(r.migliore.nome).toBe('Fissa 0')
+    expect(r.migliorFissa.nome).toBe('Fissa 0')
+    expect(r.migliorIndicizzata.id).toBe(indicizzata.id)
+  })
+})
+
+describe('catalogo generato (src/data/offerte.json)', () => {
+  it('ogni offerta ha i campi che il calcolo usa, con id unici', async () => {
+    const { default: catalogo } = await import('../data/offerte.json')
+    const ids = new Set()
+    for (const o of catalogo.offerte) {
+      expect(ids.has(o.id)).toBe(false)
+      ids.add(o.id)
+      expect(['fissa', 'indicizzata']).toContain(o.tipo)
+      expect(['mercato_libero', 'placet']).toContain(o.formula)
+      expect(Number.isFinite(o.prezzoEnergia)).toBe(true)
+      expect(Number.isFinite(o.quotaFissaAnnua)).toBe(true)
+      expect(o.validaFino).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
+    expect(catalogo.fonte.dataImportazione).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})

@@ -107,7 +107,7 @@ describe('mercato libero: prezzi e campi', () => {
   it('prezzi diversi per fascia: media semplice di F1, F2 e F3', () => {
     const o = offertaMl('GEA PUN MIDA')
     expect(o.prezzoEnergia).toBeCloseTo((0.0044 + 0.0044 + 0.044) / 3, 6)
-    expect(o.componentiEnergia).toEqual([{ nome: 'spread', prezzo: expect.closeTo(0.0176, 6) }])
+    expect(o.componentiEnergia).toBeUndefined() // una sola componente: il dettaglio coincide con il prezzo
   })
 
   it('l\'"Opzione Verde" opzionale non entra nel prezzo; limiti di consumo conservati', () => {
@@ -143,7 +143,14 @@ describe('mercato libero: prezzi e campi', () => {
   })
 
   it('verde standard a 0,000001 €/kWh sommata al prezzo energia (ENERCOM)', () => {
-    expect(offertaMl('FIX LUCE BUSINESS 36')).toMatchObject({ prezzoEnergia: 0.166003, verde: true, quotaFissaAnnua: 144 })
+    expect(offertaMl('FIX LUCE BUSINESS 36')).toMatchObject({
+      prezzoEnergia: 0.166003, verde: true, quotaFissaAnnua: 144,
+      componentiEnergia: [
+        { nome: 'Corrispettivo Mercato Capacita', prezzo: 0.010002 },
+        { nome: 'Corrispettivo per il consumo', prezzo: 0.156 },
+        { nome: 'Energia Verde', prezzo: 0.000001 },
+      ],
+    })
   })
 
   it('plausibilità: esclusa la "PREZZO FIX" trasmessa come variabile con spread 0,22 €/kWh, con il motivo', () => {
@@ -176,6 +183,14 @@ describe('PLACET', () => {
     expect(placet.escluse.find((s) => s.id.endsWith('PLACETXIMPRESAVAR')).motivo).toMatch(/spread/)
     expect(placet.escluse).toHaveLength(5)
     expect(placet.offerte).toHaveLength(7)
+  })
+
+  it('id unici anche quando due venditori usano lo stesso codice offerta', () => {
+    const [intestazione, riga] = CSV.split('\n')
+    const altroVenditore = riga.replace('A2A ENERGIA SPA', 'ALTRO MARCHIO SRL')
+    const doppio = selezionaPlacet([intestazione, riga, altroVenditore].join('\n'), { dataImportazione: DATA })
+    expect(doppio.offerte.map((o) => o.id)).toEqual(['placet:000294ESFFP01XXPlacetFBX20261126', 'placet:000294ESFFP01XXPlacetFBX20261126~2'])
+    expect(doppio.offerte[1].fornitore).toBe('ALTRO MARCHIO SRL')
   })
 
   it('i limiti di plausibilità sono costanti dichiarate', () => {

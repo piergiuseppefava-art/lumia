@@ -1,20 +1,3 @@
-import { FATTORE_PERDITE_BT } from '../domain/energia.js'
-
-/**
- * Costo annuo di un'offerta del Portale Offerte, al lordo delle perdite di rete
- * (stessa base del prezzo dell'utente, regola A).
- * - fissa: il prezzo del Portale è già "comprensivo delle perdite di rete";
- * - indicizzata: (1 + λ) · PUN + spread. Lo spread delle offerte del mercato libero
- *   è una componente impresa, anch'essa comprensiva delle perdite: applicare λ anche
- *   allo spread conterebbe le perdite due volte.
- */
-export function calcCostoOfferta(consumoAnnuo, offerta, punRiferimento, perdite = FATTORE_PERDITE_BT) {
-  const prezzoEnergia = offerta.tipo === 'fissa'
-    ? offerta.prezzoFisso
-    : punRiferimento * (1 + perdite) + offerta.spreadPun
-  return consumoAnnuo * prezzoEnergia + offerta.quotaFissaAnnua
-}
-
 export function calcCostoRiferimentoPun(consumoAnnuo, punRiferimento) {
   return consumoAnnuo * punRiferimento
 }
@@ -40,6 +23,11 @@ export function fmt(n, d = 2) {
 
 export function fmtSign(n) {
   return (n >= 0 ? '+' : '') + fmt(n)
+}
+
+/** '2026-12-14' → "14/12/2026". */
+export function dataIt(iso) {
+  return iso.split('-').reverse().join('/')
 }
 
 /** '2026-10' → "ottobre 2026" (it-IT) o "October 2026" (en-GB). */

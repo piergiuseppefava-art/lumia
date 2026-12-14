@@ -14,7 +14,7 @@ Lumia aiuta le piccole e medie imprese italiane in tre decisioni: **quale offert
 
 | Modulo | Cosa fa |
 |---|---|
-| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e classifica 16 offerte business reali per costo annuo. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
+| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e con circa 1.700 offerte business importate dai dati aperti del Portale Offerte, escludendo quelle scadute o fuori dai limiti di consumo e di potenza. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
 | **CER Navigator** | Procedura guidata per costituire una Comunità Energetica Rinnovabile. Genera con l'AI statuto, regolamento, lettera al distributore e checklist GSE, esportabili in PDF, e segue l'avanzamento dello stato della CER. |
 | **ESG Scoring** | Questionario di 40 indicatori ispirato alle linee guida MEF-ABI, con precompilazione dai dati già inseriti. Calcola lo scoring E/S/G con classe A–E e genera un report per la banca, esportabile in PDF. |
 
@@ -94,6 +94,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `npm run build` | Build di produzione |
 | `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione |
 | `npm run check` | Lint + test + build, come in CI |
+| `npm run importa-offerte` | Rigenera il catalogo offerte dai dati aperti del giorno (vedi Fonte dati) |
 
 ### Variabili d'ambiente
 
@@ -109,7 +110,8 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 I test coprono la logica di business e la sicurezza dell'API:
 
-- calcolo dei costi delle offerte, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
+- calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
+- importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
 - validazione della Partita IVA con cifra di controllo
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, rate limit, errori upstream non esposti, modello e limiti imposti dal server
@@ -132,10 +134,12 @@ src/
   services/ai.js     client dell'endpoint AI con errori localizzati
   store/             stato dell'organizzazione (localStorage)
   domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
-  data/              offerte e catalogo degli indicatori ESG con le loro soglie
+  data/              offerte.json (generato), PUN e fattore di emissione, indicatori ESG con le soglie
   utils/             calcoli, validazione, backup, PDF
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
+scripts/             importazione delle offerte dai dati aperti (solo Node, fuori dal bundle)
+tests/scripts/       test dello script, con estratti dei file reali in tests/fixtures/
 ```
 
 ## Cosa calcola l'app: ipotesi e limiti
@@ -192,9 +196,35 @@ Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcola
 
 ## Fonte dati
 
-Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026.
+### Offerte
 
-**PUN.** Il PUN di riferimento è la media mensile del PUN Index GME dell'ultimo mese pubblicato: **ottobre 2026, 230,82 €/MWh** (0,23082 €/kWh), letto il 14/12/2026 nella [Newsletter GME n. 208](https://www.mercatoelettrico.org/Portals/0/Documents/Newsletter/20261116Newsletter.pdf). Valore, mese e fonte sono costanti in `src/data/riferimenti.js` e l'interfaccia mostra il mese accanto al valore. È inserito a mano e non in tempo reale: va aggiornato insieme alle offerte, e un test fallisce se è più vecchio di 3 mesi rispetto ai dati delle offerte, perché il confronto fisse/indicizzate dipende da questo valore. **I dati GME sono pubblici, ma il loro uso commerciale richiede un accordo con il GME**: Lumia è un progetto dimostrativo e non li usa a fini commerciali.
+Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportaleofferte.it)** (ARERA / Acquirente Unico): l'XML delle offerte del mercato libero e il CSV delle offerte PLACET del giorno. **Fonte: "Portale Offerte".** Secondo le Informazioni legali del Portale, i dati della sezione Open data sono di uso libero, con l'obbligo di citare la fonte "Portale Offerte"; i marchi del Portale, di Acquirente Unico e di ARERA non possono essere usati, e Lumia non li usa.
+
+**Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `src/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN.
+
+**Criterio di selezione** (dettagli e conteggi nel report, motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md)): offerte di sola energia elettrica per clienti in bassa tensione altri usi, valide alla data, a prezzo fisso o indicizzato al solo PUN, monorarie o F1/F2/F3, valide in tutta Italia, con componenti in €/anno o €/kWh senza scaglioni; per le PLACET, non domestiche, nazionali e con prezzi completi. Sono escluse anche le offerte fuori da limiti di plausibilità dichiarati (prezzo fisso 0,05–0,50 €/kWh, spread 0,02 €/kWh in meno fino a 0,15 in più, quota fissa fino a 1.500 €/anno): sono soprattutto PLACET a prezzi dissuasivi fino a 1,15 €/kWh, verificati sui documenti dei venditori.
+
+**Come si calcola il costo.** Consumo annuo × prezzo dell'energia + quota fissa di vendita, sulla stessa base del prezzo dell'utente (energia al lordo delle perdite, senza dispacciamento):
+
+- fissa: il prezzo del Portale, già comprensivo delle perdite;
+- indicizzata del mercato libero: (1 + λ) · PUN + spread, perché lo spread include già le perdite;
+- indicizzata PLACET: (1 + λ) · (PUN + α), perché α è al netto delle perdite.
+
+Con prezzi diversi per fascia F1/F2/F3 si usa la **media semplice**: è un'approssimazione, dichiarata accanto all'offerta. Sono escluse le offerte scadute, quelle fuori dai limiti di consumo e, se la potenza impegnata è nota (dalla bolletta o inserita a mano), quelle riservate ad altre potenze; se non è nota, l'offerta resta con la nota "riservata a potenze…". La lista mostra le 20 righe più convenienti dopo i filtri (verde, fissa/indicizzata); le varianti della stessa offerta (stesso fornitore e nome) sono raccolte in una riga con la più economica. L'avviso contratto, il confronto fissa/indicizzata e il sovrapprezzo verde usano invece tutte le offerte valide.
+
+**Limiti noti.**
+
+- Offerte con limitazioni geografiche escluse: in futuro filtrabili con il CAP di fornitura.
+- Offerte con componenti in €/kW escluse: ora calcolabili con la potenza impegnata estratta dalla bolletta.
+- Dispacciamento proprio del venditore (es. Iren 0,01695 €/kWh) non sommato: l'offerta lo segnala.
+- Sconti non considerati: le offerte con sconti sono incluse al prezzo pieno e segnalate.
+- Il nome del fornitore viene dal CSV PLACET (per Partita IVA); se il venditore non ha PLACET si mostra il dominio del suo sito.
+
+**Dati precedenti.** Fino a dicembre 2026 il catalogo era un elenco di 16 offerte copiate a mano (`src/data/offerte.js`, "aggiornate a giugno 2026"), con errori di prezzo emersi dal confronto con l'XML del 14/12/2026. È stato sostituito dal catalogo generato dallo script.
+
+### PUN
+
+Il PUN di riferimento è la media mensile del PUN Index GME dell'ultimo mese pubblicato: **ottobre 2026, 230,82 €/MWh** (0,23082 €/kWh), letto il 14/12/2026 nella [Newsletter GME n. 208](https://www.mercatoelettrico.org/Portals/0/Documents/Newsletter/20261116Newsletter.pdf). Valore, mese e fonte sono costanti in `src/data/riferimenti.js` e l'interfaccia mostra il mese accanto al valore. È inserito a mano e non in tempo reale: va aggiornato insieme alle offerte, e un test fallisce se è più vecchio di 3 mesi rispetto ai dati delle offerte, perché il confronto fisse/indicizzate dipende da questo valore. **I dati GME sono pubblici, ma il loro uso commerciale richiede un accordo con il GME**: Lumia è un progetto dimostrativo e non li usa a fini commerciali.
 
 **Glossario.** **PUN**: Prezzo Unico Nazionale, il prezzo all'ingrosso dell'energia elettrica. **F1/F2/F3**: fasce orarie ARERA. **CER**: Comunità Energetica Rinnovabile (D.Lgs. 199/2021). **GSE**: Gestore dei Servizi Energetici.
 

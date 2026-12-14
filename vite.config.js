@@ -52,6 +52,12 @@ export default defineConfig(({ mode }) => {
     preview: {
       headers: productionHeaders(),
     },
+    build: {
+      // L'unico chunk sopra i 500 kB predefiniti è il catalogo offerte (src/data/offerte.json,
+      // circa 570 kB, 60 kB compresso): dati caricati con import() solo dalla scheda Offerte e
+      // dall'avviso contratto, non codice. La soglia resta bassa per accorgersi del codice che cresce.
+      chunkSizeWarningLimit: 600,
+    },
     test: {
       environment: 'node',
     },

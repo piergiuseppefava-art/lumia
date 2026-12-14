@@ -77,6 +77,17 @@ function dominio(s) {
   return u ? new URL(u).hostname.replace(/^www\./, '') : null
 }
 
+/**
+ * Id stabile e unico: il codice offerta, con un suffisso ~2, ~3… se ripetuto
+ * (lo stesso codice può comparire per più venditori dello stesso gruppo).
+ */
+function idUnico(base, ids) {
+  let id = base
+  for (let n = 2; ids.has(id); n++) id = `${base}~${n}`
+  ids.add(id)
+  return id
+}
+
 /** Toglie i campi vuoti (null, undefined, false): il JSON resta più piccolo. */
 function compatta(offerta) {
   return Object.fromEntries(CAMPI_OFFERTA
@@ -190,10 +201,7 @@ function componentiNelPrezzo(o) {
 
 function offertaMercatoLibero(o, { nomiFornitori, ids }) {
   const piva = testo(o, 'IdentificativiOfferta/PIVA_UTENTE')
-  const codice = testo(o, 'IdentificativiOfferta/COD_OFFERTA') ?? ''
-  let id = `ml:${codice}`
-  for (let n = 2; ids.has(id); n++) id = `ml:${codice}~${n}`
-  ids.add(id)
+  const id = idUnico(`ml:${testo(o, 'IdentificativiOfferta/COD_OFFERTA') ?? ''}`, ids)
 
   const sito = testo(o, 'DettaglioOfferta/Contatti/URL_SITO_VENDITORE')
   const { energia, quoteAnnue } = componentiNelPrezzo(o)
@@ -213,7 +221,8 @@ function offertaMercatoLibero(o, { nomiFornitori, ids }) {
     formula: 'mercato_libero',
     fasce: FASCE[testo(o, 'TipoPrezzo/TIPOLOGIA_FASCE')],
     prezzoEnergia: arrotonda(prezzoEnergia, 6),
-    componentiEnergia: energia.map((c) => ({ nome: c.nome, prezzo: arrotonda(c.prezzo, 6) })),
+    // Dettaglio solo se le componenti sono più di una: con una sola coincide con prezzoEnergia
+    componentiEnergia: energia.length > 1 ? energia.map((c) => ({ nome: c.nome, prezzo: arrotonda(c.prezzo, 6) })) : undefined,
     quotaFissaAnnua: arrotonda(quotaFissaAnnua, 2),
     durataMesi: positivo(durata),
     // 0 nei limiti significa "nessun limite"
@@ -272,18 +281,17 @@ export function nomiFornitoriDaPlacet(csv) {
   return nomi
 }
 
-function offertaPlacet(r) {
+function offertaPlacet(r, ids) {
   const fissa = r.tipo_offerta === 'prezzo fisso'
   const prezzoEnergia = fissa ? media([r.p_vol_f1, r.p_vol_f2, r.p_vol_f3].map(Number)) : Number(r.alpha)
   const offerta = {
-    id: `placet:${r.cod_offerta}`,
+    id: idUnico(`placet:${r.cod_offerta}`, ids),
     fornitore: r.denominazione.replace(/\s+/g, ' '),
     nome: r.nome_offerta,
     tipo: fissa ? 'fissa' : 'indicizzata',
     formula: 'placet',
     fasce: fissa ? 'trioraria' : 'monoraria',
     prezzoEnergia: arrotonda(prezzoEnergia, 6),
-    componentiEnergia: [{ nome: fissa ? 'PVOL (media F1-F3)' : 'α', prezzo: arrotonda(prezzoEnergia, 6) }],
     quotaFissaAnnua: arrotonda(Number(fissa ? r.p_fix_f : r.p_fix_v), 2),
     // Condizioni economiche PLACET invariabili per 12 mesi dall'attivazione
     durataMesi: 12,
@@ -296,7 +304,8 @@ function offertaPlacet(r) {
 export function selezionaPlacet(csv, { dataImportazione }) {
   const righe = parseCsv(csv)
   const { restano, conteggi, scartate } = applicaFiltri(righe, FILTRI_PLACET, (r) => `placet:${r.cod_offerta}`, { dataImportazione })
-  return { conteggi, scartate, ...verificaPlausibilita(restano.map(offertaPlacet)) }
+  const ids = new Set()
+  return { conteggi, scartate, ...verificaPlausibilita(restano.map((r) => offertaPlacet(r, ids))) }
 }
 
 // ---------------------------------------------------------------------------

@@ -8,8 +8,8 @@ Fonte: Portale Offerte (ARERA / Acquirente Unico), open data. Licenza: Uso liber
 
 | Tipo | URL | Scaricato il | SHA-256 |
 |---|---|---|---|
-| mercato_libero | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML/2026_12/PO_Offerte_E_MLIBERO_20261214.xml | 2026-12-14T15:03:52.796Z | `2c8336d1da4842b8f09a11da822fc193a7fef1a8ee53eb483493f230f67427c2` |
-| placet | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerte/2026_12/PO_Offerte_E_PLACET_20261214.csv | 2026-12-14T15:03:50.755Z | `6c12406f78d1a2668094e22fd6839f82c1d54240f8184064f09f28611ce62df5` |
+| mercato_libero | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerteML/2026_12/PO_Offerte_E_MLIBERO_20261214.xml | 2026-12-14T15:11:12.550Z | `2c8336d1da4842b8f09a11da822fc193a7fef1a8ee53eb483493f230f67427c2` |
+| placet | https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv/offerte/2026_12/PO_Offerte_E_PLACET_20261214.csv | 2026-12-14T15:11:10.522Z | `6c12406f78d1a2668094e22fd6839f82c1d54240f8184064f09f28611ce62df5` |
 
 ## Mercato libero: filtri di selezione
 
