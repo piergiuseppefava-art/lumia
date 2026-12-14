@@ -37,6 +37,14 @@ const ESTRAZIONE_B = {
   fornitore: 'Fornitore Fittizio Due S.r.l.', periodo: 'Novembre 2026', dataInizio: '2026-11-01', dataFine: '2026-11-30',
   consumoAnnuo: 38300, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null,
   consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'altri_usi', potenzaImpegnata: 16.5,
+  // Dettaglio della spesa per la materia energia: unica fonte del prezzo in questa bolletta
+  righeEnergia: [{ kwh: 1850, euro: 247.90 }, { kwh: 820, euro: 105.37 }, { kwh: 650, euro: 71.63 }],
+  righeEnergiaPerditeIncluse: true,
+  materiaEnergiaEuro: 490.04, quotaFissaPeriodoEuro: 18, dispacciamentoEuro: 47.14,
+}
+/** La stessa bolletta B se il modello non trovasse nemmeno le righe di dettaglio. */
+const ESTRAZIONE_B_SENZA_PREZZO = {
+  ...ESTRAZIONE_B, righeEnergia: null, righeEnergiaPerditeIncluse: null, materiaEnergiaEuro: null, quotaFissaPeriodoEuro: null, dispacciamentoEuro: null,
 }
 
 const it2 = (n, decimali = 0) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimali, maximumFractionDigits: decimali, useGrouping: 'always' }).format(n)
@@ -54,6 +62,12 @@ describe('bolletta business sintetica', () => {
     expect(BOLLETTA_B).toContain('18,00 €/mese')
     expect(BOLLETTA_B).toContain('BTA ALTRI USI')
     expect(BOLLETTA_B).not.toMatch(/BOX DELL'OFFERTA|SCONTRINO/)
+    for (const { kwh, euro } of ESTRAZIONE_B.righeEnergia) {
+      expect(BOLLETTA_B).toMatch(new RegExp(`${it2(kwh)} kWh x [0-9,]+ €/kWh +${it2(euro, 2)} €`))
+    }
+    expect(BOLLETTA_B).toContain('(perdite incluse)')
+    for (const euro of [490.04, 18, 47.14]) expect(BOLLETTA_B).toContain(`${it2(euro, 2)} €`)
+    expect(BOLLETTA_B).toContain('0,2653 €/kWh')
   })
 
   it('ogni numero dell\'estrazione attesa è scritto nella bolletta', () => {
@@ -144,8 +158,15 @@ describe('una bolletta nuova non eredita i valori della precedente', () => {
     expect(dopoA.daInserire).toEqual([])
   })
 
-  it('poi bolletta B senza Box: il prezzo di A non sopravvive, resta da inserire', () => {
-    const dopoB = carica(dopoA, { ...ESTRAZIONE_B })
+  it('poi bolletta B senza Box: il prezzo è quello di B (righe di dettaglio), non quello di A', () => {
+    const dopoB = carica(dopoA, ESTRAZIONE_B)
+    expect(dopoB.prezzoAttuale).toBeCloseTo(0.1280, 4)
+    expect(dopoB.prezzoBolletta.fonte).toBe('righe_dettaglio')
+    expect(dopoB.daInserire).toEqual([])
+  })
+
+  it('poi bolletta B senza nessuna riga di prezzo leggibile: il prezzo di A non sopravvive, resta da inserire', () => {
+    const dopoB = carica(dopoA, ESTRAZIONE_B_SENZA_PREZZO)
     expect(dopoB.prezzoAttuale).toBeNull()
     expect(dopoB.daInserire).toEqual(['prezzoAttuale'])
     // gli altri valori sono quelli di B, non di A
@@ -157,7 +178,7 @@ describe('una bolletta nuova non eredita i valori della precedente', () => {
   })
 
   it('bolletta B senza nessun dato del contratto: nessun valore di A sopravvive', () => {
-    const spoglia = { ...ESTRAZIONE_B, quotaFissaVendita: null, quotaFissaVenditaUnita: null, potenzaImpegnata: null, tipoCliente: null }
+    const spoglia = { ...ESTRAZIONE_B_SENZA_PREZZO, quotaFissaVendita: null, quotaFissaVenditaUnita: null, potenzaImpegnata: null, tipoCliente: null }
     const dopoB = carica(dopoA, spoglia)
     for (const campo of ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente']) {
       expect(dopoB[campo], campo).toBeNull()
@@ -167,12 +188,57 @@ describe('una bolletta nuova non eredita i valori della precedente', () => {
   })
 
   it('i risultati che dipendono da un valore da inserire non si calcolano finché l\'utente non lo inserisce', () => {
-    const dopoB = carica(dopoA, { ...ESTRAZIONE_B })
+    const dopoB = carica(dopoA, ESTRAZIONE_B_SENZA_PREZZO)
     expect(campiDaInserire(dopoB, 'confrontoPun')).toEqual(['prezzoAttuale'])
     expect(campiDaInserire(dopoB, 'confrontoOfferte')).toEqual(['prezzoAttuale'])
     const inserito = conValoreInserito(dopoB, 'prezzoAttuale', 0.128)
     expect(inserito.prezzoAttuale).toBe(0.128)
     expect(campiDaInserire(inserito, 'confrontoPun')).toEqual([])
     expect(campiDaInserire(inserito, 'confrontoOfferte')).toEqual([])
+  })
+})
+
+describe('prezzo dalle righe di dettaglio (bolletta B: niente Box né Scontrino)', () => {
+  it('media pesata sui kWh delle quote energia con perdite incluse: (247,90 + 105,37 + 71,63) / 3.320 = 0,1280', () => {
+    const r = validateBillExtraction(ESTRAZIONE_B)
+    expect(r.pc).toBeCloseTo((247.90 + 105.37 + 71.63) / 3320, 10)
+    expect(r.pc).toBeCloseTo(0.1280, 4)
+    expect(r.pcFonte).toBe('righe_dettaglio')
+  })
+
+  it('coerente con il totale: (materia energia 490,04 − quota fissa 18 − dispacciamento 47,14) / 3.320', () => {
+    expect(validateBillExtraction(ESTRAZIONE_B).pcCoerente).toBe(true)
+    const incoerente = validateBillExtraction({ ...ESTRAZIONE_B, materiaEnergiaEuro: 520.04 })
+    expect(incoerente.pcFonte).toBe('righe_dettaglio')
+    expect(incoerente.pcCoerente).toBe(false)
+    const senzaTotali = validateBillExtraction({ ...ESTRAZIONE_B, materiaEnergiaEuro: null })
+    expect(senzaTotali.pcCoerente).toBeNull()
+  })
+
+  it('righe senza perdite incluse (o non indicato): non si usano, il prezzo resta da inserire', () => {
+    expect(validateBillExtraction({ ...ESTRAZIONE_B, righeEnergiaPerditeIncluse: false }).pc).toBeNull()
+    expect(validateBillExtraction({ ...ESTRAZIONE_B, righeEnergiaPerditeIncluse: null }).pc).toBeNull()
+  })
+
+  it('il costo medio con IVA (0,2653) non si usa mai', () => {
+    expect(validateBillExtraction(ESTRAZIONE_B).pc).not.toBeCloseTo(0.2653, 3)
+  })
+
+  it('righe malformate vengono scartate', () => {
+    expect(validateBillExtraction({ ...ESTRAZIONE_B, righeEnergia: [{ kwh: 0, euro: 10 }] }).pc).toBeNull()
+    expect(validateBillExtraction({ ...ESTRAZIONE_B, righeEnergia: 'tante' }).pc).toBeNull()
+    expect(validateBillExtraction({ ...ESTRAZIONE_B, righeEnergia: [{ kwh: 1850, euro: -1 }] }).pc).toBeNull()
+  })
+
+  it('il Box, se c\'è, ha la precedenza sulle righe di dettaglio', () => {
+    const conBox = validateBillExtraction({ ...ESTRAZIONE_B, prezzoContratto: 0.12, perditeRete: 0.012 })
+    expect(conBox.pcFonte).toBe('box')
+  })
+
+  it('il prompt chiede le righe della quota energia, le perdite incluse e i totali per il controllo', () => {
+    const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    for (const campo of ['righeEnergia', 'righeEnergiaPerditeIncluse', 'materiaEnergiaEuro', 'quotaFissaPeriodoEuro', 'dispacciamentoEuro']) {
+      expect(text).toContain(campo)
+    }
   })
 })

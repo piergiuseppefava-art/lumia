@@ -58,7 +58,9 @@ export const T = {
       prezzoFonte: {
         box: (p, fmt) => `Dalla bolletta: prezzo contratto ${fmt(p.prezzoContratto, 4)} + perdite di rete ${fmt(p.perditeRete, 4)} €/kWh`,
         vendita_meno_dispacciamento: (p, fmt) => `Dalla bolletta: spesa per la vendita ${fmt(p.spesaVendita, 4)} meno dispacciamento`,
+        righe_dettaglio: () => 'Ricavato dalle righe di dettaglio della materia energia: quote energia per fascia (perdite incluse), media pesata sui kWh.',
       },
+      prezzoIncoerenteRighe: 'Il prezzo ricavato dalle righe di dettaglio non torna con il totale della materia energia (meno quota fissa e dispacciamento): verifica il prezzo sulla bolletta.',
       prezzoNonRicavato: 'Il prezzo del contratto non si ricava da questa bolletta (manca il Box dell\'offerta): verifica il valore e inserisci il prezzo comprese le perdite di rete.',
       prezzoIncoerente: (p, fmt) => `Le righe di prezzo lette non corrispondono alla spesa per la vendita (${fmt(p.spesaVendita, 4)} €/kWh): verifica il prezzo sulla bolletta.`,
       quotaFissaBolletta: 'Dalla bolletta: quota fissa di vendita (esclusa la quota di rete).',
@@ -512,7 +514,9 @@ export const T = {
       prezzoFonte: {
         box: (p, fmt) => `From the bill: contract price ${fmt(p.prezzoContratto, 4)} + network losses ${fmt(p.perditeRete, 4)} €/kWh`,
         vendita_meno_dispacciamento: (p, fmt) => `From the bill: supply cost ${fmt(p.spesaVendita, 4)} minus dispatching`,
+        righe_dettaglio: () => 'Derived from the energy detail lines: energy charges by time band (losses included), weighted by kWh.',
       },
+      prezzoIncoerenteRighe: 'The price derived from the detail lines does not match the energy total (minus fixed fee and dispatching): check the price on the bill.',
       prezzoNonRicavato: 'The contract price cannot be derived from this bill (no offer box): check the value and enter the price including network losses.',
       prezzoIncoerente: (p, fmt) => `The price lines read do not add up to the supply cost (${fmt(p.spesaVendita, 4)} €/kWh): check the price on the bill.`,
       quotaFissaBolletta: 'From the bill: supply fixed fee (network fee excluded).',

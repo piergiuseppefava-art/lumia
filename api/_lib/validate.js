@@ -185,7 +185,19 @@ export function validateBillExtraction(raw) {
     dispacciamento: euroKwh(raw.dispacciamento),
     spesaVendita: euroKwh(raw.spesaVendita),
   }
-  const prezzo = prezzoEnergiaDaBolletta(righePrezzo)
+  // Righe di dettaglio della materia energia (bollette senza Box né Scontrino): kWh e € per riga
+  const euro = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e7 ? v : null)
+  const righe = Array.isArray(raw.righeEnergia) && raw.righeEnergia.length > 0 && raw.righeEnergia.length <= 6
+    ? raw.righeEnergia.map((r) => (isPlainObject(r) && kwh(r.kwh) > 0 && euro(r.euro) !== null ? { kwh: r.kwh, euro: r.euro } : null))
+    : null
+  const prezzo = prezzoEnergiaDaBolletta({
+    ...righePrezzo,
+    righeEnergia: righe && !righe.includes(null) ? righe : null,
+    righeEnergiaPerditeIncluse: raw.righeEnergiaPerditeIncluse === true,
+    materiaEnergiaEuro: euro(raw.materiaEnergiaEuro),
+    quotaFissaPeriodoEuro: euro(raw.quotaFissaPeriodoEuro),
+    dispacciamentoEuro: euro(raw.dispacciamentoEuro),
+  })
   const quotaFissaAnnua = quotaFissaAnnuaDaBolletta(
     typeof raw.quotaFissaVendita === 'number' && raw.quotaFissaVendita < 10_000 ? raw.quotaFissaVendita : null,
     raw.quotaFissaVenditaUnita,

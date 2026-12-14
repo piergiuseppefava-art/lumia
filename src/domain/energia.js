@@ -213,29 +213,43 @@ export function origineQuotaFissa({ quotaFissaAttuale, quotaFissaOrigine }) {
  * Catena di ripiego:
  * 1. Box dell'offerta: prezzo del contratto + perdite di rete (fonte 'box');
  * 2. Scontrino dell'energia: spesa per la vendita − dispacciamento ('vendita_meno_dispacciamento');
- * 3. altrimenti null: il prezzo va verificato dall'utente.
- * Il "prezzo medio energia attiva" dello Scontrino include rete e oneri e non si usa mai.
+ * 3. righe di dettaglio della materia energia (bollette senza Box né Scontrino): quote
+ *    energia con perdite incluse, media pesata sui kWh = Σ € / Σ kWh ('righe_dettaglio');
+ * 4. altrimenti null: il prezzo è da inserire.
+ * Il "prezzo medio energia attiva" e il costo medio della bolletta includono rete, oneri
+ * (e a volte IVA) e non si usano mai.
  *
- * coerente: true se contratto + perdite + dispacciamento corrisponde alla spesa per
- * la vendita (entro TOLLERANZA_COERENZA_PREZZO), false se no, null se non verificabile.
+ * coerente: true se il prezzo torna con un altro totale della bolletta (entro
+ * TOLLERANZA_COERENZA_PREZZO), false se no, null se non verificabile:
+ * - Box: contratto + perdite + dispacciamento = spesa per la vendita;
+ * - righe: (materia energia − quota fissa − dispacciamento del periodo) / Σ kWh = prezzo.
  */
 export const TOLLERANZA_COERENZA_PREZZO = 0.001 // €/kWh: arrotondamenti delle righe in bolletta
 
-export function prezzoEnergiaDaBolletta({ prezzoContratto, perditeRete, dispacciamento, spesaVendita } = {}) {
+export function prezzoEnergiaDaBolletta({
+  prezzoContratto, perditeRete, dispacciamento, spesaVendita,
+  righeEnergia, righeEnergiaPerditeIncluse, materiaEnergiaEuro, quotaFissaPeriodoEuro, dispacciamentoEuro,
+} = {}) {
   const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
-  let prezzo = null
-  let fonte = null
+  const vicini = (a, b) => Math.abs(a - b) <= TOLLERANZA_COERENZA_PREZZO
+  const kwhRighe = Array.isArray(righeEnergia) ? righeEnergia.reduce((s, r) => s + r.kwh, 0) : 0
   if (ok(prezzoContratto) && prezzoContratto > 0 && ok(perditeRete)) {
-    prezzo = prezzoContratto + perditeRete
-    fonte = 'box'
-  } else if (ok(spesaVendita) && ok(dispacciamento) && spesaVendita - dispacciamento > 0) {
-    prezzo = spesaVendita - dispacciamento
-    fonte = 'vendita_meno_dispacciamento'
+    const prezzo = prezzoContratto + perditeRete
+    const coerente = ok(dispacciamento) && ok(spesaVendita) ? vicini(prezzo + dispacciamento, spesaVendita) : null
+    return { prezzo, fonte: 'box', coerente }
   }
-  const coerente = fonte === 'box' && ok(dispacciamento) && ok(spesaVendita)
-    ? Math.abs(prezzo + dispacciamento - spesaVendita) <= TOLLERANZA_COERENZA_PREZZO
-    : null
-  return { prezzo, fonte, coerente }
+  if (ok(spesaVendita) && ok(dispacciamento) && spesaVendita - dispacciamento > 0) {
+    return { prezzo: spesaVendita - dispacciamento, fonte: 'vendita_meno_dispacciamento', coerente: null }
+  }
+  // Solo righe che comprendono le perdite: senza, il prezzo non sarebbe sulla base del Portale
+  if (righeEnergiaPerditeIncluse === true && kwhRighe > 0) {
+    const prezzo = righeEnergia.reduce((s, r) => s + r.euro, 0) / kwhRighe
+    const coerente = ok(materiaEnergiaEuro) && ok(quotaFissaPeriodoEuro) && ok(dispacciamentoEuro)
+      ? vicini((materiaEnergiaEuro - quotaFissaPeriodoEuro - dispacciamentoEuro) / kwhRighe, prezzo)
+      : null
+    if (prezzo > 0) return { prezzo, fonte: 'righe_dettaglio', coerente }
+  }
+  return { prezzo: null, fonte: null, coerente: null }
 }
 
 /** Quota fissa di vendita in €/anno a partire dal valore stampato e dalla sua unità. */

@@ -38,3 +38,15 @@ describe('calcolatore con il prezzo da inserire', () => {
     expect(html).toContain('value="domestico"')
   })
 })
+
+describe('fonte del prezzo: righe di dettaglio', () => {
+  it('mostra che il prezzo è ricavato dalle righe di dettaglio', () => {
+    const visibile = testo(rendi({ ...base, prezzoAttuale: 0.128, daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: true } }))
+    expect(visibile).toContain(t.calc.prezzoFonte.righe_dettaglio())
+  })
+
+  it('se non torna con il totale della materia energia, chiede di verificarlo', () => {
+    const visibile = testo(rendi({ ...base, prezzoAttuale: 0.128, daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: false } }))
+    expect(visibile).toContain(t.calc.prezzoIncoerenteRighe)
+  })
+})

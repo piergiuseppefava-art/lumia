@@ -169,11 +169,12 @@ Il confronto avviene su una base comune, la stessa dei prezzi del Portale Offert
 
 1. prezzo = prezzo del contratto + perdite di rete (Box dell'offerta);
 2. se il Box manca: spesa per la vendita − dispacciamento;
-3. altrimenti il prezzo non si ricava: il campo resta vuoto, "da inserire".
+3. se mancano Box e Scontrino (formato vecchio): righe di dettaglio della materia energia, quote energia per fascia con perdite incluse, media pesata sui kWh = Σ € / Σ kWh. Controllo: (totale materia energia − quota fissa − dispacciamento) / kWh deve dare lo stesso prezzo;
+4. altrimenti il prezzo non si ricava: il campo resta vuoto, "da inserire".
 
 **Una bolletta nuova sostituisce tutti i dati della precedente.** Prezzo, quota fissa, potenza impegnata, tipo di cliente e fasce annue vengono dalla bolletta appena caricata: quelli che non si leggono restano vuoti e marcati "da inserire", mai con il valore di una bolletta precedente. Finché il prezzo manca non si mostrano costo attuale, differenza col PUN e salvataggio nello storico; finché manca uno dei quattro valori non si mostrano avviso contratto e risparmio potenziale.
 
-Se contratto + perdite + dispacciamento non corrisponde alla spesa per la vendita (tolleranza 0,001 €/kWh), l'app lo segnala. Il "prezzo medio energia attiva" non si usa mai: include rete e oneri di sistema. Il PUN viene portato sulla stessa base: PUN × (1 + λ), con λ = 10%, il fattore di perdita per i prelievi in bassa tensione della Tabella 4 del TIS (ARERA), confermato per il 2027 dalla delibera 459/2026/R/eel.
+Se contratto + perdite + dispacciamento non corrisponde alla spesa per la vendita (tolleranza 0,001 €/kWh), l'app lo segnala. Il "prezzo medio energia attiva" e il costo medio della bolletta non si usano mai: includono rete, oneri di sistema e a volte l'IVA. Il PUN viene portato sulla stessa base: PUN × (1 + λ), con λ = 10%, il fattore di perdita per i prelievi in bassa tensione della Tabella 4 del TIS (ARERA), confermato per il 2027 dalla delibera 459/2026/R/eel.
 
 La quota fissa letta dalla bolletta è quella di **vendita** (ad esempio 12,10 €/mese, cioè 145,20 €/anno), non il totale con la quota di rete: è la voce confrontabile con la "commercializzazione quota fissa" delle offerte. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
 

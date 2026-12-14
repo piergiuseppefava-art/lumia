@@ -213,7 +213,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             )}
             {prezzoBolletta && (!prezzoBolletta.fonte || prezzoBolletta.coerente === false) && (
               <div className={styles.verificaBox} role="alert">
-                {prezzoBolletta.fonte ? t.prezzoIncoerente(prezzoBolletta, fmt) : t.prezzoNonRicavato}
+                {!prezzoBolletta.fonte ? t.prezzoNonRicavato
+                  : prezzoBolletta.fonte === 'righe_dettaglio' ? t.prezzoIncoerenteRighe
+                    : t.prezzoIncoerente(prezzoBolletta, fmt)}
               </div>
             )}
           </div>
