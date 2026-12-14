@@ -147,3 +147,22 @@ export function aggiornaConsumoDichiarato(stato, evento) {
       return attuale
   }
 }
+
+/**
+ * Confronto tra il contratto attuale e il PUN di riferimento, su basi omogenee.
+ *
+ * Il PUN è un prezzo all'ingrosso dell'energia, senza quota fissa: per confrontarlo
+ * con il contratto attuale si usa solo la componente energia (consumo × prezzo).
+ * La quota fissa del contratto attuale viene restituita a parte, esclusa dal confronto.
+ * Il risparmio rispetto a offerte reali (energia + quota fissa) è nel confronto offerte.
+ */
+export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0 }, pun) {
+  const costoEnergiaAttuale = consumoAnnuo * prezzoAttuale
+  const costoEnergiaPun = consumoAnnuo * pun
+  return {
+    costoEnergiaAttuale,
+    costoEnergiaPun,
+    differenza: costoEnergiaAttuale - costoEnergiaPun,
+    quotaFissaEsclusa: quotaFissaAttuale,
+  }
+}

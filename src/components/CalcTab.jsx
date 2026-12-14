@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
-import { annualizzaConsumo, MESI_INDICABILI } from '../domain/energia'
-import { calcCostoAttuale, calcCostoRiferimentoPun, fmt, fmtSign, monthLabel } from '../utils/calc'
+import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI } from '../domain/energia'
+import { fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
 import BollettaUpload from './BollettaUpload'
 import styles from './CalcTab.module.css'
@@ -102,9 +102,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo } = inputs
   const fonteLabel = fonteConsumo ? t.fonteConsumo[fonteConsumo.fonte]?.(fonteConsumo) : null
 
-  const cCurr = calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale)
-  const cPun = calcCostoRiferimentoPun(consumoAnnuo, PUN_RIFERIMENTO)
-  const deltaAnno = cCurr - cPun
+  // Solo componente energia su entrambi i lati: il PUN non ha quota fissa
+  const { costoEnergiaAttuale: cCurr, costoEnergiaPun: cPun, differenza: deltaAnno } =
+    confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale }, PUN_RIFERIMENTO)
 
   const co2AnnoKg = consumoAnnuo * FATTORE_EMISSIONI
   const co2AnnoTon = co2AnnoKg / 1000
@@ -237,7 +237,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           {statusLabel}
         </div>
         <div className={styles.grid3}>
-          <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali}`} />
+          <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali} · ${t.quotaFissaEsclusa(fmt(quotaFissaAttuale, 0))}`} />
           <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={`${t.fonte} ${fmt(PUN_RIFERIMENTO, 4)} €/kWh`} />
           <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={statusColor} />
         </div>

@@ -150,6 +150,10 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 
 **Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
 
+### Confronto con il PUN
+
+Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
+
 ### Scoring ESG
 
 Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcolato con la stessa funzione nel browser e sul server. Ogni indicatore vale peso × 10 punti; il punteggio di ciascuna dimensione E, S e G è la percentuale dei punti ottenuti sul massimo applicabile.

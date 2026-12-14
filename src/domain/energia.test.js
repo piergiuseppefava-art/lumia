@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato } from './energia.js'
+import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -167,5 +167,26 @@ describe('consumo annuo salvato prima che esistesse la fonte del dato', () => {
     const stato = migraConsumoDichiarato(vecchioSalvataggio)
     const dopo = aggiornaConsumoDichiarato(stato, { tipo: 'salvataggio', kwh: 15000, fonte: null })
     expect(dopo).toEqual({ consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'manuale', consumoDaVerificare: false })
+  })
+})
+
+describe('confronto tra contratto attuale e PUN', () => {
+  const PUN = 0.12
+
+  it('a parità di prezzo dell\'energia non mostra nessun risparmio, qualunque sia la quota fissa', () => {
+    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN, quotaFissaAttuale: 180 }, PUN)
+    expect(confronto.differenza).toBeCloseTo(0, 5)
+  })
+
+  it('pagare 2 centesimi al kWh sopra il PUN su 15.000 kWh vale 300 € l\'anno', () => {
+    const confronto = confrontoConPun({ consumoAnnuo: 15000, prezzoAttuale: PUN + 0.02, quotaFissaAttuale: 180 }, PUN)
+    expect(confronto.differenza).toBeCloseTo(300, 5)
+  })
+
+  it('confronta due costi della stessa natura: solo energia, con la quota fissa riportata a parte', () => {
+    const confronto = confrontoConPun({ consumoAnnuo: 10000, prezzoAttuale: 0.15, quotaFissaAttuale: 240 }, PUN)
+    expect(confronto.costoEnergiaAttuale).toBeCloseTo(1500, 5)
+    expect(confronto.costoEnergiaPun).toBeCloseTo(1200, 5)
+    expect(confronto.quotaFissaEsclusa).toBe(240)
   })
 })
