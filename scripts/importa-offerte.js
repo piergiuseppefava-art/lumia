@@ -20,6 +20,7 @@ import {
   selezionaMercatoLibero, selezionaPlacet, nomiFornitoriDaPlacet,
   costruisciCatalogo, serializzaCatalogo, reportImportazione, sha256,
 } from './lib/offerte-portale.js'
+import { FONTE_EVE, leggiVenditoriEve, unisciNomi } from './lib/venditori-eve.js'
 
 const BASE = 'https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv'
 const RADICE = new URL('../', import.meta.url)
@@ -55,9 +56,12 @@ async function main() {
 
   const [xml, csv] = await Promise.all([carica(values.xml ?? url.xml, 'mercato_libero'), carica(values.csv ?? url.csv, 'placet')])
   const testoCsv = csv.contenuto.toString('utf8')
-  const ml = selezionaMercatoLibero(xml.contenuto.toString('utf8'), { dataImportazione, nomiFornitori: nomiFornitoriDaPlacet(testoCsv) })
+  // Ragione sociale per P.IVA: prima il CSV PLACET dello stesso giorno, poi l'elenco EVE del MASE
+  const eve = leggiVenditoriEve(await readFile(new URL('dati/venditori-eve.csv', import.meta.url), 'utf8'))
+  const nomiFornitori = unisciNomi(nomiFornitoriDaPlacet(testoCsv), eve)
+  const ml = selezionaMercatoLibero(xml.contenuto.toString('utf8'), { dataImportazione, nomiFornitori })
   const placet = selezionaPlacet(testoCsv, { dataImportazione })
-  const catalogo = costruisciCatalogo({ ml, placet, dataImportazione, file: [xml.info, csv.info] })
+  const catalogo = costruisciCatalogo({ ml, placet, dataImportazione, file: [xml.info, csv.info], elencoVenditori: FONTE_EVE })
 
   await writeFile(new URL('src/data/offerte.json', RADICE), serializzaCatalogo(catalogo))
   await writeFile(new URL('docs/import-offerte.md', RADICE), reportImportazione(catalogo, { ml, placet }))

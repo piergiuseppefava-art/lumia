@@ -200,6 +200,8 @@ Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcola
 
 Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportaleofferte.it)** (ARERA / Acquirente Unico): l'XML delle offerte del mercato libero e il CSV delle offerte PLACET del giorno. **Fonte: "Portale Offerte".** Secondo le Informazioni legali del Portale, i dati della sezione Open data sono di uso libero, con l'obbligo di citare la fonte "Portale Offerte"; i marchi del Portale, di Acquirente Unico e di ARERA non possono essere usati, e Lumia non li usa.
 
+**Nome del venditore.** L'XML del mercato libero contiene solo la Partita IVA: la ragione sociale viene dal CSV PLACET dello stesso giorno e, se il venditore non ha PLACET, dall'[Elenco venditori energia elettrica (EVE)](https://www.mase.gov.it/portale/elenco-venditori-energia-elettrica-eve) del MASE, allegato al decreto del 03/11/2026 (`scripts/dati/venditori-eve.csv`, 808 venditori, rigenerabile con `scripts/aggiorna-venditori-eve.js`). Il dominio del sito resta solo come ultima risorsa; oggi non serve per nessuna offerta.
+
 **Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `src/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN.
 
 **Criterio di selezione** (dettagli e conteggi nel report, motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md)): offerte di sola energia elettrica per clienti in bassa tensione altri usi, valide alla data, a prezzo fisso o indicizzato al solo PUN, monorarie o F1/F2/F3, valide in tutta Italia, con componenti in €/anno o €/kWh senza scaglioni; per le PLACET, non domestiche, nazionali e con prezzi completi. Sono escluse anche le offerte fuori da limiti di plausibilità dichiarati (prezzo fisso 0,05–0,50 €/kWh, spread 0,02 €/kWh in meno fino a 0,15 in più, quota fissa fino a 1.500 €/anno): sono soprattutto PLACET a prezzi dissuasivi fino a 1,15 €/kWh, verificati sui documenti dei venditori.
@@ -218,7 +220,7 @@ Con prezzi diversi per fascia F1/F2/F3 si usa la **media semplice**: è un'appro
 - Offerte con componenti in €/kW escluse: ora calcolabili con la potenza impegnata estratta dalla bolletta.
 - Dispacciamento proprio del venditore (es. Iren 0,01695 €/kWh) non sommato: l'offerta lo segnala.
 - Sconti non considerati: le offerte con sconti sono incluse al prezzo pieno e segnalate.
-- Il nome del fornitore viene dal CSV PLACET (per Partita IVA); se il venditore non ha PLACET si mostra il dominio del suo sito.
+- 30 offerte indicizzate dichiarano uno spread pari a 0 (prodotti "PUN + quota fissa"): sono incluse così come trasmesse. Un'offerta senza alcuna componente in €/kWh (Edison World Business Luce) resta con la nota "spread non indicato nella fonte", che l'app mostra ovunque compaia. Elenco ed esito nel report.
 
 **Dati precedenti.** Fino a dicembre 2026 il catalogo era un elenco di 16 offerte copiate a mano (`src/data/offerte.js`, "aggiornate a giugno 2026"), con errori di prezzo emersi dal confronto con l'XML del 14/12/2026. È stato sostituito dal catalogo generato dallo script.
 

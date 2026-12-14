@@ -31,8 +31,17 @@ export const PLAUSIBILITA = {
 export const CAMPI_OFFERTA = [
   'id', 'fornitore', 'nome', 'tipo', 'formula', 'fasce', 'prezzoEnergia', 'componentiEnergia',
   'quotaFissaAnnua', 'durataMesi', 'consumoMin', 'consumoMax', 'potenzaMin', 'potenzaMax',
-  'validaFino', 'verde', 'conSconti', 'dispacciamentoProprio', 'url',
+  'validaFino', 'verde', 'conSconti', 'dispacciamentoProprio', 'spreadNonIndicato', 'url',
 ]
+
+/**
+ * PLACET fisse con prezzo dissuasivo verificato sui documenti del venditore (14/12/2026).
+ * Le altre oltre il limite hanno lo stesso schema ma non sono state verificate una per una.
+ */
+export const PLACET_DISSUASIVE_VERIFICATE = {
+  'placet:014830ESFFP04XXAUSIFIX261X2301BK': 'ForGreen, Placet_ForGreen_Fissa.pdf: "PVOL pari a 1,000000 €/kWh … PFIX pari a 999,99 €/POD/anno"',
+  'placet:028269ESFMP01XXPLACLFISNDO260812': '100Energia, scheda sintetica: 0,732642 €/kWh (0,715 nel CSV più dispacciamento) e 420,00 €/anno',
+}
 
 export const FONTE_NOME = 'Portale Offerte (ARERA / Acquirente Unico), open data'
 export const FONTE_LICENZA = 'Uso libero dei dati della sezione Open data, citando la fonte "Portale Offerte" (Informazioni legali del Portale)'
@@ -95,9 +104,14 @@ function compatta(offerta) {
     .filter(([, v]) => v !== undefined && v !== null && v !== false))
 }
 
-function motivoPlausibilita({ tipo, prezzoEnergia, quotaFissaAnnua }) {
+function motivoPlausibilita({ id, tipo, formula, prezzoEnergia, quotaFissaAnnua }) {
   const fuori = (v, { min, max }) => v < min || v > max
   const intervallo = ({ min, max }) => `${formatta(min)}–${formatta(max)}`
+  // PLACET fisse molto sopra il mercato: prezzi reali, messi per non essere scelti
+  if (tipo === 'fissa' && formula === 'placet' && prezzoEnergia > PLAUSIBILITA.prezzoFisso.max) {
+    const verificata = PLACET_DISSUASIVE_VERIFICATE[id] ? ' (verificato sui documenti del venditore)' : ''
+    return `prezzo dissuasivo ${formatta(prezzoEnergia)} €/kWh, oltre il limite di ${formatta(PLAUSIBILITA.prezzoFisso.max)}${verificata}`
+  }
   if (tipo === 'fissa' && fuori(prezzoEnergia, PLAUSIBILITA.prezzoFisso)) {
     return `prezzo energia ${formatta(prezzoEnergia)} €/kWh fuori dall'intervallo ${intervallo(PLAUSIBILITA.prezzoFisso)}`
   }
@@ -186,8 +200,12 @@ export const FILTRI_MERCATO_LIBERO = [
 function componentiNelPrezzo(o) {
   const energia = []
   const quoteAnnue = []
+  // Per il report: quante offerte cambiano per la regola sulle componenti "opzionali"
+  let opzionaliContate = false
+  let energiaStandard = false
   for (const c of figli(o, 'ComponenteImpresa')) {
-    if (testo(c, 'MACROAREA') === '06' && testo(c, 'TIPOLOGIA') !== '01') continue
+    const standard = testo(c, 'TIPOLOGIA') === '01'
+    if (testo(c, 'MACROAREA') === '06' && !standard) continue
     const intervalli = figli(c, 'IntervalloPrezzi')
     const prezzi = (unita) => intervalli.filter((i) => testo(i, 'UNITA_MISURA') === unita).map((i) => numero(testo(i, 'PREZZO'))).filter((n) => n !== null)
     // Prezzi diversi per fascia: media semplice (approssimazione dichiarata)
@@ -195,8 +213,10 @@ function componentiNelPrezzo(o) {
     if (kwh.length) energia.push({ nome: testo(c, 'NOME') ?? '', prezzo: media(kwh), macroarea: testo(c, 'MACROAREA') })
     const anno = prezzi('01')
     if (anno.length) quoteAnnue.push(media(anno))
+    if (!standard && (kwh.length || anno.length)) opzionaliContate = true
+    if (standard && kwh.length) energiaStandard = true
   }
-  return { energia, quoteAnnue }
+  return { energia, quoteAnnue, opzionaliContate, energiaStandard }
 }
 
 function offertaMercatoLibero(o, { nomiFornitori, ids }) {
@@ -204,7 +224,8 @@ function offertaMercatoLibero(o, { nomiFornitori, ids }) {
   const id = idUnico(`ml:${testo(o, 'IdentificativiOfferta/COD_OFFERTA') ?? ''}`, ids)
 
   const sito = testo(o, 'DettaglioOfferta/Contatti/URL_SITO_VENDITORE')
-  const { energia, quoteAnnue } = componentiNelPrezzo(o)
+  const { energia, quoteAnnue, opzionaliContate, energiaStandard } = componentiNelPrezzo(o)
+  const tipo = testo(o, 'DettaglioOfferta/TIPO_OFFERTA') === '01' ? 'fissa' : 'indicizzata'
   const prezzoEnergia = energia.reduce((s, c) => s + c.prezzo, 0)
   const quotaFissaAnnua = quoteAnnue.reduce((s, q) => s + q, 0)
   const durata = numero(testo(o, 'DettaglioOfferta/DURATA'))
@@ -217,7 +238,7 @@ function offertaMercatoLibero(o, { nomiFornitori, ids }) {
     id,
     fornitore: nomiFornitori.get(piva) ?? dominio(sito) ?? piva,
     nome: testo(o, 'DettaglioOfferta/NOME_OFFERTA') ?? '',
-    tipo: testo(o, 'DettaglioOfferta/TIPO_OFFERTA') === '01' ? 'fissa' : 'indicizzata',
+    tipo,
     formula: 'mercato_libero',
     fasce: FASCE[testo(o, 'TipoPrezzo/TIPOLOGIA_FASCE')],
     prezzoEnergia: arrotonda(prezzoEnergia, 6),
@@ -234,13 +255,23 @@ function offertaMercatoLibero(o, { nomiFornitori, ids }) {
     verde: energia.some((c) => c.macroarea === '06'),
     conSconti: figli(o, 'Sconto').length > 0,
     dispacciamentoProprio: dispacciamentoProprio > 0 ? arrotonda(dispacciamentoProprio, 6) : undefined,
+    // Indicizzata senza alcuna componente €/kWh: lo spread non è "zero dichiarato", manca
+    spreadNonIndicato: tipo === 'indicizzata' && energia.length === 0,
     url: normalizzaUrl(testo(o, 'DettaglioOfferta/Contatti/URL_OFFERTA')) ?? normalizzaUrl(sito),
   }
   // Un'indicizzata senza componenti €/kWh è "PUN + 0"; una fissa senza prezzo no
   const motivo = offerta.tipo === 'fissa' && energia.length === 0
     ? 'prezzo fisso mancante: nessuna componente energia in €/kWh'
     : null
-  return { offerta, motivo }
+  return { offerta, motivo, opzionaliContate, energiaStandard }
+}
+
+/** Indicizzate importate con spread 0: dichiarato dal venditore oppure non indicato nella fonte. */
+function spreadZero(offerte) {
+  return offerte
+    .filter((o) => o.tipo === 'indicizzata' && o.prezzoEnergia === 0)
+    .map((o) => ({ id: o.id, fornitore: o.fornitore, nome: o.nome, esito: o.spreadNonIndicato ? 'non_indicato' : 'dichiarato_zero' }))
+    .sort((a, b) => a.nome.localeCompare(b.nome) || a.id.localeCompare(b.id))
 }
 
 export function selezionaMercatoLibero(xml, { dataImportazione, nomiFornitori = new Map() }) {
@@ -249,7 +280,13 @@ export function selezionaMercatoLibero(xml, { dataImportazione, nomiFornitori = 
   const { restano, conteggi, scartate } = applicaFiltri(offerteXml, FILTRI_MERCATO_LIBERO, idDi, { dataImportazione })
   const ids = new Set()
   const candidate = restano.map((o) => offertaMercatoLibero(o, { nomiFornitori, ids }))
-  return { conteggi, scartate, ...verificaPlausibilita(candidate) }
+  const { offerte, escluse } = verificaPlausibilita(candidate)
+  const statistiche = {
+    opzionaliContate: candidate.filter((c) => c.opzionaliContate).length,
+    senzaPrezzoStandard: candidate.filter((c) => !c.energiaStandard).length,
+    spreadZero: spreadZero(offerte),
+  }
+  return { conteggi, scartate, offerte, escluse, statistiche }
 }
 
 // ---------------------------------------------------------------------------
@@ -317,9 +354,9 @@ export const CRITERIO = 'Mercato libero: offerta singola di energia elettrica, c
   + 'PLACET: non domestiche, valide alla data, nazionali, con prezzi completi. '
   + 'Escluse le offerte fuori dai limiti di plausibilità.'
 
-export function costruisciCatalogo({ ml, placet, dataImportazione, file }) {
+export function costruisciCatalogo({ ml, placet, dataImportazione, file, elencoVenditori }) {
   return {
-    fonte: { nome: FONTE_NOME, licenza: FONTE_LICENZA, dataImportazione, criterio: CRITERIO, file },
+    fonte: { nome: FONTE_NOME, licenza: FONTE_LICENZA, dataImportazione, criterio: CRITERIO, file, elencoVenditori },
     offerte: [...ml.offerte, ...placet.offerte].sort((a, b) => a.id.localeCompare(b.id)),
   }
 }
@@ -361,7 +398,32 @@ export function reportImportazione(catalogo, { ml, placet }) {
     '',
     ...tabellaFiltri(placet.conteggi, 'P'),
     '',
+    ...(fonte.elencoVenditori ? [
+      `Ragione sociale dei venditori: dal CSV PLACET per Partita IVA, poi da ${fonte.elencoVenditori.nome} (aggiornato al ${fonte.elencoVenditori.aggiornatoAl}, ${fonte.elencoVenditori.url}, SHA-256 del PDF \`${fonte.elencoVenditori.sha256}\`); il dominio del sito solo se la P.IVA non è in nessuno dei due.`,
+      '',
+    ] : []),
+    '## Componenti marcate "opzionale"',
+    '',
+    'La specifica SII (Trasmissione Offerte v5.0, §12) definisce "opzionale" solo per l\'energia verde: le altre componenti opzionali entrano nel prezzo.',
+    '',
+    '| Offerte del mercato libero dopo i filtri | Numero |', '|---|---|',
+    `| Con almeno una componente opzionale (non verde) contata nel prezzo | ${ml.statistiche.opzionaliContate} |`,
+    `| Senza prezzo dell'energia se si contassero solo le componenti standard | ${ml.statistiche.senzaPrezzoStandard} |`,
+    '',
+    '## Indicizzate con spread zero',
+    '',
+    '"Dichiarato pari a 0": il venditore trasmette una componente spread a 0. "Spread non indicato nella fonte": nessuna componente in €/kWh; l\'offerta resta e l\'app la segnala sempre.',
+    '',
+    '| Id | Fornitore | Offerta | Esito |', '|---|---|---|---|',
+    ...ml.statistiche.spreadZero.map((z) => `| ${cella(z.id)} | ${cella(z.fornitore)} | ${cella(z.nome)} | ${z.esito === 'non_indicato' ? 'spread non indicato nella fonte' : 'spread dichiarato pari a 0'} |`),
+    '',
     '## Escluse per plausibilità',
+    '',
+    'Le PLACET fisse oltre il limite sono "prezzi dissuasivi": prezzi reali, fissati per non essere scelti. Verificate sui documenti del venditore:',
+    '',
+    ...Object.entries(PLACET_DISSUASIVE_VERIFICATE).map(([id, documento]) => `- ${id}: ${documento}`),
+    '',
+    'Le altre hanno lo stesso schema e non sono state verificate una per una.',
     '',
     `Limiti: prezzo fisso ${formatta(L.prezzoFisso.min)}–${formatta(L.prezzoFisso.max)} €/kWh; `
       + `spread o α ${formatta(L.spread.min)}–${formatta(L.spread.max)} €/kWh; `

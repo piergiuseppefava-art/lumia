@@ -2,17 +2,21 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { parseXml, figli, testo } from '../../scripts/lib/xml-semplice.js'
 import { parseCsv } from '../../scripts/lib/csv-semplice.js'
+import { parseElencoEve, leggiVenditoriEve, unisciNomi, FONTE_EVE } from '../../scripts/lib/venditori-eve.js'
 import {
   selezionaMercatoLibero, selezionaPlacet, nomiFornitoriDaPlacet, costruisciCatalogo,
   reportImportazione, sha256, PLAUSIBILITA, CAMPI_OFFERTA,
 } from '../../scripts/lib/offerte-portale.js'
 
 // Estratti dei file open data del Portale Offerte del 14/12/2026 (dati pubblici)
+const EVE_TESTO = readFileSync(new URL('../fixtures/elenco-venditori-eve-estratto.txt', import.meta.url), 'utf8')
 const XML = readFileSync(new URL('../fixtures/po-offerte-e-mlibero-estratto.xml', import.meta.url), 'utf8')
 const CSV = readFileSync(new URL('../fixtures/po-offerte-e-placet-estratto.csv', import.meta.url), 'utf8')
 const DATA = '2026-12-14'
 
-const nomiFornitori = nomiFornitoriDaPlacet(CSV)
+// Elenco EVE (MASE) ridotto a due P.IVA del fixture che non hanno PLACET
+const EVE = new Map([['01178580997', 'Iren Mercato S.p.A.'], ['09615761211', 'GAS ENERGIA AMBIENTE SPA']])
+const nomiFornitori = unisciNomi(nomiFornitoriDaPlacet(CSV), EVE)
 const ml = selezionaMercatoLibero(XML, { dataImportazione: DATA, nomiFornitori })
 const placet = selezionaPlacet(CSV, { dataImportazione: DATA })
 
@@ -77,11 +81,11 @@ describe('mercato libero: filtri di selezione', () => {
   it('filtro 9: scarta le offerte con prezzi a scaglioni o a tempo', () => {
     expect(scartataMl('DINAMI16520241101').filtro).toBe(9)
   })
-  it('conteggi per filtro: 22 offerte nel file, 14 importate, 1 esclusa per plausibilità', () => {
-    expect(ml.conteggi[0]).toEqual({ filtro: 0, descrizione: expect.any(String), restano: 22 })
+  it('conteggi per filtro: 23 offerte nel file, 15 importate, 1 esclusa per plausibilità', () => {
+    expect(ml.conteggi[0]).toEqual({ filtro: 0, descrizione: expect.any(String), restano: 23 })
     expect(ml.conteggi.map((c) => c.filtro)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
-    expect(ml.conteggi.at(-1).restano).toBe(15)
-    expect(ml.offerte).toHaveLength(14)
+    expect(ml.conteggi.at(-1).restano).toBe(16)
+    expect(ml.offerte).toHaveLength(15)
     expect(ml.escluse).toHaveLength(1)
   })
 })
@@ -97,11 +101,17 @@ describe('mercato libero: prezzi e campi', () => {
     expect(o.url).toMatch(/^https:\/\/www\.eon-energia\.com\//)
   })
 
-  it('indicizzata: spread, dispacciamento proprio e nome del fornitore dal dominio se manca nelle PLACET (Iren)', () => {
+  it('indicizzata: spread, dispacciamento proprio e ragione sociale dall\'elenco EVE se manca nelle PLACET (Iren)', () => {
     expect(offertaMl('Iren Tua Azienda Luce Variabile')).toMatchObject({
       tipo: 'indicizzata', formula: 'mercato_libero', prezzoEnergia: 0.0198, quotaFissaAnnua: 180,
-      dispacciamentoProprio: 0.01695, durataMesi: 18, fornitore: 'irenlucegas.it',
+      dispacciamentoProprio: 0.01695, durataMesi: 18, fornitore: 'Iren Mercato S.p.A.',
     })
+  })
+
+  it('nome del fornitore: PLACET, poi elenco EVE, e il dominio del sito solo come ultima risorsa', () => {
+    expect(offertaMl('E.ON EnergiaChiara Easy - ECO').fornitore).toBe('E.ON Energia S.p.A.') // PLACET
+    expect(offertaMl('GEA PUN MIDA').fornitore).toBe('GAS ENERGIA AMBIENTE SPA') // EVE
+    expect(offertaMl('FXALTRIUSI175SWIN').fornitore).toBe('camergasepower.com') // né PLACET né EVE (in questo test)
   })
 
   it('prezzi diversi per fascia: media semplice di F1, F2 e F3', () => {
@@ -138,8 +148,28 @@ describe('mercato libero: prezzi e campi', () => {
     expect(offertaMl('MY LITTLE BUSINESS FLEX CONTROL MONORARIA 0-15 KW- DICE')).toMatchObject({ prezzoEnergia: 0.012, conSconti: true })
   })
 
-  it('indicizzata senza componenti €/kWh: spread 0 (PUN puro con quota fissa)', () => {
-    expect(offertaMl('Edison World Business Luce')).toMatchObject({ tipo: 'indicizzata', prezzoEnergia: 0, quotaFissaAnnua: 298.8 })
+  it('indicizzata senza alcuna componente €/kWh: resta, con spread 0 e il segnale "spread non indicato" (Edison World)', () => {
+    expect(offertaMl('Edison World Business Luce')).toMatchObject({
+      tipo: 'indicizzata', prezzoEnergia: 0, quotaFissaAnnua: 298.8, spreadNonIndicato: true,
+    })
+  })
+
+  it('indicizzata con componente SPREAD dichiarata pari a 0: spread zero, senza il segnale (Arcadia)', () => {
+    const o = offertaMl('COSTI MINORI IMPRESA LUCE')
+    expect(o).toMatchObject({ tipo: 'indicizzata', prezzoEnergia: 0, quotaFissaAnnua: 216 })
+    expect(o.spreadNonIndicato).toBeUndefined()
+  })
+
+  it('statistiche per il report: componenti "opzionali" contate e indicizzate a spread zero', () => {
+    // Opzionali non verdi contate nel prezzo: FXALTRIUSI175SWIN, MY LITTLE BUSINESS, ENERCOM, SAC
+    expect(ml.statistiche.opzionaliContate).toBe(4)
+    // Senza componenti €/kWh "standard" (prezzo mancante con la regola "solo standard"):
+    // FXALTRIUSI175SWIN, MY LITTLE BUSINESS, SAC ed Edison World; ENERCOM ha la verde standard
+    expect(ml.statistiche.senzaPrezzoStandard).toBe(4)
+    expect(ml.statistiche.spreadZero).toEqual([
+      expect.objectContaining({ nome: 'COSTI MINORI IMPRESA LUCE', esito: 'dichiarato_zero' }),
+      expect.objectContaining({ nome: 'Edison World Business Luce', esito: 'non_indicato' }),
+    ])
   })
 
   it('verde standard a 0,000001 €/kWh sommata al prezzo energia (ENERCOM)', () => {
@@ -177,9 +207,11 @@ describe('PLACET', () => {
     expect(placet.scartate.find((s) => s.id.endsWith('PLCTINDEXAU000001')).filtro).toBe(3)
   })
 
-  it('plausibilità: esclusi i prezzi fuori intervallo, con il motivo (ForGreen 1 €/kWh, α 0,99)', () => {
+  it('plausibilità: PLACET fisse oltre il limite escluse come "prezzo dissuasivo"; la verifica sui documenti solo dove fatta', () => {
     const forgreen = placet.escluse.find((s) => s.id.endsWith('AUSIFIX261X2301BK'))
-    expect(forgreen.motivo).toMatch(/prezzo energia 1(,0+)? €\/kWh/)
+    expect(forgreen.motivo).toBe('prezzo dissuasivo 1 €/kWh, oltre il limite di 0,5 (verificato sui documenti del venditore)')
+    const proenergy = placet.escluse.find((s) => s.id.endsWith('PLACETEEFISSOBUS2'))
+    expect(proenergy.motivo).toBe('prezzo dissuasivo 1,041333 €/kWh, oltre il limite di 0,5')
     expect(placet.escluse.find((s) => s.id.endsWith('PLACETXIMPRESAVAR')).motivo).toMatch(/spread/)
     expect(placet.escluse).toHaveLength(5)
     expect(placet.offerte).toHaveLength(7)
@@ -207,7 +239,7 @@ describe('catalogo e report', () => {
     { tipo: 'mercato_libero', url: 'https://example.test/ml.xml', scaricatoIl: '2026-12-14T09:00:00.000Z', sha256: sha256(XML) },
     { tipo: 'placet', url: 'https://example.test/placet.csv', scaricatoIl: '2026-12-14T09:00:01.000Z', sha256: sha256(CSV) },
   ]
-  const catalogo = costruisciCatalogo({ ml, placet, dataImportazione: DATA, file })
+  const catalogo = costruisciCatalogo({ ml, placet, dataImportazione: DATA, file, elencoVenditori: FONTE_EVE })
 
   it('SHA-256 del file scaricato', () => {
     expect(sha256('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
@@ -215,7 +247,7 @@ describe('catalogo e report', () => {
 
   it('il catalogo registra fonte, data, URL e SHA-256 dei due file', () => {
     expect(catalogo.fonte).toMatchObject({ nome: expect.stringContaining('Portale Offerte'), dataImportazione: DATA, file })
-    expect(catalogo.offerte).toHaveLength(21)
+    expect(catalogo.offerte).toHaveLength(22)
   })
 
   it('ogni offerta contiene solo i campi usati dall\'interfaccia, senza null', () => {
@@ -235,7 +267,34 @@ describe('catalogo e report', () => {
     const md = reportImportazione(catalogo, { ml, placet })
     expect(md).toContain('| 9 |')
     expect(md).toContain('SACPREZZOFIXRSAEE')
+    expect(md).toMatch(/opzionale[^\n]*\| 4 \|/)
+    expect(md).toContain('spread non indicato nella fonte')
+    expect(md).toContain(FONTE_EVE.sha256)
     expect(md).toContain(sha256(XML))
     expect(md).toContain('https://example.test/placet.csv')
+  })
+})
+
+describe('elenco venditori EVE (MASE)', () => {
+  const righe = parseElencoEve(EVE_TESTO)
+
+  it('legge ragione sociale e P.IVA, anche con il nome su più righe e le interruzioni di pagina', () => {
+    expect(righe).toContainEqual({ ragioneSociale: '+energia S.p.A.', piva: '01244170526' })
+    expect(righe).toContainEqual({ ragioneSociale: "AZIENDA ELETTRICA KALMTAL SOCIETA' COOPERATIVA", piva: '01544360215' })
+    expect(righe).toContainEqual({ ragioneSociale: "BLUVOLT ENERGIA SOCIETA' A RESPONSABILITA' LIMITATA", piva: '07552140480' })
+    expect(righe.some((r) => /Tuteliamo|Sallustiana|Pag\.|PAGINA/.test(r.ragioneSociale))).toBe(false)
+  })
+
+  it('dal CSV salvato nel repository a una mappa P.IVA → ragione sociale', () => {
+    const mappa = leggiVenditoriEve('ragione_sociale,p_iva\nIren Mercato S.p.A.,01178580997\n"Rossi, Bianchi & C. S.r.l.",01234567890\n')
+    expect(mappa.get('01178580997')).toBe('Iren Mercato S.p.A.')
+    expect(mappa.get('01234567890')).toBe('Rossi, Bianchi & C. S.r.l.')
+  })
+
+  it('il CSV nel repository contiene l\'elenco completo', () => {
+    const mappa = leggiVenditoriEve(readFileSync(new URL('../../scripts/dati/venditori-eve.csv', import.meta.url), 'utf8'))
+    expect(mappa.size).toBeGreaterThan(800)
+    expect(mappa.get('01178580997')).toBe('Iren Mercato S.p.A.')
+    expect(mappa.get('10980471212')).toBe('AG Communication Group Srl') // senza il prefisso IT
   })
 })
