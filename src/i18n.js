@@ -24,6 +24,8 @@ export const T = {
       profile: 'Profilo azienda',
     },
     alert: {
+      domesticoTitle: 'Cliente domestico: confronto offerte non applicabile',
+      domesticoDesc: 'La bolletta è per uso domestico, mentre le offerte dell\'app sono per imprese. Il confronto con il PUN nel calcolatore resta valido.',
       close: 'Chiudi avviso',
       notOptimal: 'Contratto non ottimale',
       optimal: 'Contratto ottimale',
@@ -91,6 +93,7 @@ export const T = {
       disclaimer: '⚠ Estrazione sperimentale. Verifica sempre i dati estratti con la tua bolletta originale prima di procedere.',
     },
     compare: {
+      domesticoNote: 'La bolletta caricata è di un cliente domestico: queste sono offerte per imprese (BT altri usi) e il confronto non è applicabile. Per le offerte domestiche consulta ilportaleofferte.it.',
       title: (n) => `Confronto offerte — ${n} disponibili`,
       filtri: 'Filtri',
       soloVerde: 'Solo energia verde',
@@ -417,6 +420,8 @@ export const T = {
       profile: 'Company profile',
     },
     alert: {
+      domesticoTitle: 'Household customer: offer comparison not applicable',
+      domesticoDesc: 'Your bill is for household use, while the offers in this app are for businesses. The comparison with the PUN in the calculator remains valid.',
       close: 'Dismiss alert',
       notOptimal: 'Contract not optimal',
       optimal: 'Optimal contract',
@@ -478,6 +483,7 @@ export const T = {
       disclaimer: '⚠ Experimental extraction. Always verify the extracted data against your original bill before proceeding.',
     },
     compare: {
+      domesticoNote: 'The uploaded bill belongs to a household customer: these are business offers (LV other uses) and the comparison does not apply. For household offers see ilportaleofferte.it.',
       title: (n) => `Offer comparison — ${n} available`,
       filtri: 'Filters', soloVerde: 'Green energy only',
       risparmio: 'Potential savings',

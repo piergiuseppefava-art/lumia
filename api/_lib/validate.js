@@ -8,7 +8,7 @@
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
-import { giorniPeriodo, TIPI_CONSUMO_ANNUO } from '../../src/domain/energia.js'
+import { giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE } from '../../src/domain/energia.js'
 
 export class ValidationError extends Error {
   constructor(message) {
@@ -183,5 +183,6 @@ export function validateBillExtraction(raw) {
     consumoAnnuoF2: kwh(raw.consumoAnnuoF2),
     consumoAnnuoF3: kwh(raw.consumoAnnuoF3),
     consumoAnnuoTipo: TIPI_CONSUMO_ANNUO.includes(raw.consumoAnnuoTipo) ? raw.consumoAnnuoTipo : null,
+    tipoCliente: TIPI_CLIENTE.includes(raw.tipoCliente) ? raw.tipoCliente : null,
   }
 }

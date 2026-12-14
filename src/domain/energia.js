@@ -166,3 +166,14 @@ export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale
     quotaFissaEsclusa: quotaFissaAttuale,
   }
 }
+
+/** Tipologia di cliente in bolletta: 'domestico' oppure 'altri_usi' (BT altri usi, cioè business). */
+export const TIPI_CLIENTE = ['domestico', 'altri_usi']
+
+/**
+ * Le offerte del catalogo sono offerte business (BT altri usi): per un cliente domestico
+ * il confronto non è applicabile. Se il tipo non è noto il confronto resta disponibile.
+ */
+export function confrontoOfferteApplicabile(tipoCliente) {
+  return tipoCliente !== 'domestico'
+}

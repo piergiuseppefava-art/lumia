@@ -35,6 +35,7 @@ const DEFAULT_INPUTS = {
   quotaFissaAttuale: 180,
   numeroPod: '',
   fonteConsumo: null,   // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
+  tipoCliente: null,    // 'domestico' | 'altri_usi' letto dall'ultima bolletta
 }
 
 export default function App() {

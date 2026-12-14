@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte'
 import { calcCostoOfferta, calcCostoAttuale, fmt } from '../utils/calc'
+import { confrontoOfferteApplicabile } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
@@ -27,6 +28,21 @@ export default function AlertContratto({ inputs, t }) {
   }, [inputs, soglia])
 
   if (chiuso) return null
+
+  // Le offerte del catalogo sono business: a un cliente domestico non si consiglia di passare a una di esse
+  if (!confrontoOfferteApplicabile(inputs.tipoCliente)) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.title}>{t.domesticoTitle}</div>
+            <div className={styles.sub}>{t.domesticoDesc}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const { migliore, risparmioAnno, conviene } = analisi
 

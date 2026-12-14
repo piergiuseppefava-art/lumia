@@ -178,3 +178,26 @@ describe('buildEsgPrompt — score lato server', () => {
     expect(() => validateEsgPayload({ org, answers: { G00: 'assemblea' } })).toThrow(ValidationError)
   })
 })
+
+describe('validateBillExtraction — tipo di cliente', () => {
+  const base = { f1: 89, f2: 77, f3: 83, pc: 0.1994, fornitore: 'Iren', periodo: 'Luglio 2025' }
+
+  it('riconosce un cliente domestico (bolletta Iren "DOMESTICO RESIDENTE")', () => {
+    expect(validateBillExtraction({ ...base, tipoCliente: 'domestico' }).tipoCliente).toBe('domestico')
+  })
+
+  it('riconosce un cliente business (BT altri usi)', () => {
+    expect(validateBillExtraction({ ...base, tipoCliente: 'altri_usi' }).tipoCliente).toBe('altri_usi')
+  })
+
+  it('un valore sconosciuto o assente diventa null', () => {
+    expect(validateBillExtraction({ ...base, tipoCliente: 'DOMESTICO RESIDENTE' }).tipoCliente).toBeNull()
+    expect(validateBillExtraction(base).tipoCliente).toBeNull()
+  })
+
+  it('il prompt chiede la tipologia di cliente', () => {
+    const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    expect(text).toContain('tipoCliente')
+    expect(text).toContain('altri_usi')
+  })
+})

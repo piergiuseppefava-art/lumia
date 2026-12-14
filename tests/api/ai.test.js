@@ -148,6 +148,7 @@ describe('POST /api/ai — task', () => {
       f1: 1200, f2: 400, f3: 300, pc: 0.1785, fornitore: 'Enel', periodo: 'Marzo 2026',
       dataInizio: '2026-03-01', dataFine: '2026-03-31',
       consumoAnnuo: null, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null, consumoAnnuoTipo: null,
+      tipoCliente: null,
     })
   })
 

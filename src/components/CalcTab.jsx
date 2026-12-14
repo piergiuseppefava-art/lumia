@@ -82,6 +82,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         consumoAnnuo: Math.round(annuo.totale),
         fonteConsumo: { fonte: annuo.fonte, giorni: annuo.giorni ?? null, mesi: annuo.mesi ?? null },
         prezzoAttuale: dati.pc || p.prezzoAttuale,
+        tipoCliente: dati.tipoCliente ?? null,
       }
     })
     setBollettaInAttesa(null)

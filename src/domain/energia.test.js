@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun } from './energia.js'
+import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -188,5 +188,33 @@ describe('confronto tra contratto attuale e PUN', () => {
     expect(confronto.costoEnergiaAttuale).toBeCloseTo(1500, 5)
     expect(confronto.costoEnergiaPun).toBeCloseTo(1200, 5)
     expect(confronto.quotaFissaEsclusa).toBe(240)
+  })
+})
+
+// Valori di una bolletta reale (Iren, luglio 2025, cliente domestico residente),
+// verificata a mano: il documento non è nel repository
+const bollettaIrenDomestica = {
+  f1: 89, f2: 77, f3: 83, dataInizio: '2025-07-01', dataFine: '2025-07-31',
+  consumoAnnuo: 3002, consumoAnnuoF1: 836, consumoAnnuoF2: 946, consumoAnnuoF3: 1220,
+  consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'domestico',
+}
+
+describe('bolletta domestica reale (Iren, luglio 2025)', () => {
+  it('usa il consumo annuo stampato in bolletta con le sue fasce', () => {
+    expect(annualizzaConsumo(bollettaIrenDomestica)).toMatchObject({
+      fonte: 'bolletta_annuo', stimato: false, totale: 3002, f1: 836, f2: 946, f3: 1220,
+    })
+  })
+
+  it('per un cliente domestico il confronto con offerte business non è applicabile', () => {
+    expect(confrontoOfferteApplicabile(bollettaIrenDomestica.tipoCliente)).toBe(false)
+  })
+
+  it('per un cliente business (altri usi) il confronto è applicabile', () => {
+    expect(confrontoOfferteApplicabile('altri_usi')).toBe(true)
+  })
+
+  it('se il tipo di cliente non si legge, il confronto resta disponibile', () => {
+    expect(confrontoOfferteApplicabile(null)).toBe(true)
   })
 })
