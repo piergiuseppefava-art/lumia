@@ -55,11 +55,33 @@ function createUpstashLimiter() {
   }
 }
 
-export function createMemoryLimiter({ perIpLimit = PER_IP_LIMIT, windowMs = PER_IP_WINDOW_MS, dailyLimit = DAILY_LIMIT, now = Date.now } = {}) {
+/**
+ * Limitatore in memoria. La mappa degli IP non può crescere senza limite: una voce
+ * nasce solo da una richiesta accettata, e le richieste accettate sono al massimo
+ * dailyLimit al giorno. Oltre maxIpTracciati si eliminano comunque le voci scadute
+ * (tutte le richieste fuori dalla finestra): mai quelle ancora attive, altrimenti chi
+ * ha esaurito il limite verrebbe sbloccato facendo girare richieste da molti IP.
+ */
+export function createMemoryLimiter({
+  perIpLimit = PER_IP_LIMIT,
+  windowMs = PER_IP_WINDOW_MS,
+  dailyLimit = DAILY_LIMIT,
+  now = Date.now,
+  maxIpTracciati = 10_000,
+} = {}) {
   const hits = new Map()
   let day = { start: now(), count: 0 }
 
+  function eliminaScaduti(t) {
+    for (const [ip, timestamps] of hits) {
+      if (timestamps.every((ts) => t - ts >= windowMs)) hits.delete(ip)
+    }
+  }
+
   return {
+    /** Numero di IP in memoria (diagnostica e test). */
+    ipTracciati: () => hits.size,
+
     async check(ip) {
       const t = now()
       const recent = (hits.get(ip) ?? []).filter((ts) => t - ts < windowMs)
@@ -74,8 +96,7 @@ export function createMemoryLimiter({ perIpLimit = PER_IP_LIMIT, windowMs = PER_
       recent.push(t)
       hits.set(ip, recent)
       day.count += 1
-      // Evita la crescita illimitata della mappa in istanze longeve
-      if (hits.size > 10_000) hits.clear()
+      if (hits.size > maxIpTracciati) eliminaScaduti(t)
       return { ok: true }
     },
   }
