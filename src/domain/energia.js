@@ -177,3 +177,17 @@ export const TIPI_CLIENTE = ['domestico', 'altri_usi']
 export function confrontoOfferteApplicabile(tipoCliente) {
   return tipoCliente !== 'domestico'
 }
+
+/** Quota fissa di esempio mostrata finché l'utente non inserisce la propria. */
+export const QUOTA_FISSA_PREDEFINITA = 180
+export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta']
+
+/**
+ * Da dove viene la quota fissa del contratto attuale. Per i dati salvati prima che
+ * l'origine esistesse: 180 € è il valore predefinito, qualunque altro valore l'ha
+ * inserito l'utente.
+ */
+export function origineQuotaFissa({ quotaFissaAttuale, quotaFissaOrigine }) {
+  if (ORIGINI_QUOTA_FISSA.includes(quotaFissaOrigine)) return quotaFissaOrigine
+  return quotaFissaAttuale === QUOTA_FISSA_PREDEFINITA ? 'predefinita' : 'utente'
+}

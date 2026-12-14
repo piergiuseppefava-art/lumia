@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
+import { QUOTA_FISSA_PREDEFINITA } from './domain/energia'
 import { PUN_RIFERIMENTO } from './data/offerte'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
@@ -32,7 +33,8 @@ const DEFAULT_INPUTS = {
   fasceAvanzate: false,
   f1: 9000, f2: 4000, f3: 2000,
   prezzoAttuale: 0.18,
-  quotaFissaAttuale: 180,
+  quotaFissaAttuale: QUOTA_FISSA_PREDEFINITA,
+  quotaFissaOrigine: 'predefinita',   // 'predefinita' | 'utente' | 'bolletta': vedi origineQuotaFissa
   numeroPod: '',
   fonteConsumo: null,   // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
   tipoCliente: null,    // 'domestico' | 'altri_usi' letto dall'ultima bolletta

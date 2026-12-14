@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI } from '../domain/energia'
+import { annualizzaConsumo, confrontoConPun, origineQuotaFissa, MESI_INDICABILI } from '../domain/energia'
 import { fmt, fmtSign, monthLabel } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO } from '../data/offerte'
 import BollettaUpload from './BollettaUpload'
@@ -48,6 +48,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const setNum = (k) => (e) => setInputs((p) => ({ ...p, [k]: toNonNegative(e.target.value) }))
   // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
   const setConsumo = (e) => setInputs((p) => ({ ...p, consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
+  const setQuotaFissa = (e) => setInputs((p) => ({ ...p, quotaFissaAttuale: toNonNegative(e.target.value), quotaFissaOrigine: 'utente' }))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
 
   function toggleFasceAvanzate() {
@@ -202,9 +203,12 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           <div className={styles.field}>
             <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
-              <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setNum('quotaFissaAttuale')} />
+              <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale} min={0} step="1" onChange={setQuotaFissa} />
               <span className={styles.unit}>€/anno</span>
             </div>
+            {origineQuotaFissa(inputs) === 'predefinita' && (
+              <div className={styles.fonteConsumo} role="note">{t.quotaFissaPredefinita}</div>
+            )}
           </div>
           <div className={styles.field}>
             <label>{t.punRiferimentoLabel}</label>

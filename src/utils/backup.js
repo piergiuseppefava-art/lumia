@@ -131,6 +131,7 @@ function inputs(v) {
     numeroPod: str(v.numeroPod, 20),
     fonteConsumo: fonteConsumo(v.fonteConsumo),
     tipoCliente: ['domestico', 'altri_usi'].includes(v.tipoCliente) ? v.tipoCliente : null,
+    ...(['predefinita', 'utente', 'bolletta'].includes(v.quotaFissaOrigine) ? { quotaFissaOrigine: v.quotaFissaOrigine } : {}),
   }
 }
 

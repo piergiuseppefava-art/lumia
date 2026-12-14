@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile } from './energia.js'
+import { annualizzaConsumo, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -216,5 +216,22 @@ describe('bolletta domestica reale (Iren, luglio 2025)', () => {
 
   it('se il tipo di cliente non si legge, il confronto resta disponibile', () => {
     expect(confrontoOfferteApplicabile(null)).toBe(true)
+  })
+})
+
+describe('quota fissa: valore predefinito da verificare', () => {
+  // Bolletta Iren di luglio 2025: quota fissa 14 €/mese, ma l'app mostrava 180 €/anno
+  // senza dire che era un valore di esempio
+  it('una quota fissa mai inserita né letta dalla bolletta è un valore predefinito', () => {
+    expect(origineQuotaFissa({ quotaFissaAttuale: QUOTA_FISSA_PREDEFINITA, quotaFissaOrigine: 'predefinita' })).toBe('predefinita')
+  })
+
+  it('una quota inserita dall\'utente non è più predefinita, anche se vale 180', () => {
+    expect(origineQuotaFissa({ quotaFissaAttuale: 180, quotaFissaOrigine: 'utente' })).toBe('utente')
+  })
+
+  it('dati salvati prima: 180 € è il valore predefinito, un altro valore è dell\'utente', () => {
+    expect(origineQuotaFissa({ quotaFissaAttuale: 180 })).toBe('predefinita')
+    expect(origineQuotaFissa({ quotaFissaAttuale: 168 })).toBe('utente')
   })
 })
