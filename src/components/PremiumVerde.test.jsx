@@ -28,3 +28,16 @@ describe('verdetto sul sovrapprezzo verde', () => {
     expect(rendi([verde(2880), standard(3000)], 'en')).toContain('costs €120,00 less')
   })
 })
+
+describe('costo per tCO₂ evitata', () => {
+  it('verde più cara: costo per tonnellata (120 € / 3,495 t)', () => {
+    // 15.000 kWh × 0,233 kg/kWh = 3,495 t
+    expect(rendi([standard(3000), verde(3120)])).toContain('34,33 €/t')
+  })
+
+  it('verde più economica: "—" con la scritta, mai un costo negativo', () => {
+    const html = rendi([verde(2880), standard(3000)])
+    expect(html).toContain(`— ${T.it.premium.verdeGiaMeno}`)
+    expect(html).not.toMatch(/-\d[\d.,]* €\/t/)
+  })
+})

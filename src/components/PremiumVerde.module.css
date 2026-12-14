@@ -136,3 +136,5 @@
   border: 1px solid rgba(232, 160, 32, 0.15);
   color: var(--amber);
 }
+
+.metricaNota { display: block; font-size: 11px; font-weight: 400; color: var(--text2); margin-top: 2px; }

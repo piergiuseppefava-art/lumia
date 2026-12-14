@@ -78,7 +78,10 @@ export default function PremiumVerde({ inputs, valide, t }) {
         </div>
         <div className={styles.metrica}>
           <div className={styles.metricaLabel}>{t.costoTco2}</div>
-          <div className={styles.metricaVal}>{fmt(costoPertCO2)} €/t</div>
+          {/* Se la verde costa meno, il "costo" per tonnellata sarebbe negativo: non ha senso mostrarlo */}
+          {piuCara
+            ? <div className={styles.metricaVal}>{fmt(costoPertCO2)} €/t</div>
+            : <div className={styles.metricaVal} style={{ color: 'var(--green)' }}>— <span className={styles.metricaNota}>{t.verdeGiaMeno}</span></div>}
         </div>
       </div>
 
