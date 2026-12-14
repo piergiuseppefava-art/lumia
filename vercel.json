@@ -5,11 +5,17 @@
       "maxDuration": 300
     }
   },
+  "trailingSlash": false,
   "rewrites": [
-    {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/inizia", "destination": "/index.html" },
+    { "source": "/benvenuto", "destination": "/index.html" },
+    { "source": "/servizi", "destination": "/index.html" },
+    { "source": "/consumi/calcolo", "destination": "/index.html" },
+    { "source": "/consumi/offerte", "destination": "/index.html" },
+    { "source": "/consumi/storico", "destination": "/index.html" },
+    { "source": "/cer", "destination": "/index.html" },
+    { "source": "/esg", "destination": "/index.html" }
   ],
   "headers": [
     {

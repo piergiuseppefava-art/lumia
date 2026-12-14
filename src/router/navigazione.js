@@ -44,6 +44,19 @@ export function usePosizione() {
 }
 
 /**
+ * Pagina "non trovata" lato client: meta robots noindex finché è mostrata. Sul server gli
+ * indirizzi sconosciuti hanno già 404.html con stato 404; questa copre la navigazione interna.
+ * Restituisce la funzione che toglie il meta.
+ */
+export function metaNoindex(documento = globalThis.document) {
+  const meta = documento.createElement('meta')
+  meta.setAttribute('name', 'robots')
+  meta.setAttribute('content', 'noindex')
+  documento.head.appendChild(meta)
+  return () => documento.head.removeChild(meta)
+}
+
+/**
  * Sposta il focus sul titolo principale della pagina: chi usa un lettore di schermo sente
  * subito dove è arrivato. tabindex -1: focalizzabile dal codice, ma non nel giro del tasto Tab.
  */

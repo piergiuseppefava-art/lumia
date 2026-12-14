@@ -51,6 +51,19 @@ export function percorsoDopoOnboarding(ricerca) {
   return dopo && ROTTE[dopo]?.profilo ? dopo : DOPO_ONBOARDING_PREDEFINITO
 }
 
+/**
+ * Cosa risponde il server a una richiesta di pagina: 'app' (index.html, 200), 'file'
+ * (file statico), 'api' (funzione), 'barra_finale' (redirect senza barra finale) oppure
+ * 'non_trovata' (404.html con stato 404). La usa `vite preview` (vite.config.js); su Vercel
+ * fanno lo stesso le riscritture di vercel.json, verificate contro ROTTE da server.test.js.
+ */
+export function rispostaServer(percorso, esisteFile) {
+  if (percorso === '/api' || percorso.startsWith('/api/')) return 'api'
+  if (percorso.length > 1 && percorso.endsWith('/')) return 'barra_finale'
+  if (ROTTE[percorso]) return 'app'
+  return esisteFile(percorso) ? 'file' : 'non_trovata'
+}
+
 const PER_SERVIZIO = { calc: '/consumi/calcolo', cer: '/cer', esg: '/esg' }
 const PER_SOTTO_SCHEDA = { calc: '/consumi/calcolo', compare: '/consumi/offerte', history: '/consumi/storico' }
 

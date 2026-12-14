@@ -1,8 +1,10 @@
-import { naviga } from '../router/navigazione'
+import { useEffect } from 'react'
+import { naviga, metaNoindex } from '../router/navigazione'
 import styles from './NonTrovata.module.css'
 
 /** Indirizzo sconosciuto: pagina dedicata con i link per tornare, non la landing. */
 export default function NonTrovata({ haProfilo, t }) {
+  useEffect(() => metaNoindex(), [])
   const vai = (destinazione) => (e) => {
     e.preventDefault()
     naviga(destinazione)

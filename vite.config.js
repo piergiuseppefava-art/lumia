@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
+import { rispostaServer } from './src/router/rotte.js'
 
 /**
  * Monta la funzione serverless /api/ai dentro il server di Vite, così `npm run dev` e
@@ -40,6 +42,40 @@ function localApi() {
   }
 }
 
+/**
+ * In `vite preview`, le stesse risposte di Vercel (vercel.json): gli indirizzi dell'app
+ * ricevono index.html, i file e /api/ passano, la barra finale fa redirect, tutto il resto
+ * riceve 404.html con stato 404. Senza, Vite risponderebbe index.html (200) a ogni indirizzo.
+ */
+function instradamentoProduzione() {
+  return {
+    name: 'lumia-instradamento-produzione',
+    configurePreviewServer(server) {
+      const dist = server.config.build.outDir
+      const esisteFile = (percorso) => {
+        try {
+          return statSync(join(dist, decodeURIComponent(percorso))).isFile()
+        } catch {
+          return false
+        }
+      }
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+        const { pathname, search } = new URL(req.url, 'http://lumia.local')
+        const risposta = rispostaServer(pathname, esisteFile)
+        if (risposta === 'barra_finale') {
+          res.writeHead(308, { ...server.config.preview.headers, Location: pathname.replace(/\/+$/, '') + search })
+          return res.end()
+        }
+        if (risposta !== 'non_trovata') return next()
+        // stessi header di sicurezza delle altre risposte (Vite li aggiunge solo dopo questo middleware)
+        res.writeHead(404, { ...server.config.preview.headers, 'Content-Type': 'text/html; charset=utf-8' })
+        res.end(readFileSync(join(dist, '404.html')))
+      })
+    },
+  }
+}
+
 /** Header di sicurezza di produzione (vercel.json), riusati da `vite preview`. */
 function productionHeaders() {
   const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'))
@@ -56,7 +92,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [localApi()],
+    plugins: [localApi(), instradamentoProduzione()],
     preview: {
       headers: productionHeaders(),
     },
