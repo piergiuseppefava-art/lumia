@@ -205,5 +205,8 @@ export function validateBillExtraction(raw) {
     consumoAnnuoF3: kwh(raw.consumoAnnuoF3),
     consumoAnnuoTipo: TIPI_CONSUMO_ANNUO.includes(raw.consumoAnnuoTipo) ? raw.consumoAnnuoTipo : null,
     tipoCliente: TIPI_CLIENTE.includes(raw.tipoCliente) ? raw.tipoCliente : null,
+    // Potenza impegnata in kW: serve a escludere le offerte riservate ad altre potenze
+    potenzaImpegnata: typeof raw.potenzaImpegnata === 'number' && Number.isFinite(raw.potenzaImpegnata)
+      && raw.potenzaImpegnata > 0 && raw.potenzaImpegnata <= 1000 ? raw.potenzaImpegnata : null,
   }
 }

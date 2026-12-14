@@ -51,6 +51,11 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const setPrezzo = (e) => setInputs((p) => ({ ...p, prezzoAttuale: toNonNegative(e.target.value), prezzoBolletta: null }))
   const setQuotaFissa = (e) => setInputs((p) => ({ ...p, quotaFissaAttuale: toNonNegative(e.target.value), quotaFissaOrigine: 'utente' }))
   const setPod = (e) => setInputs((p) => ({ ...p, numeroPod: e.target.value }))
+  // Potenza impegnata: vuota = non nota (le offerte con limiti di potenza restano, con una nota)
+  const setPotenza = (e) => {
+    const v = parseFloat(e.target.value)
+    setInputs((p) => ({ ...p, potenzaImpegnata: Number.isFinite(v) && v > 0 ? v : null }))
+  }
 
   function toggleFasceAvanzate() {
     setInputs((p) => {
@@ -97,6 +102,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
           ? { quotaFissaAttuale: Math.round(dati.quotaFissaAnnua * 100) / 100, quotaFissaOrigine: 'bolletta' }
           : {}),
         tipoCliente: dati.tipoCliente ?? null,
+        ...(dati.potenzaImpegnata != null ? { potenzaImpegnata: dati.potenzaImpegnata } : {}),
       }
     })
     setBollettaInAttesa(null)
@@ -114,7 +120,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     if (annuo) applicaConsumoAnnuo(bollettaInAttesa, annuo)
   }
 
-  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo, prezzoBolletta } = inputs
+  const { consumoAnnuo, fasceAvanzate, f1, f2, f3, prezzoAttuale, quotaFissaAttuale, numeroPod, fonteConsumo, prezzoBolletta, potenzaImpegnata } = inputs
   const fonteLabel = fonteConsumo ? t.fonteConsumo[fonteConsumo.fonte]?.(fonteConsumo) : null
 
   // Solo componente energia su entrambi i lati: il PUN non ha quota fissa
@@ -247,6 +253,14 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         <div className={styles.field}>
           <label htmlFor={`${uid}-pod`}>{t.pod}<span className={styles.fsub}>{t.podSub}</span></label>
           <input id={`${uid}-pod`} type="text" value={numeroPod} onChange={setPod} placeholder="IT001Exxxxxxxxx" />
+        </div>
+        <div className={styles.field}>
+          <label htmlFor={`${uid}-potenza`}>{t.potenzaImpegnata}</label>
+          <div className={styles.inputWrap}>
+            <input id={`${uid}-potenza`} type="number" value={potenzaImpegnata ?? ''} min={0} step="0.5" onChange={setPotenza} />
+            <span className={styles.unit}>kW</span>
+          </div>
+          <div className={styles.hint}>{t.potenzaImpegnataHint}</div>
         </div>
 
         <div className={styles.divider} />

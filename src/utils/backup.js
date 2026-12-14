@@ -129,6 +129,7 @@ function inputs(v) {
     prezzoAttuale: pos(v.prezzoAttuale, 0.18),
     quotaFissaAttuale: pos(v.quotaFissaAttuale, 0),
     numeroPod: str(v.numeroPod, 20),
+    potenzaImpegnata: typeof v.potenzaImpegnata === 'number' && v.potenzaImpegnata > 0 && v.potenzaImpegnata <= 1000 ? v.potenzaImpegnata : null,
     fonteConsumo: fonteConsumo(v.fonteConsumo),
     tipoCliente: ['domestico', 'altri_usi'].includes(v.tipoCliente) ? v.tipoCliente : null,
     ...(['predefinita', 'utente', 'bolletta'].includes(v.quotaFissaOrigine) ? { quotaFissaOrigine: v.quotaFissaOrigine } : {}),

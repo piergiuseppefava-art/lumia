@@ -243,3 +243,24 @@ describe('validateBillExtraction — prezzo e quota fissa (bolletta Iren, luglio
     expect(text).not.toContain('"pc"')
   })
 })
+
+describe('validateBillExtraction — potenza impegnata (bolletta Iren: 3,0 kW)', () => {
+  const base = { f1: 89, f2: 77, f3: 83, fornitore: 'Iren', periodo: 'Luglio 2025' }
+
+  it('estrae la potenza impegnata in kW', () => {
+    expect(validateBillExtraction({ ...base, potenzaImpegnata: 3.0 }).potenzaImpegnata).toBe(3)
+  })
+
+  it('valori assenti, nulli o fuori scala diventano null', () => {
+    expect(validateBillExtraction(base).potenzaImpegnata).toBeNull()
+    expect(validateBillExtraction({ ...base, potenzaImpegnata: 0 }).potenzaImpegnata).toBeNull()
+    expect(validateBillExtraction({ ...base, potenzaImpegnata: 3000 }).potenzaImpegnata).toBeNull()
+    expect(validateBillExtraction({ ...base, potenzaImpegnata: '3 kW' }).potenzaImpegnata).toBeNull()
+  })
+
+  it('il prompt chiede la potenza impegnata, non quella disponibile', () => {
+    const text = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    expect(text).toContain('potenzaImpegnata')
+    expect(text).toContain('potenza disponibile')
+  })
+})
