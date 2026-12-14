@@ -27,6 +27,8 @@ export default function PremiumVerde({ inputs, valide, t }) {
   if (!analisi) return null
 
   const { miglioreVerde, miglioreNonVerde, premiumMese, premiumAnno, co2Evitata, costoPertCO2 } = analisi
+  // Il sovrapprezzo può essere negativo: la verde più economica costa meno della standard
+  const piuCara = premiumAnno > 0
   const conveniente = premiumAnno < 500
 
   return (
@@ -81,9 +83,11 @@ export default function PremiumVerde({ inputs, valide, t }) {
       </div>
 
       <div className={`${styles.verdetto} ${conveniente ? styles.verdettoPro : styles.verdettoNeutro}`}>
-        {conveniente
-          ? t.verdettoPro(fmt(premiumAnno), fmt(premiumAnno / 12))
-          : t.verdettoNeutro(fmt(premiumAnno))
+        {!piuCara
+          ? t.verdettoMeno(fmt(-premiumAnno), fmt(-premiumMese))
+          : conveniente
+            ? t.verdettoPro(fmt(premiumAnno), fmt(premiumMese))
+            : t.verdettoNeutro(fmt(premiumAnno))
         }
       </div>
     </div>
