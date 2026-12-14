@@ -54,6 +54,12 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Backup validati.** Un file importato viene ricostruito campo per campo prima di essere salvato.
 - **Dipendenze controllate.** `npm audit` gira in CI e risulta pulito.
 
+### Limiti noti della protezione
+
+- **L'header `Origin` non autentica nessuno.** Blocca l'uso dell'endpoint da altri siti tramite il browser dei loro visitatori, perché è il browser a impostarlo. Un client non-browser (curl, uno script) può però inviare l'`Origin` dell'app e superare il controllo. Contro questi client restano il rate limiting per IP e il tetto giornaliero.
+- **Il tetto giornaliero globale può essere esaurito da pochi IP.** Il limite per IP è di 20 richieste ogni 10 minuti, cioè fino a 2.880 al giorno, mentre il tetto globale è di 300 (`AI_DAILY_LIMIT`). Un solo IP può quindi consumarlo in circa due ore e mezza, rendendo le funzioni AI indisponibili a tutti fino al giorno dopo. Il tetto protegge i costi, non la disponibilità.
+- **Nessuna identità utente.** L'app non ha account: non esiste una quota per utente, solo per IP, e più utenti dietro lo stesso IP (per esempio un ufficio) condividono lo stesso limite.
+
 ## Qualità
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100

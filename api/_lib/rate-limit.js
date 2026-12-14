@@ -6,6 +6,10 @@ import { Redis } from '@upstash/redis'
  *  - per IP: 20 richieste ogni 10 minuti (sliding window)
  *  - globale: tetto giornaliero di richieste AI, a protezione dei costi
  *
+ * Limite noto: non esiste un tetto giornaliero per IP. Il tetto globale protegge
+ * i costi ma può essere esaurito da pochi IP (uno solo, in circa due ore e mezza),
+ * rendendo l'AI indisponibile a tutti fino al giorno dopo. Vedi README.
+ *
  * Con Upstash configurato i contatori sono condivisi tra tutte le istanze.
  * Senza Upstash (sviluppo locale o configurazione mancante) si usa un
  * limitatore in memoria per istanza: meno preciso, ma l'endpoint non

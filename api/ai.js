@@ -17,7 +17,7 @@ import { buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_lib/prompts.
  * usata come proxy generico verso il modello.
  *
  * Body: { task: 'bill-extract' | 'cer-document' | 'esg-report', payload: {...} }
- * Risposta OK:     { data } | { text } | { text, score }
+ * Risposta OK:     { data } | { text, truncated } | { text, score, truncated }
  * Risposta errore: { error: { code, message } }
  */
 
@@ -102,8 +102,15 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
       return fail(res, 405, 'method_not_allowed', 'Metodo non consentito', { Allow: 'POST' })
     }
 
-    // Solo il frontend dell'app può chiamare l'endpoint (difesa contro l'uso cross-site;
-    // i client non-browser sono contenuti dal rate limiting e dal tetto giornaliero)
+    // Controllo dell'origine: impedisce a ALTRI SITI di usare l'endpoint dal browser dei
+    // loro visitatori (il browser imposta Origin e non lascia falsificarlo).
+    //
+    // LIMITE NOTO: non è un'autenticazione. Un client non-browser (curl, script) può
+    // inviare qualunque header Origin, compreso quello dell'app. Contro questi client
+    // restano solo il rate limiting per IP e il tetto giornaliero globale, e il tetto
+    // può essere esaurito da pochi IP: con 20 richieste ogni 10 minuti un solo IP
+    // arriva in teoria a 2.880 richieste al giorno, contro un tetto di 300.
+    // Vedi README, "Limiti noti della protezione".
     const origin = req.headers.origin
     if (!origin || !allowedOrigins(env).has(origin)) {
       return fail(res, 403, 'forbidden_origin', 'Origine non autorizzata')
