@@ -1,15 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { calcCostoRiferimentoPun, calcCostoAttuale, fmt, fmtSign, etichettaMese, dataIt } from './calc.js'
+import { calcCostoRiferimentoPun, fmt, fmtSign, etichettaMese, dataIt } from './calc.js'
 
 // PUN fisso per i test: i risultati non dipendono dal valore di riferimento dell'app
 const PUN = 0.1195
-
-describe('calcCostoAttuale', () => {
-  it('calcola il costo del contratto attuale con quota fissa', () => {
-    // 50000 * 0.18 + 150 = 9150
-    expect(calcCostoAttuale(50000, 0.18, 150)).toBeCloseTo(9150, 5)
-  })
-})
 
 describe('calcCostoRiferimentoPun', () => {
   it('calcola il costo di riferimento al solo PUN', () => {

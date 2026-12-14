@@ -17,6 +17,17 @@ export function etichettaOfferta(offerta, notaSpreadNonIndicato) {
   return offerta.spreadNonIndicato ? `${nome} (${notaSpreadNonIndicato})` : nome
 }
 
+/**
+ * Contratto attuale contro la migliore offerta valida: usato dall'avviso contratto e dal
+ * riquadro "Risparmio potenziale", così i due numeri coincidono sempre.
+ * Costo attuale sulla stessa base delle offerte: consumo × prezzo (regola A) + quota fissa di vendita.
+ */
+export function confrontoContrattoAttuale({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0 }, migliore) {
+  if (!migliore) return null
+  const costoAttuale = consumoAnnuo * prezzoAttuale + quotaFissaAttuale
+  return { costoAttuale, risparmioAnno: costoAttuale - migliore.costoAnnuo }
+}
+
 /** Righe mostrate nella classifica, dopo i filtri. */
 export const OFFERTE_MOSTRATE = 20
 

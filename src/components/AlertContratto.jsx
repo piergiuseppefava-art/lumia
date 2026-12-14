@@ -1,8 +1,8 @@
 import { useId, useMemo, useState } from 'react'
 import { PUN_RIFERIMENTO } from '../data/riferimenti'
-import { calcCostoAttuale, fmt } from '../utils/calc'
+import { fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, etichettaOfferta, oggiIso } from '../domain/offerte'
+import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
 import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
@@ -15,13 +15,13 @@ export default function AlertContratto({ inputs, t }) {
   // Migliore tra TUTTE le offerte valide per l'utente (scadenza, consumo, potenza), senza filtri
   const analisi = useMemo(() => {
     if (!catalogo) return null
-    const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale, potenzaImpegnata } = inputs
+    const { consumoAnnuo, potenzaImpegnata } = inputs
     const { migliore } = classificaOfferte(catalogo.offerte, {
       consumoAnnuo, potenzaImpegnata, oggi: oggiIso(), pun: PUN_RIFERIMENTO,
     })
-    if (!migliore) return null
-    const risparmioAnno = calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale) - migliore.costoAnnuo
-    return { migliore, risparmioAnno, conviene: risparmioAnno >= soglia }
+    const confronto = confrontoContrattoAttuale(inputs, migliore)
+    if (!confronto) return null
+    return { migliore, risparmioAnno: confronto.risparmioAnno, conviene: confronto.risparmioAnno >= soglia }
   }, [catalogo, inputs, soglia])
 
   if (chiuso) return null

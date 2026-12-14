@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
-  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, OFFERTE_MOSTRATE,
+  offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, OFFERTE_MOSTRATE,
 } from './offerte.js'
 
 const PUN = 0.12
@@ -157,5 +157,23 @@ describe('etichetta dell\'offerta', () => {
     expect(etichettaOfferta(edison, 'spread non indicato nella fonte'))
       .toBe('Edison Energia S.p.A. — Edison World Business Luce (spread non indicato nella fonte)')
     expect(etichettaOfferta(offerta({ fornitore: 'A2A', nome: 'Fissa' }), 'spread non indicato nella fonte')).toBe('A2A — Fissa')
+  })
+})
+
+describe('confronto con il contratto attuale', () => {
+  const contratto = { consumoAnnuo: 15000, prezzoAttuale: 0.2, quotaFissaAttuale: 145.2 }
+
+  it('risparmio annuo passando alla migliore offerta valida', () => {
+    const migliore = { costoAnnuo: 2700 }
+    // contratto: 15.000 × 0,2 + 145,2 = 3.145,2
+    expect(confrontoContrattoAttuale(contratto, migliore)).toEqual({ costoAttuale: 3145.2, risparmioAnno: expect.closeTo(445.2, 6) })
+  })
+
+  it('risparmio negativo se il contratto attuale costa già meno', () => {
+    expect(confrontoContrattoAttuale(contratto, { costoAnnuo: 3200 }).risparmioAnno).toBeCloseTo(-54.8, 6)
+  })
+
+  it('nessuna offerta valida: nessun confronto', () => {
+    expect(confrontoContrattoAttuale(contratto, null)).toBeNull()
   })
 })

@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, etichettaOfferta, notaPotenza, oggiIso } from '../domain/offerte'
-import { FATTORE_PERDITE_BT, statoTipoCliente } from '../domain/energia'
+import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso } from '../domain/offerte'
+import { FATTORE_PERDITE_BT, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
 import styles from './CompareTab.module.css'
@@ -127,8 +127,8 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
   }), [catalogo, consumoAnnuo, potenzaImpegnata, soloVerde, tipo])
 
   const mostrate = classifica?.mostrate ?? []
-  const best = mostrate[0]?.costoAnnuo ?? 0
-  const worst = mostrate[mostrate.length - 1]?.costoAnnuo ?? 0
+  // Stesso confronto dell'avviso contratto: migliore offerta valida, senza filtri
+  const contratto = classifica && confrontoContrattoAttuale(inputs, classifica.migliore)
   const maxCost = Math.max(...mostrate.map((r) => r.costoAnnuo), 0.01)
 
   const strategia = classifica?.migliorFissa && classifica?.migliorIndicizzata && {
@@ -197,15 +197,23 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
           </div>
         </div>
 
-        {mostrate.length > 1 && (
+        {contratto && (
           <div className={styles.summaryCard}>
             <div className={styles.cardTitle}>{t.risparmio}</div>
-            <div className={styles.bigNum} style={{ color: 'var(--green)' }}>
-              +{fmt(worst - best)} €/anno
-            </div>
-            <div className={styles.bigSub}>
-              {t.scegliendo(etichettaOfferta(mostrate[0], t.spreadNonIndicato))}
-            </div>
+            {!confrontoOfferteApplicabile(inputs.tipoCliente) ? (
+              <div className={styles.bigSub}>{t.risparmioNonApplicabile}</div>
+            ) : contratto.risparmioAnno > 0 ? (
+              <>
+                <div className={styles.bigNum} style={{ color: 'var(--green)' }}>
+                  +{fmt(contratto.risparmioAnno)} €/anno
+                </div>
+                <div className={styles.bigSub}>
+                  {t.risparmioRispettoAttuale(etichettaOfferta(classifica.migliore, t.spreadNonIndicato), fmt(contratto.costoAttuale))}
+                </div>
+              </>
+            ) : (
+              <div className={styles.bigSub}>{t.nessunRisparmio(fmt(-contratto.risparmioAnno))}</div>
+            )}
           </div>
         )}
 

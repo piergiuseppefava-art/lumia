@@ -2,10 +2,6 @@ export function calcCostoRiferimentoPun(consumoAnnuo, punRiferimento) {
   return consumoAnnuo * punRiferimento
 }
 
-export function calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0) {
-  return consumoAnnuo * prezzoAttuale + quotaFissaAttuale
-}
-
 const formatters = new Map()
 
 /** Formato numerico italiano con separatore delle migliaia: 12345.6 → "12.345,60". */
