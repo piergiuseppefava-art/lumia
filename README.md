@@ -14,7 +14,7 @@ Lumia aiuta le piccole e medie imprese italiane in tre decisioni: **quale offert
 
 | Modulo | Cosa fa |
 |---|---|
-| **Consumi & Offerte** | Estrae i consumi F1/F2/F3 da una bolletta (PDF o foto) con l'AI. Confronta il contratto attuale con il PUN di riferimento e classifica 16 offerte business reali per costo annuo. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
+| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e classifica 16 offerte business reali per costo annuo. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
 | **CER Navigator** | Procedura guidata per costituire una Comunità Energetica Rinnovabile. Genera con l'AI statuto, regolamento, lettera al distributore e checklist GSE, esportabili in PDF, e segue l'avanzamento dello stato della CER. |
 | **ESG Scoring** | Questionario di 40 indicatori ispirato alle linee guida MEF-ABI, con precompilazione dai dati già inseriti. Calcola lo scoring E/S/G con classe A–E e genera un report per la banca, esportabile in PDF. |
 
@@ -153,6 +153,10 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 ### Confronto con il PUN
 
 Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
+
+### Fasce orarie
+
+Le fasce F1/F2/F3 servono solo a inserire il consumo: vengono sommate nel consumo annuo totale. Il calcolatore e il confronto offerte usano il totale e un prezzo medio per offerta, anche per le offerte triorarie, perché i dati delle offerte non contengono i prezzi per fascia. Un'azienda che consuma soprattutto in F3 può quindi trovare un'offerta trioraria più conveniente di quanto mostrato.
 
 ### Storico
 
