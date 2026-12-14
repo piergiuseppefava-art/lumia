@@ -133,13 +133,22 @@ function fonteConsumo(v) {
 }
 
 function history(v) {
-  return list(v, 24).filter(isObj).map((h) => ({
-    id: num(h.id, Date.now()),
-    label: str(h.label, 20),
-    consumoAnnuo: num(h.consumoAnnuo),
-    costoAttuale: num(h.costoAttuale),
-    costoPunRiferimento: num(h.costoPunRiferimento),
-  }))
+  return list(v, 24).filter(isObj).map((h) => {
+    const base = { id: num(h.id, Date.now()), label: str(h.label, 20), consumoAnnuo: num(h.consumoAnnuo) }
+    if (h.versioneCalcolo === 2 && typeof h.periodo === 'string' && /^\d{4}-\d{2}$/.test(h.periodo)) {
+      return {
+        ...base,
+        periodo: h.periodo,
+        costoEnergiaAttuale: num(h.costoEnergiaAttuale),
+        costoEnergiaPun: num(h.costoEnergiaPun),
+        differenza: num(h.differenza),
+        quotaFissa: num(h.quotaFissa),
+        versioneCalcolo: 2,
+      }
+    }
+    // Voce del calcolo precedente: conservata, mostrata come non confrontabile
+    return { ...base, costoAttuale: num(h.costoAttuale), costoPunRiferimento: num(h.costoPunRiferimento) }
+  })
 }
 
 /**

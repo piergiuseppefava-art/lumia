@@ -154,6 +154,10 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 
 Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
 
+### Storico
+
+Ogni salvataggio registra la stima annua del periodo (mese), sulla sola componente energia; salvare di nuovo nello stesso mese aggiorna la voce. Lo storico mostra l'ultima stima, la variazione rispetto al periodo precedente e l'andamento: le stime annue non vengono mai sommate. Le voci salvate con il calcolo precedente (quota fissa inclusa nel confronto) restano in tabella ma sono escluse dal riepilogo.
+
 ### Scoring ESG
 
 Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcolato con la stessa funzione nel browser e sul server. Ogni indicatore vale peso × 10 punti; il punteggio di ciascuna dimensione E, S e G è la percentuale dei punti ottenuti sul massimo applicabile.

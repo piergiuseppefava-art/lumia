@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { useStorage } from './hooks/useStorage'
-import { calcCostoAttuale, calcCostoRiferimentoPun, monthLabel } from './utils/calc'
+import { creaVoceStorico, registraNelloStorico } from './domain/storico'
 import { PUN_RIFERIMENTO } from './data/offerte'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
@@ -56,10 +56,11 @@ export default function App() {
     document.documentElement.lang = lang
   }, [lang])
 
-  // Reset silenzioso: lo storico salvato col vecchio formato (kWh/cost/pun mensili per fascia)
-  // non è più compatibile col nuovo modello (consumoAnnuo/costoAttuale/costoPunRiferimento).
+  // Reset silenzioso: lo storico salvato col primo formato (kWh/cost/pun mensili per fascia)
+  // non è compatibile. Le voci con costoAttuale (calcolo con quota fissa) restano e vengono
+  // mostrate come non confrontabili; quelle nuove hanno costoEnergiaAttuale.
   useEffect(() => {
-    if (history.some((h) => h.costoAttuale === undefined)) {
+    if (history.some((h) => h.costoAttuale === undefined && h.costoEnergiaAttuale === undefined)) {
       setHistory([])
     }
     // Intenzionale: deve girare una sola volta al mount per migrare/pulire lo storico
@@ -112,12 +113,9 @@ export default function App() {
 
   function handleSave() {
     const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale } = inputs
-    const costoAttuale = Math.round(calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale) * 100) / 100
-    const costoPunRiferimento = Math.round(calcCostoRiferimentoPun(consumoAnnuo, PUN_RIFERIMENTO) * 100) / 100
-    setHistory((prev) => [
-      { id: Date.now(), label: monthLabel(), consumoAnnuo: Math.round(consumoAnnuo), costoAttuale, costoPunRiferimento },
-      ...prev.slice(0, 23),
-    ])
+    // Un solo salvataggio per periodo: salvare di nuovo nello stesso mese sovrascrive
+    const voce = creaVoceStorico({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale }, PUN_RIFERIMENTO)
+    setHistory((prev) => registraNelloStorico(prev, voce))
     store.aggiornaConsumoAnnuo({ tipo: 'salvataggio', kwh: Math.round(consumoAnnuo), fonte: inputs.fonteConsumo?.fonte ?? null })
     setSavedMsg(true)
     setTimeout(() => setSavedMsg(false), 2000)

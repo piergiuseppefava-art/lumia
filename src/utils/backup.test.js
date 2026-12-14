@@ -48,6 +48,13 @@ describe('parseBackup', () => {
     expect(org).toMatchObject({ consumoAnnuoDichiarato: 15000, fonteConsumoAnnuo: 'periodo', consumoDaVerificare: false })
   })
 
+  it('conserva le voci dello storico nel formato attuale e marca le vecchie come calcolo precedente', () => {
+    const voce = { id: 2, periodo: '2026-03', label: 'mar 2026', consumoAnnuo: 15000, costoEnergiaAttuale: 2100, costoEnergiaPun: 1800, differenza: 300, quotaFissa: 180, versioneCalcolo: 2 }
+    const data = parseBackup(JSON.stringify({ ...validBackup, eb_history: [voce, validBackup.eb_history[0]] }))
+    expect(data.eb_history[0]).toEqual(voce)
+    expect(data.eb_history[1]).not.toHaveProperty('versioneCalcolo')
+  })
+
   it('ignora chiavi __proto__ nel JSON (prototype pollution)', () => {
     const text = '{"_version":1,"eb_organization":{"id":"a","nome":"x","__proto__":{"polluted":true},' +
       '"esg":{"risposte":{"__proto__":{"polluted":true},"E06":true}}}}'

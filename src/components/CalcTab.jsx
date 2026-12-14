@@ -110,7 +110,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const co2AnnoTon = co2AnnoKg / 1000
   const co2MeseKg = co2AnnoKg / 12
 
-  const statusColor = Math.abs(deltaAnno) < 70 ? 'var(--text2)' : deltaAnno > 0 ? 'var(--green)' : 'var(--red)'
+  // Differenza positiva = l'energia costa più del PUN (rosso), negativa = meno (verde), come nello storico
+  const statusColor = Math.abs(deltaAnno) < 70 ? 'var(--text2)' : deltaAnno > 0 ? 'var(--red)' : 'var(--green)'
   const statusLabel = Math.abs(deltaAnno) < 70 ? t.tariffeSim : deltaAnno > 0 ? t.risparmio : t.conveniente
 
   return (
