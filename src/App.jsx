@@ -3,7 +3,7 @@ import { risolviRotta, percorsoDopoOnboarding, percorsoServizio, percorsoSottoSc
 import { naviga, usePosizione, useTitoloEFocus } from './router/navigazione'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
-import { QUOTA_FISSA_PREDEFINITA, campiDaInserire } from './domain/energia'
+import { INPUTS_INIZIALI, campiDaInserire, campiDiEsempio } from './domain/energia'
 import { PUN_RIFERIMENTO } from './data/riferimenti'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
@@ -31,27 +31,13 @@ function TabFallback() {
   return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text3)' }} aria-busy="true">…</div>
 }
 
-const DEFAULT_INPUTS = {
-  consumoAnnuo: 15000,
-  fasceAvanzate: false,
-  f1: 9000, f2: 4000, f3: 2000,
-  prezzoAttuale: 0.18,
-  quotaFissaAttuale: QUOTA_FISSA_PREDEFINITA,
-  quotaFissaOrigine: 'predefinita',   // 'predefinita' | 'utente' | 'bolletta': vedi origineQuotaFissa
-  numeroPod: '',
-  potenzaImpegnata: null, // kW, dalla bolletta o inserita dall'utente
-  fonteConsumo: null,   // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
-  tipoCliente: null,    // 'domestico' | 'altri_usi' letto dall'ultima bolletta
-  prezzoBolletta: null, // da dove viene prezzoAttuale se letto dalla bolletta: vedi prezzoEnergiaDaBolletta
-  daInserire: [],       // valori non letti dall'ultima bolletta: vedi inputsDaBolletta
-}
 
 export default function App() {
   const [storedLang, setLang] = useStorage('eb_lang', 'it')
   const lang = storedLang === 'en' ? 'en' : 'it'
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profileModalOpen, setProfileModalOpen] = useState(false)
-  const [inputs, setInputs] = useStorage('eb_inputs', DEFAULT_INPUTS)
+  const [inputs, setInputs] = useStorage('eb_inputs', INPUTS_INIZIALI)
   const [history, setHistory] = useStorage('eb_history', [])
   const [savedMsg, setSavedMsg] = useState(false)
   const [org, store] = useOrganization()
@@ -94,7 +80,7 @@ export default function App() {
   function handleResetAll() {
     store.reset()
     setHistory([])
-    setInputs(DEFAULT_INPUTS)
+    setInputs(INPUTS_INIZIALI)
     setProfileModalOpen(false)
     naviga('/', { sostituisci: true })
   }
@@ -112,8 +98,8 @@ export default function App() {
   }
 
   function handleSave() {
-    // Senza prezzo non c'è niente da salvare (il pulsante non è mostrato)
-    if (campiDaInserire(inputs, 'confrontoPun').length > 0) return
+    // Senza prezzo, o con valori di esempio, non c'è niente da salvare (il pulsante non è mostrato)
+    if (campiDaInserire(inputs, 'confrontoPun').length > 0 || campiDiEsempio(inputs, 'confrontoPun').length > 0) return
     const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale } = inputs
     // Un solo salvataggio per periodo: salvare di nuovo nello stesso mese sovrascrive
     const voce = creaVoceStorico({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale }, PUN_RIFERIMENTO)

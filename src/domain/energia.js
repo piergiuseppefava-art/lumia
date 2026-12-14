@@ -192,26 +192,61 @@ export function confrontoOfferteApplicabile(tipoCliente) {
   return tipoCliente !== 'domestico'
 }
 
-/** Quota fissa di esempio mostrata finché l'utente non inserisce la propria. */
-export const QUOTA_FISSA_PREDEFINITA = 180
-export const ORIGINI_QUOTA_FISSA = ['predefinita', 'utente', 'bolletta', 'da_inserire']
+/**
+ * Valori di esempio: al primo avvio il calcolatore mostra numeri plausibili, ma non sono
+ * dati dell'azienda. Finché uno di questi resta un esempio (`inputs.valoriEsempio`) i
+ * risultati che ne dipendono mostrano i numeri senza verdetti (CAMPI_RICHIESTI).
+ * Smette di essere un esempio quando l'utente lo scrive o arriva da una bolletta.
+ */
+export const VALORI_ESEMPIO = { consumoAnnuo: 15000, prezzoAttuale: 0.18, quotaFissaAttuale: 180 }
+export const CAMPI_ESEMPIO = Object.keys(VALORI_ESEMPIO)
+
+/** Origine della quota fissa quando non è un esempio. */
+export const ORIGINI_QUOTA_FISSA = ['utente', 'bolletta', 'da_inserire']
+
+/** Dati del calcolatore al primo avvio (e dopo "cancella tutto"). */
+export const INPUTS_INIZIALI = {
+  ...VALORI_ESEMPIO,
+  valoriEsempio: CAMPI_ESEMPIO,
+  fasceAvanzate: false,
+  f1: 9000, f2: 4000, f3: 2000, // somma = consumo di esempio
+  quotaFissaOrigine: null, // 'utente' | 'bolletta' | 'da_inserire'; null finché è un esempio: vedi origineQuotaFissa
+  numeroPod: '',
+  potenzaImpegnata: null, // kW, dalla bolletta o inserita dall'utente
+  fonteConsumo: null,     // { fonte: 'bolletta_annuo' | 'periodo' | 'utente', giorni, mesi } se il consumo viene da una bolletta
+  tipoCliente: null,      // 'domestico' | 'altri_usi' letto dall'ultima bolletta
+  prezzoBolletta: null,   // da dove viene prezzoAttuale se letto dalla bolletta: vedi prezzoEnergiaDaBolletta
+  daInserire: [],         // valori non letti dall'ultima bolletta: vedi inputsDaBolletta
+}
+
+const eEsempio = (inputs, campo) => (inputs.valoriEsempio ?? []).includes(campo)
+
+/** Il valore non è più un esempio (l'utente l'ha scritto). */
+export function senzaEsempio(inputs, campo) {
+  return Array.isArray(inputs.valoriEsempio)
+    ? { ...inputs, valoriEsempio: inputs.valoriEsempio.filter((c) => c !== campo) }
+    : inputs
+}
 
 /**
  * Da dove viene il prezzo del contratto attuale: la voce della bolletta usata
  * (prezzoEnergiaDaBolletta: 'box' | 'vendita_meno_dispacciamento' | 'righe_dettaglio'),
- * null se la bolletta non lo riporta, 'utente' se non viene da una bolletta
- * (conValoreInserito azzera prezzoBolletta quando l'utente scrive il prezzo).
+ * null se la bolletta non lo riporta, 'esempio' finché è il valore di esempio, altrimenti
+ * 'utente' (conValoreInserito azzera prezzoBolletta quando l'utente scrive il prezzo).
  */
-export function fontePrezzo({ prezzoBolletta }) {
-  return prezzoBolletta ? prezzoBolletta.fonte ?? null : 'utente'
+export function fontePrezzo(inputs) {
+  if (eEsempio(inputs, 'prezzoAttuale')) return 'esempio'
+  return inputs.prezzoBolletta ? inputs.prezzoBolletta.fonte ?? null : 'utente'
 }
 
 /**
- * Da dove viene la quota fissa del contratto attuale. I dati salvati prima che l'origine
- * esistesse la ricevono dall'aggiornamento 4 → 5 (src/store/archivio.js).
+ * Da dove viene la quota fissa del contratto attuale: 'esempio' | 'utente' | 'bolletta' |
+ * 'da_inserire'. I dati salvati prima la ricevono dagli aggiornamenti 4 → 5 e 6 → 7
+ * (src/store/archivio.js).
  */
-export function origineQuotaFissa({ quotaFissaOrigine }) {
-  return ORIGINI_QUOTA_FISSA.includes(quotaFissaOrigine) ? quotaFissaOrigine : 'utente'
+export function origineQuotaFissa(inputs) {
+  if (eEsempio(inputs, 'quotaFissaAttuale')) return 'esempio'
+  return ORIGINI_QUOTA_FISSA.includes(inputs.quotaFissaOrigine) ? inputs.quotaFissaOrigine : 'utente'
 }
 
 /**
@@ -284,18 +319,26 @@ export function statoTipoCliente(tipoCliente) {
  */
 export const CAMPI_DA_BOLLETTA = ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente']
 
-/** Risultati e valori da cui dipendono: finché uno di questi è da inserire il risultato non si mostra. */
+/**
+ * Risultati e valori da cui dipendono. Finché uno di questi è da inserire il risultato non
+ * si mostra; finché uno è un valore di esempio si mostrano i numeri ma nessun verdetto.
+ */
 export const CAMPI_RICHIESTI = {
   // costo attuale e differenza col PUN: solo energia, la quota fissa è esclusa
-  confrontoPun: ['prezzoAttuale'],
+  confrontoPun: ['consumoAnnuo', 'prezzoAttuale'],
   // avviso contratto e risparmio potenziale: costo completo, offerte valide per potenza e tipo cliente
-  confrontoOfferte: ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'],
+  confrontoOfferte: ['consumoAnnuo', 'prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'],
 }
 
 /** I valori da inserire che servono a un risultato ('confrontoPun' | 'confrontoOfferte'). */
 export function campiDaInserire(inputs, risultato) {
   const mancanti = inputs.daInserire ?? []
   return CAMPI_RICHIESTI[risultato].filter((campo) => mancanti.includes(campo))
+}
+
+/** I valori di esempio che entrano in un risultato ('confrontoPun' | 'confrontoOfferte'). */
+export function campiDiEsempio(inputs, risultato) {
+  return CAMPI_RICHIESTI[risultato].filter((campo) => eEsempio(inputs, campo))
 }
 
 /** Senza prezzo né quota fissa non si calcola niente: cancellarli li rende di nuovo da inserire. */
@@ -306,7 +349,7 @@ export function conValoreInserito(inputs, campo, valore) {
   const altri = (inputs.daInserire ?? []).filter((c) => c !== campo)
   const daInserire = valore === null && SEMPRE_NECESSARI.includes(campo) ? [...altri, campo] : altri
   return {
-    ...inputs,
+    ...senzaEsempio(inputs, campo),
     [campo]: valore,
     daInserire: CAMPI_DA_BOLLETTA.filter((c) => daInserire.includes(c)),
     ...(campo === 'prezzoAttuale' ? { prezzoBolletta: null } : {}),
@@ -334,6 +377,7 @@ export function inputsDaBolletta(precedenti, dati, annuo) {
     ...precedenti,
     ...valori,
     daInserire: CAMPI_DA_BOLLETTA.filter((c) => valori[c] === null),
+    valoriEsempio: [], // consumo, prezzo e quota ora vengono dalla bolletta (o sono da inserire)
     quotaFissaOrigine: quota !== null ? 'bolletta' : 'da_inserire',
     prezzoBolletta: {
       fonte: dati.pcFonte ?? null,

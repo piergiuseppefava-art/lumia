@@ -94,6 +94,27 @@ describe('valori del contratto da inserire dopo una bolletta nuova', () => {
     const avviso = testo(renderToString(<AlertContratto inputs={daInserire} t={t.alert} />))
     expect(avviso).not.toContain(t.alert.notOptimal)
     expect(avviso).not.toContain(t.alert.optimal)
+    expect(avviso).not.toContain(t.alert.optimal)
     expect(avviso).toContain(t.alert.daInserire(t.alert.nomiCampi.prezzoAttuale))
+  })
+})
+
+const { INPUTS_INIZIALI } = await import('../domain/energia')
+
+describe('valori di esempio: nessun verdetto sul contratto', () => {
+  const nomi = `${t.compare.nomiCampi.consumoAnnuo}, ${t.compare.nomiCampi.prezzoAttuale}, ${t.compare.nomiCampi.quotaFissaAttuale}`
+
+  it('risparmio potenziale: al posto del numero, l\'invito a inserire i propri dati', () => {
+    const scheda = testo(renderToString(<CompareTab inputs={INPUTS_INIZIALI} t={t.compare} tPremium={t.premium} />))
+    expect(scheda).toContain(t.compare.risparmioEsempio(nomi))
+    expect(scheda).not.toMatch(/\+[\d.,]+ €\/anno/)
+    expect(scheda).toContain('Fissa Business') // le offerte con i loro costi restano
+  })
+
+  it('avviso contratto: nessun "non ottimale" né "già conveniente"', () => {
+    const avviso = testo(renderToString(<AlertContratto inputs={INPUTS_INIZIALI} t={t.alert} />))
+    expect(avviso).toContain(t.alert.esempio(`${t.alert.nomiCampi.consumoAnnuo}, ${t.alert.nomiCampi.prezzoAttuale}, ${t.alert.nomiCampi.quotaFissaAttuale}`))
+    expect(avviso).not.toContain(t.alert.notOptimal)
+    expect(avviso).not.toContain(t.alert.optimal)
   })
 })

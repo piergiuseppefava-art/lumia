@@ -46,6 +46,38 @@ describe('tabella degli aggiornamenti', () => {
     expect(AGGIORNAMENTI[5]({ inputs: { prezzoAttuale: 0.2, daInserire: ['tipoCliente'] } }).inputs.daInserire).toEqual(['tipoCliente'])
   })
 
+  describe('6 → 7, valori di esempio: i valori predefiniti salvati prima non sono dati dell\'azienda', () => {
+    const predefiniti = { consumoAnnuo: 15000, fonteConsumo: null, prezzoAttuale: 0.18, prezzoBolletta: null, quotaFissaAttuale: 180, quotaFissaOrigine: 'predefinita', daInserire: [] }
+
+    it('consumo 15.000, prezzo 0,18 e quota fissa predefinita diventano valori di esempio', () => {
+      const { inputs } = AGGIORNAMENTI[6]({ inputs: predefiniti })
+      expect(inputs.valoriEsempio).toEqual(['consumoAnnuo', 'prezzoAttuale', 'quotaFissaAttuale'])
+      expect(inputs.quotaFissaOrigine).toBeNull() // l'origine "predefinita" non esiste più: è un valore di esempio
+      expect(inputs).toMatchObject({ consumoAnnuo: 15000, prezzoAttuale: 0.18, quotaFissaAttuale: 180 }) // i numeri restano
+    })
+
+    it('valori dell\'utente o della bolletta non sono esempi, anche se uguali ai predefiniti', () => {
+      const { inputs } = AGGIORNAMENTI[6]({ inputs: {
+        ...predefiniti,
+        consumoAnnuo: 15000, fonteConsumo: { fonte: 'bolletta_annuo' },
+        prezzoAttuale: 0.18, prezzoBolletta: { fonte: 'box', coerente: true },
+        quotaFissaOrigine: 'utente',
+      } })
+      expect(inputs.valoriEsempio).toEqual([])
+      expect(inputs.quotaFissaOrigine).toBe('utente')
+    })
+
+    it('valori diversi dai predefiniti: nessun esempio', () => {
+      const { inputs } = AGGIORNAMENTI[6]({ inputs: { ...predefiniti, consumoAnnuo: 38300, prezzoAttuale: 0.128, quotaFissaAttuale: 216, quotaFissaOrigine: 'bolletta' } })
+      expect(inputs.valoriEsempio).toEqual([])
+    })
+
+    it('già aggiornati: invariati', () => {
+      const aggiornati = { ...predefiniti, quotaFissaOrigine: 'utente', valoriEsempio: ['prezzoAttuale'] }
+      expect(AGGIORNAMENTI[6]({ inputs: aggiornati }).inputs).toEqual(aggiornati)
+    })
+  })
+
   it('ogni passaggio tollera i dati assenti', () => {
     for (const passo of Object.values(AGGIORNAMENTI)) {
       expect(passo({ organization: null, inputs: null, history: null })).toEqual({ organization: null, inputs: null, history: null })
@@ -56,7 +88,7 @@ describe('tabella degli aggiornamenti', () => {
     const v1 = { organization: { consumoAnnuoDichiarato: 1250 }, inputs: { quotaFissaAttuale: 180 }, history: [{ id: 1, kwh: {} }] }
     const r = aggiornaDati(v1, 1)
     expect(r.organization.consumoDaVerificare).toBe(true)
-    expect(r.inputs).toMatchObject({ quotaFissaOrigine: 'predefinita', daInserire: [] })
+    expect(r.inputs).toMatchObject({ quotaFissaOrigine: null, daInserire: [], valoriEsempio: ['quotaFissaAttuale'] })
     expect(r.history).toEqual([])
     // dalla versione corrente non cambia niente
     expect(aggiornaDati(r, VERSIONE_DATI)).toEqual(r)

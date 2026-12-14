@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import CalcTab from './CalcTab'
 import { T } from '../i18n'
-import { fmt } from '../utils/calc'
+import { fmt, monthLabel } from '../utils/calc'
+import { INPUTS_INIZIALI } from '../domain/energia'
 
 const testo = (html) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const t = T.it
@@ -99,5 +100,33 @@ describe('un solo testo sotto il prezzo: quello della fonte usata', () => {
     const visibile = con({ fonte: null, coerente: null })
     expect(presenti(visibile)).toEqual([])
     expect(visibile).toContain(t.calc.prezzoNonRicavato)
+  })
+})
+
+describe('valori di esempio: numeri sì, verdetti no', () => {
+  const verdetti = [t.calc.risparmio, t.calc.conveniente, t.calc.tariffeSim]
+
+  it('primo avvio: i numeri restano, nessun "paghi più/meno del PUN", invito a caricare una bolletta', () => {
+    const visibile = testo(rendi(INPUTS_INIZIALI))
+    expect(visibile).toContain(t.calc.costoAttualeAnno)
+    expect(visibile).toContain(t.calc.risultatiEsempio(`${t.calc.nomiCampi.consumoAnnuo}, ${t.calc.nomiCampi.prezzoAttuale}`))
+    for (const v of verdetti) expect(visibile).not.toContain(v)
+  })
+
+  it('niente salvataggio nello storico di numeri di esempio', () => {
+    expect(testo(rendi(INPUTS_INIZIALI))).not.toContain(t.calc.salva(monthLabel()))
+  })
+
+  it('ogni valore di esempio è marcato come tale; il prezzo con un solo testo, non "inserito a mano"', () => {
+    const visibile = testo(rendi(INPUTS_INIZIALI))
+    expect(visibile.split(t.calc.valoreEsempio).length - 1).toBe(2) // consumo e quota fissa
+    expect(visibile).toContain(t.calc.prezzoFonte.esempio())
+    expect(visibile).not.toContain(t.calc.prezzoFonte.utente())
+  })
+
+  it('solo la quota fissa di esempio: il confronto col PUN non la usa e il verdetto c\'è', () => {
+    const visibile = testo(rendi({ ...base, prezzoAttuale: 0.25, daInserire: [], prezzoBolletta: null, valoriEsempio: ['quotaFissaAttuale'] }))
+    expect(verdetti.some((v) => visibile.includes(v))).toBe(true)
+    expect(visibile).not.toContain(t.calc.risultatiEsempio(t.calc.nomiCampi.quotaFissaAttuale))
   })
 })

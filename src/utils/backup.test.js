@@ -130,9 +130,19 @@ describe('versione del backup = versione dei dati', () => {
     }
     const data = parseBackup(JSON.stringify(vecchio))
     expect(data.eb_organization.consumoDaVerificare).toBe(true)
-    expect(data.eb_inputs.quotaFissaOrigine).toBe('predefinita')
+    // 15.000 kWh senza fonte e quota 180 senza origine erano i valori predefiniti: ora valori di esempio
+    expect(data.eb_inputs.valoriEsempio).toEqual(['consumoAnnuo', 'quotaFissaAttuale'])
+    expect(data.eb_inputs.quotaFissaOrigine).toBeUndefined()
     expect(data.eb_inputs.daInserire).toEqual([])
     expect(data.eb_history).toEqual([])
+  })
+
+  it('valori mancanti o non validi: diventano il valore di esempio, dichiarato come tale', () => {
+    const backup = { _version: VERSIONE_DATI, eb_organization: { id: 'o', nome: 'X' }, eb_inputs: { consumoAnnuo: 'tanti', prezzoAttuale: 0.21, quotaFissaAttuale: null, valoriEsempio: [] } }
+    const { eb_inputs: inputs } = parseBackup(JSON.stringify(backup))
+    expect(inputs.consumoAnnuo).toBe(15000)
+    expect(inputs.valoriEsempio).toEqual(['consumoAnnuo']) // la quota null è "da inserire", non un esempio
+    expect(inputs.daInserire).toEqual(['quotaFissaAttuale'])
   })
 
   it('un backup di una versione più nuova non si importa', () => {

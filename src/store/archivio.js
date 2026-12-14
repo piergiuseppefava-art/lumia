@@ -10,14 +10,16 @@
  * Versione 1: tutti i dati salvati prima che la versione esistesse (anche i backup con
  * `_version: 1`). Erano stati salvati in momenti diversi, quindi ogni passaggio deve
  * funzionare anche su dati che hanno già il formato nuovo (idempotente).
+ * I passaggi usano i valori del formato di allora, scritti per esteso, non le costanti
+ * correnti dell'app: se una costante cambia, i dati vecchi devono aggiornarsi allo stesso modo.
  *
  * Dati di una versione più nuova di quella conosciuta (un'altra scheda o un altro
  * dispositivo con un'app più recente): non si toccano, l'app lavora in sola lettura.
  */
 
-import { migraConsumoDichiarato, ORIGINI_QUOTA_FISSA, QUOTA_FISSA_PREDEFINITA } from '../domain/energia.js'
+import { migraConsumoDichiarato } from '../domain/energia.js'
 
-export const VERSIONE_DATI = 6
+export const VERSIONE_DATI = 7
 export const CHIAVE_VERSIONE = 'eb_versione'
 export const CHIAVI_DATI = { organization: 'eb_organization', inputs: 'eb_inputs', history: 'eb_history' }
 
@@ -57,12 +59,30 @@ export const AGGIORNAMENTI = {
   },
 
   // Quota fissa: prima che esistesse l'origine, 180 € era il valore predefinito, un altro valore dell'utente
-  4: (dati) => conInputs(dati, (inputs) => (ORIGINI_QUOTA_FISSA.includes(inputs.quotaFissaOrigine)
+  4: (dati) => conInputs(dati, (inputs) => (['predefinita', 'utente', 'bolletta', 'da_inserire'].includes(inputs.quotaFissaOrigine)
     ? inputs
-    : { ...inputs, quotaFissaOrigine: inputs.quotaFissaAttuale === QUOTA_FISSA_PREDEFINITA ? 'predefinita' : 'utente' })),
+    : { ...inputs, quotaFissaOrigine: inputs.quotaFissaAttuale === 180 ? 'predefinita' : 'utente' })),
 
   // Valori del contratto "da inserire" (bolletta nuova senza quel dato): elenco vuoto per i dati di prima
   5: (dati) => conInputs(dati, (inputs) => (Array.isArray(inputs.daInserire) ? inputs : { ...inputs, daInserire: [] })),
+
+  // Valori di esempio: i valori predefiniti di allora (consumo 15.000 kWh senza fonte, prezzo
+  // 0,18 non letto da una bolletta, quota fissa "predefinita") non sono dati dell'azienda.
+  // Un utente che avesse scritto proprio 15.000 o 0,18 se li vede marcati come esempio:
+  // meglio un verdetto in meno che un verdetto su numeri inventati
+  6: (dati) => conInputs(dati, (inputs) => {
+    if (Array.isArray(inputs.valoriEsempio)) return inputs
+    const esempio = {
+      consumoAnnuo: inputs.consumoAnnuo === 15000 && !inputs.fonteConsumo,
+      prezzoAttuale: inputs.prezzoAttuale === 0.18 && !inputs.prezzoBolletta,
+      quotaFissaAttuale: inputs.quotaFissaOrigine === 'predefinita',
+    }
+    return {
+      ...inputs,
+      valoriEsempio: Object.keys(esempio).filter((campo) => esempio[campo]),
+      ...(esempio.quotaFissaAttuale ? { quotaFissaOrigine: null } : {}),
+    }
+  }),
 }
 
 /** Applica i passaggi da `versione` a VERSIONE_DATI. */

@@ -3,7 +3,7 @@ import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
 import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
-import { FATTORE_PERDITE_BT, campiDaInserire, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { FATTORE_PERDITE_BT, campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
 import styles from './CompareTab.module.css'
@@ -143,6 +143,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
   // Stesso confronto dell'avviso contratto: migliore offerta valida, senza filtri
   const contratto = classifica && confrontoContrattoAttuale(inputs, classifica.migliore)
   const mancanti = campiDaInserire(inputs, 'confrontoOfferte')
+  const esempi = campiDiEsempio(inputs, 'confrontoOfferte')
   const maxCost = Math.max(...mostrate.map((r) => r.costoAnnuo), 0.01)
 
   const strategia = classifica?.migliorFissa && classifica?.migliorIndicizzata && {
@@ -219,6 +220,8 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
               <div className={styles.bigSub}>{t.risparmioNonApplicabile}</div>
             ) : mancanti.length > 0 ? (
               <div className={styles.bigSub}>{t.risparmioDaInserire(mancanti.map((c) => t.nomiCampi[c]).join(', '))}</div>
+            ) : esempi.length > 0 ? (
+              <div className={styles.bigSub}>{t.risparmioEsempio(esempi.map((c) => t.nomiCampi[c]).join(', '))}</div>
             ) : contratto.risparmioAnno > 0 ? (
               <>
                 <div className={styles.bigNum} style={{ color: 'var(--green)' }}>

@@ -7,7 +7,7 @@
  */
 
 import { ESG_INDICATORS } from '../data/esg-indicators'
-import { CAMPI_DA_BOLLETTA, FONTI_CONSUMO_DICHIARATO, ORIGINI_QUOTA_FISSA } from '../domain/energia'
+import { CAMPI_DA_BOLLETTA, CAMPI_ESEMPIO, FONTI_CONSUMO_DICHIARATO, ORIGINI_QUOTA_FISSA, VALORI_ESEMPIO } from '../domain/energia'
 import { VERSIONE_DATI, CHIAVI_DATI, aggiornaDati } from '../store/archivio'
 
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024
@@ -120,20 +120,27 @@ function inputs(v) {
   const pos = (x, fallback) => Math.max(0, num(x, fallback))
   // null = non noto / da inserire: resta null, non diventa un valore predefinito
   const posOrNull = (x, fallback) => (x === null ? null : pos(x, fallback))
-  const prezzoAttuale = posOrNull(v.prezzoAttuale, 0.18)
-  const quotaFissaAttuale = posOrNull(v.quotaFissaAttuale, 0)
+  // Un valore mancante o non valido diventa il valore di esempio, dichiarato come tale
+  const valido = (x) => typeof x === 'number' && Number.isFinite(x)
+  const esempiDichiarati = Array.isArray(v.valoriEsempio) ? v.valoriEsempio : []
+  // (per prezzo e quota fissa null vuol dire "da inserire", non mancante)
+  const mancante = (c) => (c === 'consumoAnnuo' ? !valido(v[c]) : v[c] !== null && !valido(v[c]))
+  const valoriEsempio = CAMPI_ESEMPIO.filter((c) => esempiDichiarati.includes(c) || mancante(c))
+  const prezzoAttuale = posOrNull(v.prezzoAttuale, VALORI_ESEMPIO.prezzoAttuale)
+  const quotaFissaAttuale = posOrNull(v.quotaFissaAttuale, VALORI_ESEMPIO.quotaFissaAttuale)
   const dichiarati = Array.isArray(v.daInserire) ? v.daInserire : []
   // prezzo e quota fissa servono sempre: se mancano sono da inserire anche se il backup non lo dice
   const daInserire = CAMPI_DA_BOLLETTA.filter((c) => dichiarati.includes(c)
     || (c === 'prezzoAttuale' && prezzoAttuale === null)
     || (c === 'quotaFissaAttuale' && quotaFissaAttuale === null))
   return {
-    consumoAnnuo: pos(v.consumoAnnuo, 15000),
+    consumoAnnuo: pos(v.consumoAnnuo, VALORI_ESEMPIO.consumoAnnuo),
     fasceAvanzate: v.fasceAvanzate === true,
     f1: posOrNull(v.f1, 0), f2: posOrNull(v.f2, 0), f3: posOrNull(v.f3, 0),
     prezzoAttuale,
     quotaFissaAttuale,
     daInserire,
+    valoriEsempio,
     numeroPod: str(v.numeroPod, 20),
     potenzaImpegnata: typeof v.potenzaImpegnata === 'number' && v.potenzaImpegnata > 0 && v.potenzaImpegnata <= 1000 ? v.potenzaImpegnata : null,
     fonteConsumo: fonteConsumo(v.fonteConsumo),

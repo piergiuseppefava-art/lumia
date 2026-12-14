@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { annualizzaConsumo, campiDaInserire, conValoreInserito, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, QUOTA_FISSA_PREDEFINITA,
-  FATTORE_PERDITE_BT, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente } from './energia.js'
+import { annualizzaConsumo, campiDaInserire, conValoreInserito, giorniPeriodo, MESI_INDICABILI, migraConsumoDichiarato, aggiornaConsumoDichiarato, confrontoConPun, confrontoOfferteApplicabile, origineQuotaFissa, INPUTS_INIZIALI, CAMPI_ESEMPIO, VALORI_ESEMPIO, campiDiEsempio, senzaEsempio, fontePrezzo,
+  FATTORE_PERDITE_BT, inputsDaBolletta, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -222,18 +222,44 @@ describe('bolletta domestica reale (Iren, luglio 2025)', () => {
   })
 })
 
-describe('quota fissa: valore predefinito da verificare', () => {
+describe('valori di esempio', () => {
   // Bolletta Iren di luglio 2025: quota fissa 14 €/mese, ma l'app mostrava 180 €/anno
-  // senza dire che era un valore di esempio
-  it('una quota fissa mai inserita né letta dalla bolletta è un valore predefinito', () => {
-    expect(origineQuotaFissa({ quotaFissaAttuale: QUOTA_FISSA_PREDEFINITA, quotaFissaOrigine: 'predefinita' })).toBe('predefinita')
+  // senza dire che era un valore di esempio. Lo stesso per prezzo 0,18 e consumo 15.000.
+  it('al primo avvio consumo, prezzo e quota fissa sono valori di esempio', () => {
+    expect(INPUTS_INIZIALI.valoriEsempio).toEqual(CAMPI_ESEMPIO)
+    for (const campo of CAMPI_ESEMPIO) expect(INPUTS_INIZIALI[campo]).toBe(VALORI_ESEMPIO[campo])
+    expect(origineQuotaFissa(INPUTS_INIZIALI)).toBe('esempio')
+    expect(fontePrezzo(INPUTS_INIZIALI)).toBe('esempio')
   })
 
-  it('una quota inserita dall\'utente non è più predefinita, anche se vale 180', () => {
-    expect(origineQuotaFissa({ quotaFissaAttuale: 180, quotaFissaOrigine: 'utente' })).toBe('utente')
+  it('una quota inserita dall\'utente non è un esempio, anche se vale 180', () => {
+    const inserita = conValoreInserito(INPUTS_INIZIALI, 'quotaFissaAttuale', 180)
+    expect(origineQuotaFissa(inserita)).toBe('utente')
+    expect(inserita.valoriEsempio).toEqual(['consumoAnnuo', 'prezzoAttuale'])
   })
 
-  // Dati salvati prima che l'origine esistesse: aggiornamento 4 → 5 in src/store/archivio.test.js
+  it('un prezzo inserito dall\'utente è "inserito a mano", anche se vale 0,18', () => {
+    const inserito = conValoreInserito(INPUTS_INIZIALI, 'prezzoAttuale', 0.18)
+    expect(fontePrezzo(inserito)).toBe('utente')
+    expect(inserito.valoriEsempio).not.toContain('prezzoAttuale')
+  })
+
+  it('il consumo scritto dall\'utente non è più un esempio', () => {
+    expect(senzaEsempio(INPUTS_INIZIALI, 'consumoAnnuo').valoriEsempio).toEqual(['prezzoAttuale', 'quotaFissaAttuale'])
+  })
+
+  it('una bolletta sostituisce tutti i valori di esempio', () => {
+    const dati = { f1: 100, f2: 50, f3: 50, pc: 0.12, quotaFissaAnnua: 216, potenzaImpegnata: 16.5, tipoCliente: 'altri_usi' }
+    const annuo = { totale: 38300, fonte: 'bolletta_annuo', f1: null, f2: null, f3: null }
+    expect(inputsDaBolletta(INPUTS_INIZIALI, dati, annuo).valoriEsempio).toEqual([])
+  })
+
+  it('quali esempi contano per ciascun risultato: il confronto col PUN esclude la quota fissa', () => {
+    expect(campiDiEsempio(INPUTS_INIZIALI, 'confrontoPun')).toEqual(['consumoAnnuo', 'prezzoAttuale'])
+    expect(campiDiEsempio(INPUTS_INIZIALI, 'confrontoOfferte')).toEqual(['consumoAnnuo', 'prezzoAttuale', 'quotaFissaAttuale'])
+    expect(campiDiEsempio({ ...INPUTS_INIZIALI, valoriEsempio: ['quotaFissaAttuale'] }, 'confrontoPun')).toEqual([])
+    expect(campiDiEsempio({ consumoAnnuo: 1 }, 'confrontoOfferte')).toEqual([]) // senza elenco: nessun esempio
+  })
 })
 
 // Bolletta Iren di luglio 2025. Box dell'offerta: prezzo contratto 0,15 + perdite 0,015

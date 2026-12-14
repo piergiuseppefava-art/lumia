@@ -175,6 +175,10 @@ Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un
 
 **Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
 
+### Valori di esempio
+
+Al primo avvio il calcolatore mostra consumo 15.000 kWh, prezzo 0,18 €/kWh e quota fissa 180 €/anno. Sono valori di esempio e sono marcati come tali. Finché uno di questi entra in un risultato, l'app mostra i numeri ma non dà verdetti: niente "paghi più/meno del PUN", avviso sul contratto o risparmio potenziale, e niente salvataggio nello storico. Al loro posto invita a caricare una bolletta o a inserire i propri dati. Un valore smette di essere un esempio quando l'utente lo scrive o quando arriva da una bolletta.
+
 ### Confronto con il PUN
 
 Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto.

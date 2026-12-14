@@ -3,7 +3,7 @@ import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
 import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
-import { campiDaInserire, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
@@ -50,6 +50,21 @@ export default function AlertContratto({ inputs, t }) {
           <div className={styles.icon}>ℹ</div>
           <div className={styles.content}>
             <div className={styles.sub}>{t.daInserire(mancanti.map((c) => t.nomiCampi[c]).join(', '))}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Valori di esempio: nessun verdetto su un contratto che non è quello dell'azienda
+  const esempi = campiDiEsempio(inputs, 'confrontoOfferte')
+  if (esempi.length > 0) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.sub}>{t.esempio(esempi.map((c) => t.nomiCampi[c]).join(', '))}</div>
           </div>
         </div>
       </div>
