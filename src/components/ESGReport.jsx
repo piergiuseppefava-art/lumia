@@ -17,8 +17,8 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     setStato('generating')
     setErrore(null)
     try {
-      const content = await generateEsgReport(organizzazione, risposte)
-      store.setESGReport(content)
+      const { text, incompleto } = await generateEsgReport(organizzazione, risposte)
+      store.setESGReport(text, { incompleto })
     } catch (e) {
       setErrore(e.message)
     } finally {
@@ -31,6 +31,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     await generatePDF({
       title: `Report ESG — ${organizzazione.nome}`,
       headerLines: [
+        ...(reportEsistente.incompleto ? [t.incompletePdf] : []),
         `Score: ${score.total}/100 — Classe ${score.classe}`,
         `Generato: ${new Date(reportEsistente.generatedAt).toLocaleDateString('it-IT')}`,
       ],
@@ -102,6 +103,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
             </button>
           </div>
           {errore && <div className={styles.error} role="alert">{errore}</div>}
+          {reportEsistente.incompleto && <div className={styles.error} role="alert">{t.incompleteWarning}</div>}
 
           <div className={styles.reportContent}>
             <MarkdownView content={reportEsistente.content} />

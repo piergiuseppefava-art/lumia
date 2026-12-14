@@ -32,7 +32,7 @@ const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : [])
 
 function generatedDoc(v) {
   if (!isObj(v) || typeof v.content !== 'string') return null
-  return { content: v.content.slice(0, 200_000), generatedAt: isoDate(v.generatedAt) }
+  return { content: v.content.slice(0, 200_000), generatedAt: isoDate(v.generatedAt), incompleto: v.incompleto === true }
 }
 
 function cer(v) {

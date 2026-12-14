@@ -78,7 +78,7 @@ export async function extractBill(file) {
 }
 
 export async function generateCerDocument(docType, cer, org) {
-  const { text } = await callAi('cer-document', {
+  const { text, truncated } = await callAi('cer-document', {
     docType,
     cer: {
       nome: cer.nome,
@@ -93,10 +93,12 @@ export async function generateCerDocument(docType, cer, org) {
     },
     org: orgPayload(org),
   })
-  return text
+  // truncated: il modello si è fermato al limite di lunghezza, il documento è a metà
+  return { text, incompleto: truncated === true }
 }
 
 export async function generateEsgReport(org, answers) {
-  const { text } = await callAi('esg-report', { org: orgPayload(org), answers })
-  return text
+  const { text, truncated, score } = await callAi('esg-report', { org: orgPayload(org), answers })
+  // score: quello calcolato dal server sulle risposte da cui è nato il testo
+  return { text, incompleto: truncated === true, score }
 }

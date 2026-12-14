@@ -3,6 +3,7 @@ import { useOrganization } from '../store/organization.store'
 import CERForm from './CERForm'
 import CERDetail from './CERDetail'
 import ConfirmModal from './ConfirmModal'
+import { contaDocumentiCompleti, DOCUMENTI_CER } from '../domain/cer'
 import styles from './CERTab.module.css'
 
 export default function CERTab({ t }) {
@@ -104,7 +105,7 @@ export default function CERTab({ t }) {
               </span>
               <span className={styles.cardFooter}>
                 <span className={styles.docs}>
-                  {Object.values(cer.documentiGenerati ?? {}).filter(Boolean).length}/4 {t.docsLabel}
+                  {contaDocumentiCompleti(cer)}/{DOCUMENTI_CER.length} {t.docsLabel}
                 </span>
                 <span className={styles.openLink}>{t.open} →</span>
               </span>

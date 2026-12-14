@@ -151,11 +151,12 @@ class OrganizationStore {
     })
   }
 
-  saveCERDocument(cerId, docType, content) {
+  saveCERDocument(cerId, docType, content, { incompleto = false } = {}) {
+    const doc = { content, generatedAt: new Date().toISOString(), incompleto }
     this.update({
       cerAssociate: this.state.cerAssociate.map(c =>
         c.id === cerId
-          ? { ...c, documentiGenerati: { ...c.documentiGenerati, [docType]: { content, generatedAt: new Date().toISOString() } } }
+          ? { ...c, documentiGenerati: { ...c.documentiGenerati, [docType]: doc } }
           : c
       ),
     })
@@ -191,11 +192,11 @@ class OrganizationStore {
     })
   }
 
-  setESGReport(content) {
+  setESGReport(content, { incompleto = false } = {}) {
     this.update({
       esg: {
         ...this.state.esg,
-        ultimoReport: { content, generatedAt: new Date().toISOString() },
+        ultimoReport: { content, generatedAt: new Date().toISOString(), incompleto },
       },
     })
   }
