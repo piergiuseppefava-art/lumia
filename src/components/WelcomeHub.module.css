@@ -207,3 +207,8 @@
   25%       { transform: translate(-22px, 18px); }
   60%       { transform: translate(20px, -20px); }
 }
+
+/* Sotto i 360 px "sustainability" non stava nella riga del titolo inglese */
+@media (max-width: 359px) {
+  .mission { font-size: 26px; }
+}

@@ -416,3 +416,8 @@
   color: var(--amber);
   text-decoration: none;
 }
+
+/* Sotto i 360 px l'importo annuo usciva dallo schermo di 2 px: riquadri con meno margine interno */
+@media (max-width: 359px) {
+  .card { padding: 1.25rem; }
+}

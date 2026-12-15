@@ -1,6 +1,6 @@
 /**
- * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 360, 390 e
- * 1280 px, in italiano e in inglese:
+ * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 340, 360, 390
+ * e 1280 px, in italiano e in inglese:
  * - nessun testo o campo si sovrappone a un altro e nessun testo esce dal proprio riquadro
  *   (la misura dello script manuale di docs/CONTROLLI-VISIVI.md);
  * - nessun testo esce dai bordi dello schermo. Si misura il testo, non il contenitore: un
@@ -175,7 +175,7 @@ function misura() {
 }
 
 for (const lingua of ['it', 'en']) {
-  for (const larghezza of [360, 390, 1280]) {
+  for (const larghezza of [340, 360, 390, 1280]) {
     test.describe(`${lingua}, a ${larghezza} px`, () => {
       test.use({ viewport: { width: larghezza, height: 900 } })
 

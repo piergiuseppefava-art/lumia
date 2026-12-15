@@ -77,7 +77,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
 - **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
-- **Layout responsive** controllato fino a 390 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
+- **Layout responsive** controllato fino a 340 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 340, 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
 
@@ -143,7 +143,7 @@ npm run test
 ```
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
-- impaginazione misurata, a 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
+- impaginazione misurata, a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
 - avanti/indietro del browser, con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
 
