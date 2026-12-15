@@ -21,7 +21,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
 - **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 2 chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette 5 al giorno. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
-- **Perché.** Ogni chiamata all'AI ha un costo. La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic; le quote giornaliere sono un freno in più ([Costi](#costi-dellai)).
+- **Perché.** Ogni chiamata all'AI ha un costo. Il tetto rigido è il limite di spesa mensile impostato sulla Console Anthropic; codice di accesso, 2 chiamate per codice e 5 al giorno per il sito tengono la spesa al minimo ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
 
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (92 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (93 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -56,7 +56,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
 - **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 2 AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows 5 calls a day. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
-- **Why.** Every AI call costs money. The main protection is the access code, together with the spending limit set in the Anthropic Console; the daily quotas are an extra brake ([Costi](#costi-dellai)).
+- **Why.** Every AI call costs money. The hard cap is the monthly spending limit set in the Anthropic Console; the access code, 2 calls per code and 5 a day for the site keep spending to a minimum ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (92 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (93 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -162,7 +162,9 @@ Cosa fa Anthropic dei dati ricevuti dall'API lo stabiliscono i suoi [termini com
 
 ### Costi dell'AI
 
-- **La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic.** Senza codice il server non chiama il modello; il limite della Console ferma le chiamate quando la spesa del mese lo raggiunge, qualunque cosa succeda nel codice.
+- **Il tetto rigido è il limite di spesa mensile sulla Console Anthropic (passaggio manuale).** Su console.anthropic.com, **Settings → Limits**: un limite di spesa mensile per l'organizzazione della chiave usata dal sito, per esempio 5 $ al mese. Raggiunto il limite, l'API rifiuta le chiamate fino al mese successivo, qualunque cosa succeda nel codice: un errore nei contatori, Upstash che si azzera, una chiave finita nelle mani sbagliate. È un'impostazione dell'account Anthropic, non del repository: va fatta a mano e nessun test la può verificare.
+- **Nel codice la spesa è tenuta al minimo.** Interruttore `AI_ATTIVA`, codice di accesso, 2 chiamate a vita per codice, 5 chiamate al giorno per il sito; risposte di al massimo 2.048 token (bolletta) o 4.000 (documenti CER e report ESG, su Haiku); 60 secondi al massimo, senza nuovi tentativi; la quota torna indietro solo se il modello non ha lavorato.
+- **Ordine di grandezza.** Ai prezzi di listino (Sonnet 4.6: 3 $ e 15 $ per milione di token in ingresso e in uscita; Haiku 5.5: 0,10 $ e 0,50 $), la lettura di bolletta del [log di esempio](#log-delle-chiamate-ai) costa circa 1 centesimo di dollaro, e un documento CER o un report ESG di 4.000 token circa 0,2 centesimi. Con 5 chiamate al giorno, anche tutte bollette, la spesa resta di pochi centesimi al giorno: il limite della Console copre il caso in cui queste stime sbaglino.
 - **In produzione le quote si contano solo su Upstash Redis (fail-closed).** Contatori in memoria varrebbero per singola istanza della funzione e si azzererebbero a ogni riavvio o nuovo deploy: non garantirebbero né la quota a vita dei codici né il tetto del sito. Per questo, con `VERCEL_ENV` uguale a `production`, se Upstash non è configurato o non risponde `/api/ai` risponde 503 `ai_disabled` e non chiama il modello. **Oggi Upstash non è configurato: in produzione l'AI vera resta spenta finché non lo si collega** (la demo funziona comunque).
 
 ### Limiti noti della protezione

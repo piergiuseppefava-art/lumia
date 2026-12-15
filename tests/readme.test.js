@@ -78,3 +78,25 @@ describe('README: limiti dell\'AI', () => {
   })
 })
 
+
+describe('README: costi dell\'AI', () => {
+  const sezione = readme.slice(readme.indexOf('### Costi dell\'AI'), readme.indexOf('### Limiti noti della protezione'))
+
+  it('il tetto vero è il limite di spesa mensile della Console Anthropic, impostato a mano', () => {
+    expect(sezione).toContain('Settings → Limits')
+    expect(sezione).toMatch(/limite di spesa mensile/)
+    expect(sezione).toMatch(/passaggio manuale/i)
+    expect(sezione).toMatch(/per esempio 5 \$ al mese/)
+  })
+
+  it('il riassunto, in italiano e in inglese, rimanda al limite della Console come tetto', () => {
+    expect(readme).toMatch(/\*\*Perché\.\*\*[^\n]*tetto rigido[^\n]*Console Anthropic/)
+    expect(readme).toMatch(/\*\*Why\.\*\*[^\n]*hard cap[^\n]*Anthropic Console/)
+  })
+
+  it('le quote citate nella sezione sono quelle del server', () => {
+    const l = limitiDaEnv({})
+    expect(sezione).toContain(`${l.totaleCodice} chiamate a vita per codice`)
+    expect(sezione).toContain(`${l.totaleSito} chiamate al giorno per il sito`)
+  })
+})
