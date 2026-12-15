@@ -4,7 +4,7 @@ import { inspect } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
 import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic } from '../../api/ai.js'
 import { buildBillPrompt, buildCerPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
-import { createLimiti, createMemoryStore, limitiDaEnv } from '../../api/_lib/limiti.js'
+import { createLimiti, createMemoryStore, limitiDaEnv, LimitiNonDisponibili } from '../../api/_lib/limiti.js'
 
 const ORIGIN = 'https://lumia-energy.vercel.app'
 // Codici finti, solo per i test: quelli veri stanno nella variabile d'ambiente su Vercel
@@ -435,6 +435,23 @@ describe('codice di accesso: l\'AI vera solo su richiesta', () => {
     expect(stream).toHaveBeenCalledTimes(2)
     // l'altro codice ha ancora le sue
     expect((await chiama(handler, { body: CER, codice: ALTRO_CODICE })).status).toBe(200)
+  })
+
+  it('contatori non disponibili (produzione senza Upstash, o Upstash che non risponde): 503 ai_disabled, il modello non viene chiamato', async () => {
+    const nonDisponibili = () => { throw new LimitiNonDisponibili() }
+    const guasti = { bloccato: nonDisponibili, codiceSbagliato: nonDisponibili, consuma: nonDisponibili }
+    const casi = [
+      createAiHandler({ getClient: () => mockClient(textMessage('ok')).client, getLimiti: nonDisponibili, env: PROD_ENV }),
+      createAiHandler({ getClient: () => mockClient(textMessage('ok')).client, getLimiti: () => guasti, env: PROD_ENV }),
+      createAiHandler({ getClient: () => mockClient(textMessage('ok')).client, getLimiti: () => ({ ...nuoviLimiti(), consuma: async () => nonDisponibili() }), env: PROD_ENV }),
+    ]
+    for (const handler of casi) {
+      const res = await chiama(handler, { body: CER })
+      expect([res.status, res.body.error.code]).toEqual([503, 'ai_disabled'])
+    }
+    // un codice sbagliato con i contatori guasti: 503 anche qui, non un 500
+    const res = await chiama(casi[1], { body: CER, codice: 'codice-di-prova-9' })
+    expect([res.status, res.body.error.code]).toEqual([503, 'ai_disabled'])
   })
 
   it('una richiesta non valida o senza chiave API non consuma quote', async () => {

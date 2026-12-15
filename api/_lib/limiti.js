@@ -18,9 +18,9 @@ import { Redis } from '@upstash/redis'
  * richieste contemporanee il limite non viene mai superato, e una richiesta rifiutata
  * non toglie posto a chi viene dopo.
  *
- * Con Upstash configurato i contatori sono condivisi tra tutte le istanze. Senza Upstash
- * (sviluppo locale o configurazione mancante) stanno in memoria, per istanza: ogni istanza
- * della funzione ha i suoi contatori, quindi i tetti del sito valgono per istanza.
+ * Con Upstash configurato i contatori sono condivisi tra tutte le istanze. In produzione
+ * Upstash è obbligatorio: senza, o se non risponde, l'AI si spegne (vedi scegliArchivio).
+ * Solo fuori produzione (sviluppo locale) i contatori possono stare in memoria, per istanza.
  */
 
 const MINUTO = 60 * 1000
@@ -162,38 +162,71 @@ export function storeUpstash(redis) {
 }
 
 /**
- * Se Upstash non risponde si ripiega sui contatori in memoria invece di lasciare passare
- * tutto. Nel log va solo il tipo di errore: URL e token non finiscono mai nei log.
+ * I contatori non sono disponibili: in produzione senza Upstash, o con Upstash che non
+ * risponde. L'endpoint risponde 503 ai_disabled e non chiama il modello (fail-closed).
  */
-function conRipiego(primario, ripiego) {
-  const avvolto = {}
-  for (const metodo of Object.keys(ripiego).filter((m) => m !== 'dimensione')) {
-    avvolto[metodo] = async (...args) => {
-      try {
-        return await primario[metodo](...args)
-      } catch (err) {
-        const causa = err?.cause?.code ?? err?.cause?.message ?? err?.name
-        console.error('[limiti] Upstash non raggiungibile:', err?.message, causa ? `(${causa})` : '')
-        return ripiego[metodo](...args)
-      }
-    }
+export class LimitiNonDisponibili extends Error {
+  constructor() {
+    super('Contatori dei limiti non disponibili')
+    this.name = 'LimitiNonDisponibili'
   }
-  return avvolto
+}
+
+const METODI = ['incr', 'decr', 'leggi', 'imposta', 'elimina']
+
+/** Nel log va solo il tipo di errore: URL e token non finiscono mai nei log. */
+function registraGuasto(err) {
+  const causa = err?.cause?.code ?? err?.name
+  console.error('[limiti] Upstash non raggiungibile', causa ? `(${causa})` : '')
+}
+
+/** Sviluppo locale: se Upstash non risponde si ripiega sui contatori in memoria. */
+function conRipiego(primario, ripiego) {
+  return Object.fromEntries(METODI.map((metodo) => [metodo, async (...args) => {
+    try {
+      return await primario[metodo](...args)
+    } catch (err) {
+      registraGuasto(err)
+      return ripiego[metodo](...args)
+    }
+  }]))
+}
+
+/** Produzione: se Upstash non risponde nessun ripiego, la chiamata si ferma. */
+function senzaRipiego(primario) {
+  return Object.fromEntries(METODI.map((metodo) => [metodo, async (...args) => {
+    try {
+      return await primario[metodo](...args)
+    } catch (err) {
+      registraGuasto(err)
+      throw new LimitiNonDisponibili()
+    }
+  }]))
+}
+
+/**
+ * L'archivio dei contatori. In produzione (VERCEL_ENV 'production') solo Upstash, senza
+ * ripiego: contatori in memoria valgono per istanza e si azzerano a ogni riavvio, quindi
+ * non garantiscono i tetti di spesa. Fuori produzione Upstash se configurato, con ripiego
+ * in memoria, altrimenti la memoria.
+ */
+export function scegliArchivio(env = process.env, creaRedis = (opzioni) => new Redis(opzioni)) {
+  const produzione = env.VERCEL_ENV === 'production'
+  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env
+  if (url && token) {
+    const upstash = storeUpstash(creaRedis({ url, token }))
+    return produzione ? senzaRipiego(upstash) : conRipiego(upstash, createMemoryStore())
+  }
+  if (produzione) {
+    console.error('[limiti] Upstash non configurato: AI spenta in produzione')
+    throw new LimitiNonDisponibili()
+  }
+  return createMemoryStore()
 }
 
 let limitiCondivisi = null
 
 export function getLimiti(env = process.env) {
-  if (!limitiCondivisi) {
-    const memoria = createMemoryStore()
-    const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env
-    let store = memoria
-    if (url && token) {
-      store = conRipiego(storeUpstash(new Redis({ url, token })), memoria)
-    } else if (env.VERCEL_ENV === 'production') {
-      console.warn('[limiti] Upstash non configurato: contatori in memoria, per istanza')
-    }
-    limitiCondivisi = createLimiti({ store, limiti: limitiDaEnv(env) })
-  }
+  limitiCondivisi ??= createLimiti({ store: scegliArchivio(env), limiti: limitiDaEnv(env) })
   return limitiCondivisi
 }

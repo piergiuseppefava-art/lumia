@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { getLimiti } from './_lib/limiti.js'
+import { getLimiti, LimitiNonDisponibili } from './_lib/limiti.js'
 import { HEADER_CODICE, idCodice, leggiCodici, verificaCodice } from './_lib/accesso.js'
 import {
   ValidationError,
@@ -158,6 +158,10 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     const traccia = { task: null, codice: null, modello: null, uso: null, stopReason: null, stato: null, esito: null }
     try {
       await gestisci(req, res, traccia)
+    } catch (err) {
+      // Contatori dei limiti non disponibili: senza tetti affidabili l'AI resta spenta
+      if (!(err instanceof LimitiNonDisponibili) || res.headersSent) throw err
+      fail(res, traccia, 503, 'ai_disabled', 'Funzioni AI non attive su questo sito')
     } finally {
       registraChiamata(traccia, Date.now() - inizio)
     }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createLimiti, createMemoryStore, limitiDaEnv, storeUpstash } from '../../api/_lib/limiti.js'
+import { createLimiti, createMemoryStore, limitiDaEnv, storeUpstash, scegliArchivio, LimitiNonDisponibili } from '../../api/_lib/limiti.js'
 
 const MIN = 60 * 1000
 const ORA = 60 * MIN
@@ -233,5 +233,64 @@ describe('storeUpstash', () => {
     expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
     expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_bills_code')
     expect(redis.decr).toHaveBeenCalled() // il contatore superato viene riportato indietro
+  })
+})
+
+describe('fail-closed: in produzione senza contatori condivisi l\'AI si spegne', () => {
+  const UPSTASH = { UPSTASH_REDIS_REST_URL: 'https://upstash.example', UPSTASH_REDIS_REST_TOKEN: 'token-finto' }
+  // Un Redis che non risponde: ogni comando fallisce come un fetch senza rete
+  const redisGuasto = () => {
+    const errore = () => { throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }) }
+    return { multi: () => ({ incr() { return this }, pexpire() { return this }, exec: async () => errore() }), decr: errore, get: async () => errore(), set: errore, del: errore }
+  }
+  const silenzia = () => {
+    const spie = ['warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    return () => spie.forEach((s) => s.mockRestore())
+  }
+
+  it('produzione senza Upstash: nessun archivio, LimitiNonDisponibili (niente contatori in memoria)', () => {
+    const ripristina = silenzia()
+    try {
+      expect(() => scegliArchivio({ VERCEL_ENV: 'production' })).toThrow(LimitiNonDisponibili)
+    } finally { ripristina() }
+  })
+
+  it('produzione con Upstash che non risponde: ogni operazione fallisce con LimitiNonDisponibili, senza ripiego', async () => {
+    const ripristina = silenzia()
+    try {
+      const store = scegliArchivio({ VERCEL_ENV: 'production', ...UPSTASH }, redisGuasto)
+      const lim = createLimiti({ store, limiti: limitiDaEnv({}), now: () => SERA })
+      await expect(lim.bloccato('ip-a')).rejects.toThrow(LimitiNonDisponibili)
+      await expect(lim.codiceSbagliato('ip-a')).rejects.toThrow(LimitiNonDisponibili)
+      // nemmeno dopo molte richieste si passa: con il ripiego in memoria la sesta sarebbe passata
+      for (let i = 0; i < 6; i++) await expect(lim.consuma('c1', 'bill-extract')).rejects.toThrow(LimitiNonDisponibili)
+    } finally { ripristina() }
+  })
+
+  it('sviluppo locale senza Upstash: contatori in memoria', async () => {
+    for (const env of [{}, { VERCEL_ENV: 'development' }]) {
+      const lim = createLimiti({ store: scegliArchivio(env), limiti: { ...limitiDaEnv({}), totaleCodice: 1 }, now: () => SERA })
+      expect((await lim.consuma('c1', 'esg-report')).ok).toBe(true)
+      expect((await lim.consuma('c1', 'esg-report')).code).toBe('quota_code_exhausted')
+    }
+  })
+
+  it('sviluppo locale con Upstash che non risponde: ripiego sui contatori in memoria', async () => {
+    const ripristina = silenzia()
+    try {
+      const lim = createLimiti({ store: scegliArchivio(UPSTASH, redisGuasto), limiti: { ...limitiDaEnv({}), totaleCodice: 1 }, now: () => SERA })
+      expect((await lim.consuma('c1', 'esg-report')).ok).toBe(true)
+      expect((await lim.consuma('c1', 'esg-report')).code).toBe('quota_code_exhausted')
+    } finally { ripristina() }
+  })
+
+  it('nei log non finiscono URL e token di Upstash', async () => {
+    const scritto = []
+    const spie = ['log', 'warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation((...a) => scritto.push(a.map(String).join(' '))))
+    try {
+      const store = scegliArchivio({ VERCEL_ENV: 'production', ...UPSTASH }, redisGuasto)
+      await store.incr('k', 1000).catch(() => {})
+    } finally { spie.forEach((s) => s.mockRestore()) }
+    expect(scritto.join('\n')).not.toMatch(/upstash\.example|token-finto/)
   })
 })
