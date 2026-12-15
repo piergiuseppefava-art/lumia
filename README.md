@@ -257,7 +257,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**566 test** in 49 file (Vitest), più **308 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**633 test** in 51 file (Vitest), più **313 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -278,7 +278,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
   1. caricamento di una bolletta; senza codice di accesso (nessuna richiesta, invito a inserirlo), con un codice inserito nel campo o sbagliato; bolletta di esempio (nessuna richiesta all'AI, valori di esempio, nessun verdetto, niente storico);
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
-  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
+  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma; il timer del messaggio "Salvato" annullato alla chiusura e a un nuovo salvataggio);
   4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato);
   5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI; report di esempio senza codice);
   6. CER (modulo in quattro passi, dettaglio, documenti generati, documento interrotto per lunghezza che blocca l'avanzamento, stato dopo il ricaricamento; i 4 documenti di esempio senza codice).
