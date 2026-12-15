@@ -43,7 +43,7 @@ Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic,
 
 Upload your company's electricity bill (PDF or photo). The AI reads consumption and price, and Lumia compares them with the PUN wholesale price and with the business offers on the Italian Portale Offerte (catalogue of 14/12/2026), showing how much you could save. It also helps set up a Renewable Energy Community and measure the company's ESG profile for the bank.
 
-**Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
+**Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
 
 **Technical highlights**
 - **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
@@ -103,7 +103,7 @@ flowchart LR
   Un indirizzo sconosciuto mostra "Pagina non trovata". Senza profilo aziendale, un link a una pagina dell'app porta alla creazione del profilo e poi alla pagina richiesta. A ogni cambio di pagina si aggiornano il titolo della scheda e il focus, che va sul titolo principale (per chi usa un lettore di schermo). Gli indirizzi sono in italiano, una sola serie anche con l'interfaccia in inglese. Il server riscrive verso `index.html` solo questi indirizzi (`vercel.json`); i file statici e `/api/` passano; tutto il resto riceve `404.html` con stato 404 e `noindex` (anche la pagina "non trovata" interna all'app ha `noindex`). `npm run preview` applica la stessa regola (`rispostaServer` in `src/router/rotte.js`) e monta anche `/api/ai`. Un test controlla che `vercel.json` elenchi esattamente gli indirizzi del router.
 - **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
   Per la bolletta il modello risponde chiamando lo strumento `registra_bolletta`, con uno schema dei 28 campi (`api/_lib/prompts.js`): i dati arrivano come oggetto JSON e non vanno cercati nel testo. Una risposta interrotta dal limite di token dà un errore esplicito e non viene usata; i valori li controlla comunque `validateBillExtraction`.
-- **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
+- **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale (il JavaScript caricato all'avvio) pesa circa 102 kB compressi con gzip; un test lo misura su una build vera (`tests/readme.test.js`).
 
 ## Sicurezza
 

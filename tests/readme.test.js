@@ -1,10 +1,14 @@
 /**
- * I numeri del riassunto in cima al README devono restare veri: data del catalogo offerte
- * e numero di decisioni. Se aggiorni le offerte o aggiungi una riga a docs/DECISIONI.md,
+ * I numeri del riassunto in cima al README devono restare veri: data del catalogo offerte,
+ * numero di decisioni e peso del bundle iniziale. Se aggiorni le offerte o aggiungi una riga a docs/DECISIONI.md,
  * questo test ti ricorda di aggiornare il README (in italiano e in inglese).
  */
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { build } from 'vite'
 import sintesi from '../src/data/offerte-sintesi.json'
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
@@ -24,3 +28,30 @@ describe('README: numeri del riassunto', () => {
     expect(citati).toEqual([righe, righe])
   })
 })
+
+describe('README: peso del bundle iniziale', () => {
+  it('è quello della build, con una tolleranza del 5%', async () => {
+    const citati = [...readme.matchAll(/(?:circa|about) (\d+) kB (?:compressi|compressed)/g)].map((m) => Number(m[1]))
+    expect(citati).toHaveLength(2) // italiano e inglese
+    expect(citati[0]).toBe(citati[1])
+
+    // Build vera in una cartella temporanea; si misura il JavaScript che index.html carica
+    // all'avvio (script e modulepreload), compresso con gzip come lo serve Vercel
+    // Vitest imposta NODE_ENV=test, che porterebbe nella build la versione di sviluppo di React
+    const cartella = mkdtempSync(join(tmpdir(), 'lumia-bundle-'))
+    const nodeEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    try {
+      await build({ mode: 'production', logLevel: 'silent', build: { outDir: cartella, emptyOutDir: true } })
+      const html = readFileSync(join(cartella, 'index.html'), 'utf8')
+      const iniziali = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.js)"/g)].map((m) => m[1])
+      expect(iniziali.length).toBeGreaterThan(0)
+      const kB = iniziali.reduce((somma, file) => somma + gzipSync(readFileSync(join(cartella, file))).length, 0) / 1000
+      expect(Math.abs(kB - citati[0]) / kB, `misurati ${kB.toFixed(1)} kB, nel README ${citati[0]}`).toBeLessThanOrEqual(0.05)
+    } finally {
+      process.env.NODE_ENV = nodeEnv
+      rmSync(cartella, { recursive: true, force: true })
+    }
+  }, 60_000)
+})
+
