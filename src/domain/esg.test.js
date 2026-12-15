@@ -155,6 +155,15 @@ describe('robustezza', () => {
       if (ind.direction === 'target') expect(Math.max(...y), ind.id).toBeGreaterThan(Math.max(y[0], y.at(-1)))
     }
   })
+
+  it('le soglie di ogni curva sono in ordine crescente, altrimenti la direzione si rovescia', () => {
+    // [[30, 1], [10, 0]] supera il controllo sui punteggi come 'lower', ma premia il valore peggiore
+    for (const ind of ESG_INDICATORS.filter((i) => i.scoring?.punti)) {
+      const x = ind.scoring.punti.map(([v]) => v)
+      expect(x, ind.id).toEqual([...x].sort((a, b) => a - b))
+      expect(new Set(x).size, ind.id).toBe(x.length)
+    }
+  })
 })
 
 describe('conteggio delle risposte', () => {
