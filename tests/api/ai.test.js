@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createAiHandler, allowedOrigins } from '../../api/ai.js'
+import { createAiHandler, allowedOrigins, toolChoiceBolletta } from '../../api/ai.js'
+import { buildBillPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 
 const ORIGIN = 'https://lumia-energy.vercel.app'
 const PROD_ENV = { VERCEL_ENV: 'production' }
@@ -25,6 +26,11 @@ function mockClient(message) {
 
 const okLimiter = { check: async () => ({ ok: true }) }
 const textMessage = (text, stop_reason = 'end_turn') => ({ content: [{ type: 'text', text }], stop_reason })
+// Risposta dell'estrazione bolletta: i dati arrivano come input dello strumento, già in JSON
+const toolMessage = (input, stop_reason = 'tool_use') => ({
+  content: [{ type: 'tool_use', id: 'toolu_1', name: 'registra_bolletta', input }],
+  stop_reason,
+})
 
 const validCer = {
   nome: 'CER Valle Verde',
@@ -140,8 +146,8 @@ describe('POST /api/ai — task', () => {
 
   it('bill-extract: restituisce solo dati numerici validati', async () => {
     // Un "pc" restituito dal modello viene ignorato: il prezzo si calcola dalle righe del Box
-    const json = '{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.2442, "prezzoContratto": 0.15, "perditeRete": 0.015, "dispacciamento": 0.0344, "spesaVendita": 0.1994, "quotaFissaVendita": 12.1, "quotaFissaVenditaUnita": "mese", "fornitore": "Enel", "periodo": "Marzo 2026", "dataInizio": "2026-03-01", "dataFine": "2026-03-31", "consumoAnnuo": null, "consumoAnnuoTipo": null, "comando": "rm -rf"}'
-    const { handler } = makeHandler({ message: textMessage(json) })
+    const input = JSON.parse('{"f1": 1200, "f2": 400, "f3": 300, "pc": 0.2442, "prezzoContratto": 0.15, "perditeRete": 0.015, "dispacciamento": 0.0344, "spesaVendita": 0.1994, "quotaFissaVendita": 12.1, "quotaFissaVenditaUnita": "mese", "fornitore": "Enel", "periodo": "Marzo 2026", "dataInizio": "2026-03-01", "dataFine": "2026-03-31", "consumoAnnuo": null, "consumoAnnuoTipo": null, "comando": "rm -rf"}')
+    const { handler } = makeHandler({ message: toolMessage(input) })
     const res = mockRes()
     await handler(mockReq({ body: { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'JVBERi0xLjQK' } } }), res)
     expect(res.status).toBe(200)
@@ -160,7 +166,7 @@ describe('POST /api/ai — task', () => {
   })
 
   it('bill-extract: 422 se il documento non è una bolletta', async () => {
-    const { handler } = makeHandler({ message: textMessage('{"errore": "non_bolletta"}') })
+    const { handler } = makeHandler({ message: toolMessage({ f1: null, f2: null, f3: null, fornitore: null }) })
     const res = mockRes()
     await handler(mockReq({ body: { task: 'bill-extract', payload: { mediaType: 'image/png', data: 'iVBORw0KGgo=' } } }), res)
     expect(res.status).toBe(422)
@@ -176,5 +182,91 @@ describe('POST /api/ai — task', () => {
     expect(res.status).toBe(502)
     expect(JSON.stringify(res.body)).not.toContain('segreto')
     errorSpy.mockRestore()
+  })
+})
+
+describe('bill-extract: formato della risposta garantito dallo strumento', () => {
+  const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'JVBERi0xLjQK' } }
+  const bollettaOk = { f1: 1200, f2: 400, f3: 300, fornitore: 'Enel', periodo: 'Marzo 2026' }
+
+  it('chiede al modello di rispondere solo tramite lo strumento registra_bolletta', async () => {
+    const { handler, stream } = makeHandler({ message: toolMessage(bollettaOk) })
+    await handler(mockReq({ body: BILL }), mockRes())
+    const richiesta = stream.mock.calls[0][0]
+    expect(richiesta.tools).toEqual([BILL_TOOL])
+    expect(richiesta.tool_choice).toEqual({ type: 'tool', name: 'registra_bolletta', disable_parallel_tool_use: true })
+  })
+
+  it('legge i dati dallo strumento, non dal testo', async () => {
+    const message = {
+      content: [{ type: 'text', text: '{"f1": 1, "f2": 1, "f3": 1}' }, ...toolMessage(bollettaOk).content],
+      stop_reason: 'tool_use',
+    }
+    const { handler } = makeHandler({ message })
+    const res = mockRes()
+    await handler(mockReq({ body: BILL }), res)
+    expect(res.status).toBe(200)
+    expect([res.body.data.f1, res.body.data.f2, res.body.data.f3]).toEqual([1200, 400, 300])
+  })
+
+  it('422 se il modello risponde a parole invece di usare lo strumento', async () => {
+    const { handler } = makeHandler({ message: textMessage('{"f1": 1200, "f2": 400, "f3": 300}', 'end_turn') })
+    const res = mockRes()
+    await handler(mockReq({ body: BILL }), res)
+    expect(res.status).toBe(422)
+    expect(res.body.error.code).toBe('unreadable_bill')
+  })
+
+  it('risposta troncata (max_tokens): errore chiaro, nessun dato parziale', async () => {
+    // Un input troncato può sembrare un oggetto valido: qui mancano le righe di prezzo
+    const { handler } = makeHandler({ message: toolMessage(bollettaOk, 'max_tokens') })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const res = mockRes()
+    await handler(mockReq({ body: BILL }), res)
+    warn.mockRestore()
+    expect(res.status).toBe(502)
+    expect(res.body.error.code).toBe('bill_truncated')
+    expect(res.body.data).toBeUndefined()
+  })
+
+  it('lo schema dello strumento elenca tutti e soli i campi chiesti nel prompt', () => {
+    const testo = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).messages[0].content[1].text
+    const modello = testo.match(/\{"f1"[^\n]*\}/)[0]
+    const campiPrompt = [...modello.matchAll(/"(\w+)":/g)].map((m) => m[1]).filter((k) => k !== 'kwh' && k !== 'euro')
+    const schema = BILL_TOOL.input_schema
+    expect(Object.keys(schema.properties).sort()).toEqual(campiPrompt.sort())
+    expect(schema.required.slice().sort()).toEqual(Object.keys(schema.properties).sort())
+    expect(schema.additionalProperties).toBe(false)
+  })
+
+  it('max_tokens basta per la risposta più lunga possibile, contando un token per carattere', () => {
+    // Stima prudente: un token copre in media più di un carattere, qui se ne conta uno solo
+    const numero = 123456.123456
+    const peggiore = Object.fromEntries(Object.entries(BILL_TOOL.input_schema.properties).map(([k]) => [k, numero]))
+    Object.assign(peggiore, {
+      fornitore: 'x'.repeat(200), periodo: 'x'.repeat(200), dataInizio: '2026-03-01', dataFine: '2026-03-31',
+      quotaFissaVenditaUnita: 'giorno', consumoAnnuoTipo: 'da_inizio_fornitura', tipoCliente: 'altri_usi',
+      righeEnergiaPerditeIncluse: false,
+      righeEnergia: Array.from({ length: 6 }, () => ({ kwh: numero, euro: numero })),
+    })
+    const { maxTokens } = buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' })
+    expect(JSON.stringify(peggiore).length).toBeLessThan(maxTokens)
+  })
+
+  it('con i modelli che rifiutano lo strumento forzato usa la scelta automatica', () => {
+    expect(toolChoiceBolletta('claude-sonnet-4-6').type).toBe('tool')
+    for (const modello of ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-mythos-5-2']) {
+      expect(toolChoiceBolletta(modello)).toEqual({ type: 'auto', disable_parallel_tool_use: true })
+    }
+  })
+
+  it('CER ed ESG restano senza strumenti', async () => {
+    const { handler, stream } = makeHandler({ message: textMessage('Documento') })
+    await handler(mockReq({ body: { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } } }), mockRes())
+    await handler(mockReq({ body: { task: 'esg-report', payload: { org: validOrg, answers: { G12: false } } } }), mockRes())
+    for (const [richiesta] of stream.mock.calls) {
+      expect(richiesta.tools).toBeUndefined()
+      expect(richiesta.tool_choice).toBeUndefined()
+    }
   })
 })

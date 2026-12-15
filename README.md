@@ -48,6 +48,7 @@ flowchart LR
 
   Un indirizzo sconosciuto mostra "Pagina non trovata". Senza profilo aziendale, un link a una pagina dell'app porta alla creazione del profilo e poi alla pagina richiesta. A ogni cambio di pagina si aggiornano il titolo della scheda e il focus, che va sul titolo principale (per chi usa un lettore di schermo). Gli indirizzi sono in italiano, una sola serie anche con l'interfaccia in inglese. Il server riscrive verso `index.html` solo questi indirizzi (`vercel.json`); i file statici e `/api/` passano; tutto il resto riceve `404.html` con stato 404 e `noindex` (anche la pagina "non trovata" interna all'app ha `noindex`). `npm run preview` applica la stessa regola (`rispostaServer` in `src/router/rotte.js`) e monta anche `/api/ai`. Un test controlla che `vercel.json` elenchi esattamente gli indirizzi del router.
 - **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
+  Per la bolletta il modello risponde chiamando lo strumento `registra_bolletta`, con uno schema dei 28 campi (`api/_lib/prompts.js`): i dati arrivano come oggetto JSON e non vanno cercati nel testo. Una risposta interrotta dal limite di token dà un errore esplicito e non viene usata; i valori li controlla comunque `validateBillExtraction`.
 - **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
 
 ## Sicurezza

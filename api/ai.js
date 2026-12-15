@@ -7,7 +7,7 @@ import {
   validateCerPayload,
   validateEsgPayload,
 } from './_lib/validate.js'
-import { buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_lib/prompts.js'
+import { BILL_TOOL, buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_lib/prompts.js'
 
 /**
  * POST /api/ai — unico punto di accesso all'AI.
@@ -71,12 +71,29 @@ function parseJsonObject(text) {
   }
 }
 
+// Alcuni modelli recenti rifiutano lo strumento forzato con un errore 400: con loro il modello
+// sceglie da solo e, se non usa lo strumento, la risposta vale come bolletta illeggibile.
+const MODELLI_SENZA_TOOL_FORZATO = /^claude-(opus-5-5|sonnet-5-5|fable-5-[12]|mythos-5-[12])\b/
+
+export function toolChoiceBolletta(model) {
+  return MODELLI_SENZA_TOOL_FORZATO.test(model)
+    ? { type: 'auto', disable_parallel_tool_use: true }
+    : { type: 'tool', name: BILL_TOOL.name, disable_parallel_tool_use: true }
+}
+
 const TASKS = {
   'bill-extract': {
     validate: validateBillPayload,
     build: buildBillPrompt,
+    toolChoice: toolChoiceBolletta,
     respond(message) {
-      const data = validateBillExtraction(parseJsonObject(textOf(message)))
+      // Una risposta interrotta dal limite di lunghezza può sembrare completa: non si usa
+      if (message.stop_reason === 'max_tokens') {
+        console.warn('[ai] estrazione bolletta interrotta da max_tokens')
+        return { status: 502, error: { code: 'bill_truncated', message: 'La lettura della bolletta si è interrotta prima della fine' } }
+      }
+      const chiamata = message.content.find((block) => block.type === 'tool_use' && block.name === BILL_TOOL.name)
+      const data = validateBillExtraction(chiamata?.input)
       if (!data) return { status: 422, error: { code: 'unreadable_bill', message: 'Impossibile leggere i consumi dalla bolletta' } }
       return { status: 200, body: { data } }
     },
@@ -141,13 +158,15 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
     if (!client) return fail(res, 503, 'not_configured', 'Servizio AI non configurato')
 
     const prompt = task.build(input)
+    const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
     try {
       const message = await client.messages
         .stream({
-          model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+          model,
           max_tokens: prompt.maxTokens,
           system: prompt.system,
           messages: prompt.messages,
+          ...(prompt.tools && { tools: prompt.tools, tool_choice: task.toolChoice(model) }),
         })
         .finalMessage()
 

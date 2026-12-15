@@ -74,7 +74,7 @@ function downloadEConsole() {
 
 /**
  * Server simulato: `risposte[task]` è la coda delle risposte del modello per quel task
- * (oggetto → JSON, stringa → testo così com'è); `richieste` registra ciò che il client invia.
+ * (oggetto → JSON, o input dello strumento per la bolletta; stringa → testo così com'è); `richieste` registra ciò che il client invia.
  */
 /** Una risposta del modello interrotta dal limite di lunghezza (stop_reason 'max_tokens') */
 export const troncata = (testo) => ({ testoTroncato: testo })
@@ -91,6 +91,10 @@ function serverSimulato() {
             if (!risposte[taskCorrente]?.length) throw new Error(`Nessuna risposta del modello preparata per ${taskCorrente}`)
             const r = risposte[taskCorrente].shift()
             if (r?.testoTroncato) return { content: [{ type: 'text', text: r.testoTroncato }], stop_reason: 'max_tokens' }
+            // Bolletta: come il modello vero, un oggetto arriva come input dello strumento registra_bolletta
+            if (taskCorrente === 'bill-extract' && typeof r !== 'string') {
+              return { content: [{ type: 'tool_use', id: 'toolu_prova', name: 'registra_bolletta', input: r }], stop_reason: 'tool_use' }
+            }
             return { content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r) }], stop_reason: 'end_turn' }
           },
         }),
