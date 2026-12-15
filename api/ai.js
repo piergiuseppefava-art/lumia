@@ -61,9 +61,18 @@ export function allowedOrigins(env = process.env) {
   return origins
 }
 
-function clientIp(req) {
-  const header = req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || ''
-  return String(header).split(',')[0].trim() || req.socket?.remoteAddress || 'unknown'
+/**
+ * L'IP del client, per il blocco dopo i codici sbagliati. In produzione solo
+ * x-vercel-forwarded-for, impostato da Vercel: x-real-ip e x-forwarded-for il client li può
+ * scrivere, e cambiandoli a ogni tentativo eviterebbe il blocco. Senza quell'header, tutte
+ * le richieste finiscono in un solo gruppo "sconosciuto". In sviluppo locale valgono anche
+ * gli altri header e l'indirizzo della connessione.
+ */
+export function clientIp(req, env = process.env) {
+  const primo = (valore) => String(valore ?? '').split(',')[0].trim()
+  if (env.VERCEL_ENV === 'production') return primo(req.headers['x-vercel-forwarded-for']) || 'sconosciuto'
+  const header = req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip'] || req.headers['x-forwarded-for']
+  return primo(header) || req.socket?.remoteAddress || 'sconosciuto'
 }
 
 function send(res, traccia, status, body, extraHeaders = {}) {
@@ -235,7 +244,7 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     const codici = leggiCodici(env)
     if (codici.length === 0) return fail(res, traccia, 503, 'ai_disabled', 'Funzioni AI non attive su questo sito')
     const limiti = getLimiti()
-    const ip = clientIp(req)
+    const ip = clientIp(req, env)
     const blocco = await limiti.bloccato(ip)
     if (!blocco.ok) {
       return fail(res, traccia, 429, 'too_many_attempts', 'Troppi codici sbagliati, riprova più tardi', retryAfter(blocco))

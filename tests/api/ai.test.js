@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { readdirSync, readFileSync } from 'node:fs'
 import { inspect } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
-import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic, modelloPer, MODELLO_DOCUMENTI } from '../../api/ai.js'
+import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic, modelloPer, MODELLO_DOCUMENTI, clientIp } from '../../api/ai.js'
 import { buildBillPrompt, buildCerPrompt, buildEsgPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 import { createLimiti, createMemoryStore, limitiDaEnv, LimitiNonDisponibili } from '../../api/_lib/limiti.js'
 
@@ -21,7 +21,8 @@ function mockRes() {
 }
 
 function mockReq({ method = 'POST', origin = ORIGIN, contentType = 'application/json', body, codice = CODICE, ip = '203.0.113.7' } = {}) {
-  const headers = { 'x-real-ip': ip }
+  // x-vercel-forwarded-for: l'header che Vercel imposta e il client non può falsificare
+  const headers = { 'x-vercel-forwarded-for': ip }
   if (codice !== null) headers['x-codice-accesso'] = codice
   if (origin) headers.origin = origin
   if (contentType) headers['content-type'] = contentType
@@ -853,5 +854,42 @@ describe('corpo della richiesta: JSON stretto', () => {
     const { res } = await chiama(req)
     expect([res.status, res.body.error.code]).toEqual([400, 'invalid_request'])
     expect(res.body.error.message).toMatch(/JSON/)
+  })
+})
+
+describe('IP del client', () => {
+  const PROD = { VERCEL_ENV: 'production' }
+  const req = (headers, remoteAddress = '10.0.0.1') => ({ headers, socket: { remoteAddress } })
+
+  it('in produzione solo x-vercel-forwarded-for: x-real-ip e x-forwarded-for, che il client può scrivere, non contano', () => {
+    expect(clientIp(req({ 'x-vercel-forwarded-for': '203.0.113.7', 'x-real-ip': '198.51.100.1', 'x-forwarded-for': '198.51.100.2' }), PROD)).toBe('203.0.113.7')
+    expect(clientIp(req({ 'x-vercel-forwarded-for': '203.0.113.7, 10.1.1.1' }), PROD)).toBe('203.0.113.7')
+    // senza l'header di Vercel: un solo gruppo "sconosciuto", mai l'IP scelto dal client
+    expect(clientIp(req({ 'x-real-ip': '198.51.100.1', 'x-forwarded-for': '198.51.100.2' }), PROD)).toBe('sconosciuto')
+  })
+
+  it('fuori produzione (sviluppo locale) valgono anche gli altri header e l\'indirizzo della connessione', () => {
+    expect(clientIp(req({ 'x-real-ip': '198.51.100.1' }), {})).toBe('198.51.100.1')
+    expect(clientIp(req({ 'x-forwarded-for': '198.51.100.2, 10.0.0.9' }), {})).toBe('198.51.100.2')
+    expect(clientIp(req({}), {})).toBe('10.0.0.1')
+  })
+
+  it('in produzione, cambiare x-forwarded-for a ogni tentativo non evita il blocco dopo 5 codici sbagliati', async () => {
+    const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+    const { handler, stream } = makeHandler()
+    const spia = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const stati = []
+    try {
+      for (let i = 0; i < 6; i++) {
+        const r = mockReq({ body: CER, codice: `sbagliato-${i}` })
+        r.headers['x-forwarded-for'] = `198.51.100.${i}`
+        r.headers['x-real-ip'] = `198.51.100.${i}`
+        const res = mockRes()
+        await handler(r, res)
+        stati.push(res.status)
+      }
+    } finally { spia.mockRestore() }
+    expect(stati).toEqual([401, 401, 401, 401, 401, 429])
+    expect(stream).not.toHaveBeenCalled()
   })
 })
