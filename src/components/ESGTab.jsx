@@ -87,6 +87,7 @@ export default function ESGTab({ t, lang }) {
         onSave={handleSaveAnswers}
         onClose={() => setView('dashboard')}
         t={t}
+        lang={lang}
       />
     )
   }

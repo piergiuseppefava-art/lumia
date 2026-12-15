@@ -133,9 +133,10 @@ function serverSimulato() {
  * Apre l'app come un browser nuovo all'indirizzo `percorso`, con i dati già salvati indicati.
  * Restituisce l'utente (user-event) e il server simulato.
  */
-export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null } = {}) {
+export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null, lingua = null } = {}) {
   apiDelBrowser()
   localStorage.clear()
+  if (lingua) localStorage.setItem('eb_lang', JSON.stringify(lingua))
   if (azienda) localStorage.setItem('eb_organization', JSON.stringify(azienda))
   if (inputs) localStorage.setItem('eb_inputs', JSON.stringify(inputs))
   if (storico) localStorage.setItem('eb_history', JSON.stringify(storico))

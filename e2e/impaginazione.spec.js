@@ -75,6 +75,15 @@ const CASI = [
       await p.getByRole('heading', { name: t.esg.questionnaireSub }).waitFor()
     },
   },
+  // Le schede Sociale e Governance hanno le opzioni a pulsanti, più lunghe in inglese
+  ...[['social', 'S01'], ['governance', 'G00']].map(([scheda, primo]) => ({
+    nome: `ESG, questionario, ${scheda}`, percorso: '/esg', inputs: INPUTS.conBox,
+    apri: async (p, t) => {
+      await p.getByRole('button', { name: `${t.esg.start} →` }).click()
+      await p.getByRole('button', { name: new RegExp(t.esg[scheda]) }).click()
+      await p.locator(`#esg-domanda-${primo}`).waitFor()
+    },
+  })),
 ]
 
 /**
