@@ -27,7 +27,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 **Punti tecnici**
 - **Risposta dell'AI in formato garantito.** La bolletta si legge con uno strumento (tool use) con schema, e il server valida ogni campo prima che arrivi al browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [test](tests/api/ai.test.js).
-- **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, codice di accesso verificato solo sul server, quote per codice e per il sito, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
+- **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, codice di accesso verificato solo sul server, quota a vita per codice e quote giornaliere del sito, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
 - **Test sui flussi veri.** L'app viene guidata con clic e digitazione, con l'AI simulata dietro il vero handler del server ([`src/flussi/`](src/flussi)). In più l'impaginazione è misurata nel browser a quattro larghezze e in due lingue ([`e2e/`](e2e)).
 - **Accessibilità e prestazioni misurate:** axe controlla in CI ogni schermata e i messaggi d'errore (WCAG 2.1 AA, 0 violazioni); Lighthouse misurato il 15/12/2026, con il metodo per ripeterlo ([Qualità](#qualità)).
 - **Dati aperti con fonte e data.** Offerte dal Portale Offerte (ARERA / Acquirente Unico) e PUN dal GME, citati in pagina, aggiornati con un comando ([Fonte dati](#fonte-dati)).
@@ -62,7 +62,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 **Technical highlights**
 - **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
-- **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, an access code checked only on the server, per-code and site-wide quotas, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
+- **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, an access code checked only on the server, a lifetime quota per code and daily site-wide quotas, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
 - **Tests on real user flows.** The app is driven by clicks and typing, with the AI simulated behind the real server handler ([`src/flussi/`](src/flussi)). On top of that, the layout is measured in the browser at four widths and in two languages ([`e2e/`](e2e)).
 - **Accessibility and performance measured:** axe checks every screen and the error messages in CI (WCAG 2.1 AA, 0 violations); Lighthouse measured on 15/12/2026, with the method to repeat it ([Qualità](#qualità)).
 - **Open data with source and date.** Offers from Portale Offerte (ARERA / Acquirente Unico) and the PUN from GME, cited on the page and updated with one command ([Fonte dati](#fonte-dati)).
@@ -143,7 +143,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Codice di accesso.** Il sito pubblico non chiama l'AI per i visitatori: l'AI vera richiede un codice, che chiedo di persona su LinkedIn. Il browser lo invia nell'header `X-Codice-Accesso` e lo tiene solo in `sessionStorage`; il server lo verifica a tempo costante (impronte SHA-256 confrontate con `timingSafeEqual`, sempre con tutti i codici). I codici stanno nella variabile `AI_CODICI_ACCESSO` su Vercel, mai nel repository; senza la variabile l'AI è spenta per tutti (503 `ai_disabled`). Senza codice o con un codice sbagliato la risposta è 401 (`access_required`, `access_invalid`), prima di chiamare il modello e di consumare le quote.
 - **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo. In produzione l'IP si legge solo da `x-vercel-forwarded-for`, l'header impostato da Vercel: `x-real-ip` e `x-forwarded-for` li può scrivere il client, e cambiandoli a ogni tentativo eviterebbe il blocco.
 - **Quota a vita per codice.** Ogni codice vale 2 chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme), configurabili con `AI_LIMITE_TOTALE_CODICE`. Non si azzera: un codice serve a provare l'AI vera una o due volte. Esaurita la quota la risposta è 429 `quota_code_exhausted`, senza `Retry-After`, e il messaggio invita a continuare con gli esempi o a chiedere un altro codice.
-- **Quote giornaliere.** Con la quota a vita a 2 contano solo se la si alza. Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 5 chiamate in totale, bollette, documenti CER e report ESG insieme. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. La quota si restituisce solo se il modello non ha lavorato: rate limit (429) o sovraccarico (529) dell'API, o connessione fallita prima di arrivare. Non dopo un timeout (la richiesta può essere arrivata ed essere fatturata), un errore interno, una connessione chiusa dal browser o una risposta inutilizzabile (rifiuto, testo troncato, bolletta illeggibile). In produzione i contatori stanno solo su Upstash Redis: senza Upstash, o se non risponde, l'AI si spegne (vedi sotto).
+- **Quote giornaliere del sito.** Per codice non ce ne sono: con 2 chiamate a vita non scatterebbero mai. Per il sito: 5 letture di bolletta e 5 chiamate in totale, bollette, documenti CER e report ESG insieme. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. La quota si restituisce solo se il modello non ha lavorato: rate limit (429) o sovraccarico (529) dell'API, o connessione fallita prima di arrivare. Non dopo un timeout (la richiesta può essere arrivata ed essere fatturata), un errore interno, una connessione chiusa dal browser o una risposta inutilizzabile (rifiuto, testo troncato, bolletta illeggibile). In produzione i contatori stanno solo su Upstash Redis: senza Upstash, o se non risponde, l'AI si spegne (vedi sotto).
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
 - **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. Nei log del server finiscono stato, tipo dell'errore e id della richiesta ad Anthropic, mai il messaggio dell'errore, che potrebbe riportare parti della richiesta.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
@@ -199,7 +199,7 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 |---|---|---|---|
 | Lighthouse 13.8, Performance | 99–100 | 99 | home, 3 esecuzioni per modalità (`npx lighthouse <url>`, con `--preset=desktop` per il desktop), sia su `vite preview` sia sul sito pubblico |
 | Lighthouse, Accessibilità · Best Practices · SEO | 100 · 100 · 100 | 100 · 100 · 100 | come sopra |
-| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | in CI a ogni modifica (`e2e/accessibilita.spec.js`): le 21 schermate dell'impaginazione, comprese bolletta di esempio, finestre degli esempi CER ed ESG e campo del codice, più 8 messaggi d'errore del codice e delle quote (bolletta, documenti CER, report ESG), a 390 e 1280 px, in italiano e in inglese (116 pagine) |
+| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | in CI a ogni modifica (`e2e/accessibilita.spec.js`): le 21 schermate dell'impaginazione, comprese bolletta di esempio, finestre degli esempi CER ed ESG e campo del codice, più 7 messaggi d'errore del codice e delle quote (bolletta, documenti CER, report ESG), a 390 e 1280 px, in italiano e in inglese (112 pagine) |
 
 - **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡, ×) e il testo sopra la griglia decorativa dello sfondo o su sfondi semitrasparenti. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1; nelle finestre dei documenti le citazioni hanno 4,93:1 e, nel dettaglio di una CER, il ✗ rosso dei documenti mancanti 4,82:1 (soglia AA 4,5:1).
 - **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera. Con le schermate nuove: il testo delle finestre dei documenti, che scorre, non si raggiungeva da tastiera quando il documento non ha link (ora è una regione con il nome del documento, raggiungibile con Tab), e il messaggio d'errore di un documento CER aveva contrasto 4,31:1 (ora 5,44:1).
@@ -248,7 +248,6 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `AI_ATTIVA` | sì (per l'AI) | Interruttore: l'AI vera è accesa solo con il valore esatto `true`; altrimenti 503 `ai_disabled` |
 | `AI_CODICI_ACCESSO` | sì (per l'AI) | Codici di accesso all'AI vera, separati da virgola. Senza, l'AI è spenta per tutti |
 | `AI_LIMITE_TOTALE_CODICE` | no | Chiamate all'AI per codice, in tutto e senza azzeramento (default 2) |
-| `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
 | `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 5, bollette comprese nel totale) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | sì in produzione (per l'AI) | Contatori dei limiti condivisi tra le istanze. In produzione, senza, l'AI è spenta (503 `ai_disabled`); in locale i contatori stanno in memoria |
 | `ANTHROPIC_MODEL_BOLLETTA` | no | Modello per la lettura della bolletta (default `claude-sonnet-4-6`; vale anche `ANTHROPIC_MODEL`, il nome di prima) |
@@ -257,7 +256,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**633 test** in 51 file (Vitest), più **313 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**634 test** in 51 file (Vitest), più **309 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -272,7 +271,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - tempi: `maxDuration` a 60 secondi, client di Anthropic con timeout più breve e nessun nuovo tentativo; nel browser timeout di 60 secondi con un messaggio suo e richiesta annullata lasciando la pagina (bolletta, documento CER, report ESG); connessione chiusa dal browser: chiamata al modello interrotta, ma non dopo una risposta già inviata
 - interruttore `AI_ATTIVA`: con qualunque valore diverso da `true` (anche `TRUE`, `1`, con spazi) 503 `ai_disabled` prima di ogni altro controllo, anche per metodo, origine o codice sbagliati; nessun limite letto o contato
 - fail-closed: in produzione senza Upstash, o con Upstash che non risponde, 503 `ai_disabled` e nessuna chiamata al modello (nemmeno dopo molte richieste); in sviluppo locale contatori in memoria e ripiego in memoria se Upstash non risponde; URL e token di Upstash mai nei log
-- quota a vita per codice (2 chiamate in tutto, nessun azzeramento nemmeno dopo un mese, non consumata se la chiamata è fermata da un limite del sito); quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
+- quota a vita per codice (2 chiamate in tutto, nessun azzeramento nemmeno dopo un mese, non consumata se la chiamata è fermata da un limite del sito); quote del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
 - esempi della demo: la bolletta di esempio coincide con ciò che restituirebbe il server (`validateBillExtraction`); i file degli esempi CER ed ESG ci sono tutti, sono scritti per i dati inventati e non contengono email, link, IBAN, partite IVA o telefoni
 - README: data del catalogo, numero di decisioni, peso del bundle (su una build vera), quote dell'AI e link LinkedIn restano allineati al codice
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
@@ -289,7 +288,7 @@ npm run test
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
 - impaginazione misurata (173 casi: 21 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo; con una finestra aperta (documento di esempio) si misura la finestra;
-- accessibilità (116) con axe-core, regole WCAG 2.0/2.1 A e AA: le stesse 21 schermate e 8 messaggi d'errore del codice e delle quote, a 390 e 1280 px, in italiano e in inglese (vedi [Qualità](#qualità));
+- accessibilità (112) con axe-core, regole WCAG 2.0/2.1 A e AA: le stesse 21 schermate e 7 messaggi d'errore del codice e delle quote, a 390 e 1280 px, in italiano e in inglese (vedi [Qualità](#qualità));
 - modalità demo (3): bolletta di esempio, documenti CER e report ESG di esempio, senza chiamate a `/api/ai`;
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP (17) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai` (senza codici configurati l'AI è spenta).
@@ -310,7 +309,7 @@ api/
   _lib/validate.js   validazione dei payload e dell'output del modello
   _lib/prompts.js    costruzione dei prompt (solo server-side)
   _lib/accesso.js    codici di accesso: lettura, confronto a tempo costante, impronta per i log
-  _lib/limiti.js     tentativi, quota a vita per codice e quote giornaliere: in produzione solo su Upstash, in locale anche in memoria
+  _lib/limiti.js     tentativi, quota a vita per codice e quote giornaliere del sito: in produzione solo su Upstash, in locale anche in memoria
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati

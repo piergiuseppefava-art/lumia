@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => {
   // solo al codice server-side caricato dal middleware, mai al bundle client
   const env = loadEnv(mode, process.cwd(), '')
   const CHIAVI_SERVER = ['AI_ATTIVA', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'ANTHROPIC_MODEL_BOLLETTA', 'ANTHROPIC_MODEL_DOCUMENTI', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
-    'AI_CODICI_ACCESSO', 'AI_LIMITE_TOTALE_CODICE', 'AI_LIMITE_BOLLETTE_CODICE', 'AI_LIMITE_ALTRE_CODICE', 'AI_LIMITE_BOLLETTE_SITO', 'AI_LIMITE_TOTALE_SITO']
+    'AI_CODICI_ACCESSO', 'AI_LIMITE_TOTALE_CODICE', 'AI_LIMITE_BOLLETTE_SITO', 'AI_LIMITE_TOTALE_SITO']
   for (const key of CHIAVI_SERVER) {
     // Modalità e2e (test Playwright): il server non riceve chiavi, nemmeno dalla shell.
     // /api/ai risponde "non configurato" e nessun test può chiamare Claude o Upstash

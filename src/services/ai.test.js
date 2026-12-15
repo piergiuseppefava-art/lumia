@@ -113,8 +113,11 @@ describe('client AI: codice di accesso', () => {
   })
 
   it('ogni errore del server legato all\'accesso ha un messaggio suo, in italiano e in inglese', () => {
-    const codici = ['ai_disabled', 'access_required', 'access_invalid', 'too_many_attempts', 'quota_code_exhausted', 'quota_bills_code', 'quota_ai_code', 'quota_bills_site', 'quota_ai_site']
+    const codici = ['ai_disabled', 'access_required', 'access_invalid', 'too_many_attempts', 'quota_code_exhausted', 'quota_bills_site', 'quota_ai_site']
     for (const lang of ['it', 'en']) {
+      // le quote giornaliere per codice non esistono più: nemmeno i loro messaggi
+      expect(T[lang].aiErrors.quota_bills_code).toBeUndefined()
+      expect(T[lang].aiErrors.quota_ai_code).toBeUndefined()
       const messaggi = codici.map((c) => T[lang].aiErrors[c])
       expect(messaggi.every(Boolean)).toBe(true)
       expect(new Set(messaggi).size).toBe(codici.length)

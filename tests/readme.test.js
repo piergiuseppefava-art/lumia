@@ -73,8 +73,9 @@ describe('README: limiti dell\'AI', () => {
     expect(readme).toContain(`Ogni codice vale ${l.totaleCodice} chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette ${l.totaleSito} al giorno.`)
     expect(readme).toContain(`Each code allows ${l.totaleCodice} AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows ${l.totaleSito} calls a day.`)
     expect(readme).toContain(`Ogni codice vale ${l.totaleCodice} chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme)`)
-    expect(readme).toContain(`Per codice: ${l.bolletteCodice} letture di bolletta e ${l.altreCodice} altre chiamate`)
     expect(readme).toContain(`Per il sito: ${l.bolletteSito} letture di bolletta e ${l.totaleSito} chiamate in totale`)
+    // le quote giornaliere per codice non esistono più
+    expect(readme).not.toMatch(/AI_LIMITE_BOLLETTE_CODICE|AI_LIMITE_ALTRE_CODICE|quota_bills_code|quota_ai_code/)
   })
 })
 

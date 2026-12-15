@@ -19,13 +19,20 @@ function crea({ t0 = SERA, limiti = {} } = {}) {
 }
 
 describe('limitiDaEnv', () => {
-  it('valori predefiniti: 5 bollette e 10 altre chiamate per codice, 5 bollette e 5 chiamate in tutto per il sito', () => {
-    expect(limitiDaEnv({})).toMatchObject({ bolletteCodice: 5, altreCodice: 10, bolletteSito: 5, totaleSito: 5, tentativi: 5 })
+  it('valori predefiniti: 2 chiamate a vita per codice, 5 bollette e 5 chiamate in tutto al giorno per il sito', () => {
+    expect(limitiDaEnv({})).toMatchObject({ totaleCodice: 2, bolletteSito: 5, totaleSito: 5, tentativi: 5 })
+  })
+
+  it('nessuna quota giornaliera per codice: AI_LIMITE_BOLLETTE_CODICE e AI_LIMITE_ALTRE_CODICE non esistono più', () => {
+    const l = limitiDaEnv({ AI_LIMITE_BOLLETTE_CODICE: '2', AI_LIMITE_ALTRE_CODICE: '0' })
+    expect(l).toEqual(limitiDaEnv({}))
+    expect(Object.keys(l)).not.toContain('bolletteCodice')
+    expect(Object.keys(l)).not.toContain('altreCodice')
   })
 
   it('si configurano con variabili d\'ambiente; valori non validi tornano al predefinito', () => {
-    const l = limitiDaEnv({ AI_LIMITE_BOLLETTE_CODICE: '2', AI_LIMITE_ALTRE_CODICE: '0', AI_LIMITE_BOLLETTE_SITO: 'tanti', AI_LIMITE_TOTALE_SITO: '-3' })
-    expect(l).toMatchObject({ bolletteCodice: 2, altreCodice: 0, bolletteSito: 5, totaleSito: 5 })
+    const l = limitiDaEnv({ AI_LIMITE_TOTALE_CODICE: '3', AI_LIMITE_BOLLETTE_SITO: 'tanti', AI_LIMITE_TOTALE_SITO: '-3' })
+    expect(l).toMatchObject({ totaleCodice: 3, bolletteSito: 5, totaleSito: 5 })
   })
 })
 
@@ -53,21 +60,20 @@ describe('tentativi con codice sbagliato', () => {
 })
 
 describe('quote giornaliere', () => {
-  it('per codice: 5 bollette, poi quota_bills_code con attesa fino alla mezzanotte UTC', async () => {
-    const { lim } = crea({ limiti: { bolletteSito: 100, totaleSito: 100 } })
-    for (let i = 0; i < 5; i++) expect(await lim.consuma('cod1', 'bill-extract')).toEqual(OK)
-    expect(await lim.consuma('cod1', 'bill-extract')).toEqual({ ok: false, code: 'quota_bills_code', retryAfterMs: 2 * ORA })
-    // le altre chiamate del codice hanno una quota separata
-    expect(await lim.consuma('cod1', 'cer-document')).toEqual(OK)
-    // un altro codice ha la sua quota
-    expect(await lim.consuma('cod2', 'bill-extract')).toEqual(OK)
+  // Con 2 chiamate a vita una quota giornaliera per codice non scatterebbe mai: non c'è
+  it('per codice nessuna quota giornaliera: con quota a vita e tetti del sito alti, lo stesso codice fa 6 bollette e 11 altre chiamate', async () => {
+    const { lim, store } = crea({ limiti: { bolletteSito: 100, totaleSito: 100 } })
+    for (let i = 0; i < 6; i++) expect(await lim.consuma('cod1', 'bill-extract')).toEqual(OK)
+    for (let i = 0; i < 11; i++) expect(await lim.consuma('cod1', i % 2 ? 'esg-report' : 'cer-document')).toEqual(OK)
+    // nessun contatore giornaliero del codice nell'archivio
+    expect(await store.leggi('lumia:ai:2026-12-15:codice:cod1:bollette')).toBeNull()
+    expect(await store.leggi('lumia:ai:2026-12-15:codice:cod1:altre')).toBeNull()
   })
 
-  it('per codice: 10 altre chiamate, poi quota_ai_code', async () => {
-    const { lim } = crea({ limiti: { totaleSito: 100 } })
-    for (let i = 0; i < 10; i++) expect((await lim.consuma('cod1', i % 2 ? 'esg-report' : 'cer-document')).ok).toBe(true)
-    expect(await lim.consuma('cod1', 'cer-document')).toMatchObject({ ok: false, code: 'quota_ai_code' })
-    expect((await lim.consuma('cod1', 'bill-extract')).ok).toBe(true)
+  it('per il sito: dopo le 5 bollette, quota_bills_site con attesa fino alla mezzanotte UTC', async () => {
+    const { lim } = crea()
+    for (let i = 0; i < 5; i++) expect(await lim.consuma(`c${i}`, 'bill-extract')).toEqual(OK)
+    expect(await lim.consuma('c5', 'bill-extract')).toEqual({ ok: false, code: 'quota_bills_site', retryAfterMs: 2 * ORA })
   })
 
   it('per il sito: 5 bollette in totale tra tutti i codici, poi quota_bills_site', async () => {
@@ -87,10 +93,10 @@ describe('quote giornaliere', () => {
   })
 
   it('una richiesta rifiutata non consuma nulla: le quote restano libere per chi viene dopo', async () => {
-    const { lim } = crea({ limiti: { bolletteCodice: 1, bolletteSito: 2, totaleSito: 3 } })
+    const { lim } = crea({ limiti: { totaleCodice: 1, bolletteSito: 2, totaleSito: 3 } })
     expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
-    // c1 ha esaurito la sua quota: i tentativi successivi non toccano quelle del sito
-    for (let i = 0; i < 5; i++) expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_bills_code')
+    // c1 ha esaurito la sua quota a vita: i tentativi successivi non toccano quelle del sito
+    for (let i = 0; i < 5; i++) expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_code_exhausted')
     expect((await lim.consuma('c2', 'bill-extract')).ok).toBe(true)
     // bollette del sito esaurite (2): la chiamata di c3 non consuma la sua quota né il totale
     expect((await lim.consuma('c3', 'bill-extract')).code).toBe('quota_bills_site')
@@ -99,17 +105,18 @@ describe('quote giornaliere', () => {
   })
 
   it('le quote si azzerano alla mezzanotte UTC', async () => {
-    const { lim, avanza } = crea({ limiti: { bolletteCodice: 1 } })
+    const { lim, avanza } = crea({ limiti: { bolletteSito: 1 } })
     expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
     avanza(2 * ORA - 1) // 23:59:59.999
-    expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(false)
+    expect((await lim.consuma('c2', 'bill-extract')).ok).toBe(false)
     avanza(1) // 00:00 UTC del 16/12
-    expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
+    expect((await lim.consuma('c2', 'bill-extract')).ok).toBe(true)
   })
 
   it('con limite 0 la funzione è spenta', async () => {
-    const { lim } = crea({ limiti: { bolletteCodice: 0 } })
-    expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_bills_code')
+    const { lim } = crea({ limiti: { bolletteSito: 0 } })
+    expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_bills_site')
+    expect((await lim.consuma('c1', 'cer-document')).ok).toBe(true)
   })
 })
 
@@ -224,16 +231,16 @@ describe('storeUpstash', () => {
     const lim = createLimiti({ store: storeUpstash(finto.redis), limiti: { ...limitiDaEnv({}), totaleCodice: 2 }, now: () => SERA })
     finto.comandi.length = 0
     expect((await lim.consuma('c1', 'esg-report')).ok).toBe(true)
-    // 3 contatori (codice a vita, codice oggi, sito oggi), 2 scadenze: solo quelli del giorno
-    expect(finto.comandi.filter((c) => c === 'incr')).toHaveLength(3)
-    expect(finto.comandi.filter((c) => c === 'pexpire')).toHaveLength(2)
+    // 2 contatori (codice a vita, sito oggi), 1 scadenza: solo quello del giorno
+    expect(finto.comandi.filter((c) => c === 'incr')).toHaveLength(2)
+    expect(finto.comandi.filter((c) => c === 'pexpire')).toHaveLength(1)
   })
 
   it('applica la stessa logica dei limiti', async () => {
     const { redis } = redisFinto()
-    const lim = createLimiti({ store: storeUpstash(redis), limiti: { ...limitiDaEnv({}), bolletteCodice: 1 }, now: () => SERA })
+    const lim = createLimiti({ store: storeUpstash(redis), limiti: { ...limitiDaEnv({}), bolletteSito: 1 }, now: () => SERA })
     expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
-    expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_bills_code')
+    expect((await lim.consuma('c2', 'bill-extract')).code).toBe('quota_bills_site')
     expect(redis.decr).toHaveBeenCalled() // il contatore superato viene riportato indietro
   })
 })

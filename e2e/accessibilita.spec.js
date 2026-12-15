@@ -51,17 +51,17 @@ const CASI_ERRORI = [
     nome: 'calcolo, errore: serve il codice', percorso: '/consumi/calcolo',
     apri: async (p, t) => { await caricaBolletta(p); await attendiErrore('access_required')(p, t) },
   },
-  ...[['access_invalid', 401], ['too_many_attempts', 429], ['quota_code_exhausted', 429], ['quota_bills_code', 429], ['quota_bills_site', 429]].map(([code, status]) => ({
+  ...[['access_invalid', 401], ['too_many_attempts', 429], ['quota_code_exhausted', 429], ['quota_bills_site', 429]].map(([code, status]) => ({
     nome: `calcolo, errore: ${code}`, percorso: '/consumi/calcolo', preparaPagina: conErrore(code, status),
     apri: async (p, t) => { await caricaBolletta(p); await attendiErrore(code)(p, t) },
   })),
   {
-    nome: 'CER, errore: quota_ai_code', percorso: '/cer', azienda: AZIENDA_CON_DATI, inputs: INPUTS.conBox,
-    preparaPagina: conErrore('quota_ai_code', 429),
+    nome: 'CER, errore: quota_code_exhausted', percorso: '/cer', azienda: AZIENDA_CON_DATI, inputs: INPUTS.conBox,
+    preparaPagina: conErrore('quota_code_exhausted', 429),
     apri: async (p, t) => {
       await p.getByRole('button', { name: new RegExp(CER.nome) }).click()
       await p.getByRole('button', { name: t.cer.generate }).first().click()
-      await attendiErrore('quota_ai_code')(p, t)
+      await attendiErrore('quota_code_exhausted')(p, t)
     },
   },
   {

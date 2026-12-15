@@ -364,8 +364,8 @@ describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente'
   })
 
   it('anche le richieste che non arrivano al modello hanno la loro riga, con l\'esito', async () => {
-    const [r1] = await conLog(() => makeHandler({ limiti: nuoviLimiti({ bolletteCodice: 0 }) }).handler(mockReq({ body: BILL }), mockRes()))
-    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'quota_bills_code', stato: 429, tokenInput: null, tokenOutput: null })
+    const [r1] = await conLog(() => makeHandler({ limiti: nuoviLimiti({ bolletteSito: 0 }) }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'quota_bills_site', stato: 429, tokenInput: null, tokenOutput: null })
     const [r2] = await conLog(() => makeHandler().handler(mockReq({ body: { task: 'altro' } }), mockRes()))
     expect(r2).toMatchObject({ task: null, esito: 'invalid_request', stato: 400 })
   })
@@ -536,19 +536,17 @@ describe('codice di accesso: l\'AI vera solo su richiesta', () => {
     expect(stream).toHaveBeenCalledTimes(2)
   })
 
-  it('quote: ogni superamento ha il suo codice d\'errore e un Retry-After fino alla mezzanotte UTC', async () => {
+  it('quote del sito: ogni superamento ha il suo codice d\'errore e un Retry-After fino alla mezzanotte UTC', async () => {
     const message = toolMessage({ f1: 100, f2: 50, f3: 25 })
     const casi = [
-      [{ bolletteCodice: 1 }, BILL, 'quota_bills_code'],
-      [{ altreCodice: 1 }, CER, 'quota_ai_code'],
       [{ bolletteSito: 1 }, BILL, 'quota_bills_site'],
       [{ totaleSito: 1 }, CER, 'quota_ai_site'],
     ]
     for (const [limite, body, codice] of casi) {
       const { handler, stream } = makeHandler({ message, limiti: nuoviLimiti(limite) })
       expect((await chiama(handler, { body })).status).toBe(200)
-      // quota del codice: stesso codice; quota del sito: un altro codice, che ha ancora la sua
-      const res = await chiama(handler, { body, codice: codice.endsWith('_site') ? ALTRO_CODICE : CODICE })
+      // un altro codice, che ha ancora la sua quota a vita: lo ferma il tetto del sito
+      const res = await chiama(handler, { body, codice: ALTRO_CODICE })
       expect([res.status, res.body.error.code]).toEqual([429, codice])
       const secondi = Number(res.headers['Retry-After'])
       expect(secondi).toBeGreaterThan(0)
