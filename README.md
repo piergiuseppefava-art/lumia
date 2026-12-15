@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (99 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (100 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (99 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (100 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -256,7 +256,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**634 test** in 51 file (Vitest), più **309 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**637 test** in 52 file (Vitest), più **309 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -299,7 +299,7 @@ Girano in un job separato della CI, senza retry. Il server di prova parte in mod
 npm run e2e
 ```
 
-**Stati HTTP del sito pubblicato:** `bash scripts/verifica-anteprima.sh [indirizzo]` confronta ogni stato con quello atteso. Senza indirizzo controlla il sito pubblico, e alla richiesta del codice basta premere Invio. Per un'anteprima protetta serve il codice "Protection Bypass for Automation", che lo script chiede senza mostrarlo e senza salvarlo.
+**Stati HTTP del sito pubblicato:** `bash scripts/verifica-anteprima.sh [indirizzo]` confronta ogni stato con quello atteso. Senza indirizzo controlla il sito pubblico, e alla richiesta del codice basta premere Invio. Per un'anteprima protetta serve il codice "Protection Bypass for Automation", che lo script chiede senza mostrarlo e senza salvarlo. Per `/api/ai` confronta anche il codice d'errore, e con una richiesta senza codice di accesso controlla che l'AI sia pronta: la risposta attesa è 401 `access_required`, che arriva solo se `AI_ATTIVA`, i codici e Upstash sono a posto, senza chiamare il modello né consumare quote. Se l'AI risulta spenta lo script dice quale variabile controllare ed esce con 1. Un test (`tests/scripts/verifica-anteprima.test.js`) lo esegue contro un server finto.
 
 ## Struttura
 
