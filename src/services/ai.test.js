@@ -121,3 +121,41 @@ describe('client AI: codice di accesso', () => {
     }
   })
 })
+
+describe('client AI: tempo massimo e annullamento', () => {
+  it('ogni richiesta ha un tempo massimo di 60 secondi', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    try {
+      mockFetch(200, JSON.stringify({ text: 'Report', truncated: false, score: {} }))
+      await generateEsgReport(org, { E04: true })
+      expect(timeout).toHaveBeenCalledWith(60_000)
+      expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    } finally { timeout.mockRestore() }
+  })
+
+  it('scaduto il tempo: errore timeout, con un messaggio suo in italiano e in inglese', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('scaduto', 'TimeoutError') }))
+    await expect(generateEsgReport(org, { E04: true })).rejects.toMatchObject({ code: 'timeout', status: 0, message: T.it.aiErrors.timeout })
+    await expect(generateEsgReport(org, { E04: true }, { lang: 'en' })).rejects.toMatchObject({ code: 'timeout', message: T.en.aiErrors.timeout })
+    expect(T.it.aiErrors.timeout).not.toBe(T.it.aiErrors.network)
+  })
+
+  it('annullata dal chiamante (componente smontato): la richiesta si interrompe, errore aborted', async () => {
+    const segnali = []
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      segnali.push(init.signal)
+      return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
+    }))
+    for (const chiama of [
+      (signal) => generateEsgReport(org, { E04: true }, { signal }),
+      (signal) => generateCerDocument('statuto', {}, org, { signal }),
+    ]) {
+      const controllo = new AbortController()
+      const richiesta = chiama(controllo.signal)
+      controllo.abort()
+      await expect(richiesta).rejects.toMatchObject({ code: 'aborted' })
+    }
+    expect(segnali).toHaveLength(2)
+    expect(segnali.every((s) => s.aborted)).toBe(true)
+  })
+})

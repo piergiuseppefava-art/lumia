@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { generateCerDocument } from '../services/ai'
 import AccessoAi from './AccessoAi'
+import { useSegnaleSmontaggio } from '../hooks/useSegnaleSmontaggio'
 import { generatePDF, safeFilename } from '../utils/pdf'
 import { documentoCompleto, contaDocumentiCompleti, puoPassareInAttivazione } from '../domain/cer'
 import DocumentPreview from './DocumentPreview'
@@ -24,6 +25,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
   const [errors, setErrors] = useState({})
   const [previewDoc, setPreviewDoc] = useState(null)
   const [confirmActivate, setConfirmActivate] = useState(false)
+  const segnale = useSegnaleSmontaggio()
 
   const closePreview = useCallback(() => setPreviewDoc(null), [])
   // Un documento interrotto dal limite di lunghezza non conta: va rigenerato
@@ -34,9 +36,10 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
     setGenerating(docKey)
     setErrors(prev => ({ ...prev, [docKey]: null }))
     try {
-      const { text, incompleto } = await generateCerDocument(docKey, cer, organizzazione, { lang })
+      const { text, incompleto } = await generateCerDocument(docKey, cer, organizzazione, { lang, signal: segnale() })
       store.saveCERDocument(cer.id, docKey, text, { incompleto })
     } catch (e) {
+      if (e?.code === 'aborted') return // pagina lasciata: nessuno vede più il risultato
       setErrors(prev => ({ ...prev, [docKey]: e.message }))
     } finally {
       setGenerating(null)

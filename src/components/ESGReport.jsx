@@ -6,6 +6,7 @@ import { generatePDF, safeFilename } from '../utils/pdf'
 import { creaReportSalvato, reportSuperato, intestazioneReportPdf } from '../domain/esg-report'
 import MarkdownView from './MarkdownView'
 import AccessoAi from './AccessoAi'
+import { useSegnaleSmontaggio } from '../hooks/useSegnaleSmontaggio'
 import { EsempioEsg } from './EsempiAi'
 import styles from './ESGReport.module.css'
 
@@ -13,6 +14,7 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t, 
   const [, store] = useOrganization()
   const [stato, setStato] = useState('idle')
   const [errore, setErrore] = useState(null)
+  const segnale = useSegnaleSmontaggio()
 
   const reportEsistente = organizzazione.esg?.ultimoReport
   // Risposte o metodo di calcolo cambiati dopo la generazione: il testo non descrive più lo score attuale
@@ -22,9 +24,10 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t, 
     setStato('generating')
     setErrore(null)
     try {
-      const generato = await generateEsgReport(organizzazione, risposte, { lang })
+      const generato = await generateEsgReport(organizzazione, risposte, { lang, signal: segnale() })
       store.setESGReport(creaReportSalvato(generato, risposte))
     } catch (e) {
+      if (e?.code === 'aborted') return // pagina lasciata: nessuno vede più il risultato
       setErrore(e.message)
     } finally {
       setStato('idle')

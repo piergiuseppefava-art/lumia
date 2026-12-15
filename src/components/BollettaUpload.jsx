@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
 import { BOLLETTA_ESEMPIO } from '../data/bolletta-esempio'
 import AccessoAi from './AccessoAi'
+import { useSegnaleSmontaggio } from '../hooks/useSegnaleSmontaggio'
 import styles from './BollettaUpload.module.css'
 
 export default function BollettaUpload({ onDatiEstratti, onEsempio, t, lang }) {
@@ -10,6 +11,7 @@ export default function BollettaUpload({ onDatiEstratti, onEsempio, t, lang }) {
   const [errore, setErrore] = useState(null)
   const [datiEstratti, setDatiEstratti] = useState(null)
   const inputRef = useRef()
+  const segnale = useSegnaleSmontaggio()
 
   async function handleFile(file) {
     if (!file) return
@@ -24,11 +26,12 @@ export default function BollettaUpload({ onDatiEstratti, onEsempio, t, lang }) {
 
     try {
       // Il server valida già i valori estratti: qui arrivano solo numeri coerenti
-      const dati = await extractBill(file, { lang })
+      const dati = await extractBill(file, { lang, signal: segnale() })
       setDatiEstratti(dati)
       onDatiEstratti(dati)
       setStato('successo')
     } catch (e) {
+      if (e?.code === 'aborted') return // pagina lasciata: nessuno vede più il risultato
       setErrore(e instanceof AiError ? e.message : t.error)
       setStato('idle')
     }

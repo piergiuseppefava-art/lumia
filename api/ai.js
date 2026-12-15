@@ -258,6 +258,11 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     const prompt = task.build(input)
     const model = modelloPer(body.task, env)
     traccia.modello = model
+    // Se il browser chiude la richiesta (pagina lasciata, tempo scaduto) prima della risposta,
+    // si interrompe anche la chiamata al modello: smette di generare token
+    const interrompi = new AbortController()
+    const suChiusura = () => { if (!res.headersSent) interrompi.abort() }
+    res.on?.('close', suChiusura)
     try {
       const message = await client.messages
         .stream({
@@ -267,7 +272,7 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
           messages: prompt.messages,
           ...(prompt.tools && { tools: prompt.tools, tool_choice: task.toolChoice(model) }),
           ...task.opzioni?.(model),
-        })
+        }, { signal: interrompi.signal })
         .finalMessage()
       traccia.uso = message.usage ?? null
       traccia.stopReason = message.stop_reason ?? null
@@ -281,12 +286,17 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     } catch (err) {
       // Al client arriva solo un codice generico. Nei log va ciò che serve a capire l'errore,
       // mai il suo messaggio: potrebbe riportare parti della richiesta, cioè della bolletta
+      if (err instanceof Anthropic.APIUserAbortError) {
+        return fail(res, traccia, 499, 'client_closed', 'Richiesta chiusa dal client')
+      }
       if (err instanceof Anthropic.RateLimitError) {
         console.warn('[ai] rate limit upstream')
         return fail(res, traccia, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
       }
       console.error('[ai]', descriviErrore(err))
       return fail(res, traccia, 502, 'upstream_error', 'Il servizio AI non ha risposto correttamente')
+    } finally {
+      res.off?.('close', suChiusura)
     }
   }
 }
@@ -296,7 +306,9 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
  * "debug", l'SDK scriverebbe nei log il corpo delle richieste, cioè la bolletta.
  */
 export function nuovoClientAnthropic(apiKey) {
-  return new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000, logLevel: 'warn' })
+  // La funzione ha 60 secondi (maxDuration in vercel.json): il client si arrende a 50 e non
+  // riprova, perché un secondo tentativo non finirebbe in tempo e il primo può essere già pagato
+  return new Anthropic({ apiKey, maxRetries: 0, timeout: 50_000, logLevel: 'warn' })
 }
 
 let anthropic = null

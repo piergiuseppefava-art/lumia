@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { EventEmitter } from 'node:events'
 import { readdirSync, readFileSync } from 'node:fs'
 import { inspect } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
@@ -667,3 +668,64 @@ describe('privacy: la bolletta va ad Anthropic solo per essere letta, il server 
   })
 })
 
+
+/** Come mockRes, con gli eventi di una risposta Node ('close'). */
+function mockResConEventi() {
+  const res = mockRes()
+  const eventi = new EventEmitter()
+  Object.assign(res, { on: eventi.on.bind(eventi), off: eventi.off.bind(eventi), emit: eventi.emit.bind(eventi) })
+  return res
+}
+
+describe('durata massima: 60 secondi', () => {
+  const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'))
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+
+  it('vercel.json: maxDuration di /api/ai a 60 secondi', () => {
+    expect(vercel.functions['api/ai.js'].maxDuration).toBe(60)
+  })
+
+  it('il client di Anthropic si arrende prima della funzione e non riprova', () => {
+    const client = nuovoClientAnthropic('chiave-finta')
+    expect(client.timeout).toBeLessThan(vercel.functions['api/ai.js'].maxDuration * 1000)
+    // un nuovo tentativo dopo un timeout non finirebbe in tempo, e il primo può essere già pagato
+    expect(client.maxRetries).toBe(0)
+  })
+
+  it('se il browser chiude la richiesta, anche la chiamata al modello si interrompe', async () => {
+    let opzioni
+    const client = {
+      messages: {
+        stream: (params, opts) => {
+          opzioni = opts
+          return { finalMessage: () => new Promise((_, reject) => opts.signal.addEventListener('abort', () => reject(new Anthropic.APIUserAbortError()))) }
+        },
+      },
+    }
+    const righe = []
+    const spia = vi.spyOn(console, 'log').mockImplementation((r) => righe.push(JSON.parse(r)))
+    try {
+      const res = mockResConEventi()
+      const fatto = makeHandler({ client }).handler(mockReq({ body: CER }), res)
+      await vi.waitFor(() => expect(opzioni).toBeDefined())
+      expect(opzioni.signal.aborted).toBe(false)
+      res.emit('close')
+      await fatto
+      expect(opzioni.signal.aborted).toBe(true)
+    } finally { spia.mockRestore() }
+    expect(righe[0]).toMatchObject({ esito: 'client_closed', stato: 499 })
+  })
+
+  it('una risposta già inviata non viene interrotta dalla chiusura della connessione', async () => {
+    let opzioni
+    const { client } = mockClient(textMessage('ok'))
+    const stream = client.messages.stream
+    client.messages.stream = (params, opts) => { opzioni = opts; return stream(params, opts) }
+    const res = mockResConEventi()
+    const spia = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try { await makeHandler({ client }).handler(mockReq({ body: CER }), res) } finally { spia.mockRestore() }
+    res.emit('close')
+    expect(res.status).toBe(200)
+    expect(opzioni.signal.aborted).toBe(false)
+  })
+})
