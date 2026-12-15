@@ -131,7 +131,8 @@ I test coprono la logica di business e la sicurezza dell'API:
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
   1. caricamento di una bolletta;
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
-  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma).
+  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
+  4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato).
 
 ```bash
 npm run test

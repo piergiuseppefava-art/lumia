@@ -47,6 +47,32 @@ function apiDelBrowser() {
 }
 
 /**
+ * Download e ricarica della pagina, che jsdom non implementa:
+ * - i file "scaricati" (URL.createObjectURL di un Blob) finiscono in `scaricati`, con il
+ *   nome proposto all'utente, così il test può ricaricarli come farebbe l'utente;
+ * - la richiesta di navigazione di jsdom (clic sul link di download, location.reload) è
+ *   solo un errore in console: si silenzia quello e nient'altro.
+ */
+const CLIC_ORIGINALE = HTMLAnchorElement.prototype.click
+
+function downloadEConsole() {
+  const scaricati = []
+  let ultimoBlob = null
+  URL.createObjectURL = (blob) => { ultimoBlob = blob; return 'blob:lumia-prova' }
+  URL.revokeObjectURL = () => {}
+  HTMLAnchorElement.prototype.click = function () {
+    if (this.download && ultimoBlob) scaricati.push({ nome: this.download, blob: ultimoBlob })
+    else CLIC_ORIGINALE.call(this)
+  }
+  const errore = console.error
+  vi.spyOn(console, 'error').mockImplementation((...args) => {
+    if (String(args[0]?.message ?? args[0]).includes('Not implemented: navigation')) return
+    errore(...args)
+  })
+  return scaricati
+}
+
+/**
  * Server simulato: `risposte[task]` è la coda delle risposte del modello per quel task
  * (oggetto → JSON, stringa → testo così com'è); `richieste` registra ciò che il client invia.
  */
@@ -108,17 +134,28 @@ export async function avviaApp({ percorso = '/', azienda = null, inputs = null, 
   window.history.replaceState(null, '', percorso)
   const server = serverSimulato()
   vi.stubGlobal('fetch', server.fetchSimulato)
-  vi.resetModules()
-  const { default: App } = await import('../App.jsx')
+  const scaricati = downloadEConsole()
   const utente = userEvent.setup()
-  render(<App />)
-  return { utente, server }
+  // Come un caricamento della pagina: moduli nuovi, stessi dati in localStorage e stesso indirizzo
+  const apri = async () => {
+    vi.resetModules()
+    const { default: App } = await import('../App.jsx')
+    render(<App />)
+  }
+  await apri()
+  const ricarica = async () => {
+    cleanup()
+    await apri()
+  }
+  return { utente, server, scaricati, ricarica }
 }
 
 /** Da chiamare dopo ogni test (afterEach). */
 export function chiudiApp() {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  HTMLAnchorElement.prototype.click = CLIC_ORIGINALE
 }
 
 /** Un file di bolletta (il contenuto non conta: lo "legge" il modello simulato). */
