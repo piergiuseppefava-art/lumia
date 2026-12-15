@@ -56,6 +56,13 @@ const CASI = [
   { nome: 'calcolo, bolletta senza Box', percorso: '/consumi/calcolo', inputs: INPUTS.senzaBox },
   { nome: 'calcolo, valori da inserire', percorso: '/consumi/calcolo', inputs: INPUTS.daInserire },
   { nome: 'calcolo, valori di esempio', percorso: '/consumi/calcolo', inputs: null },
+  {
+    nome: 'calcolo, bolletta di esempio', percorso: '/consumi/calcolo', inputs: null,
+    apri: async (p, t) => {
+      await p.getByRole('button', { name: t.upload.provaEsempio }).click()
+      await p.getByText(t.upload.datiEsempio).waitFor()
+    },
+  },
   { nome: 'offerte, bolletta con Box', percorso: '/consumi/offerte', inputs: INPUTS.conBox },
   { nome: 'offerte, valori di esempio', percorso: '/consumi/offerte', inputs: null },
   { nome: 'storico', percorso: '/consumi/storico', inputs: INPUTS.conBox, storico: STORICO },

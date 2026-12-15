@@ -113,3 +113,32 @@
 }
 
 .fileNascosto { display: none; }
+
+.datiEsempio {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber);
+}
+
+.provaEsempio {
+  display: block;
+  margin: 0.75rem 0 1rem;
+  padding: 8px 14px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.provaEsempio:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.provaEsempio:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

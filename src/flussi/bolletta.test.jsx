@@ -123,3 +123,22 @@ describe('flusso 1: visitatore senza codice di accesso', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(t.aiErrors.access_invalid)
   })
 })
+
+describe('flusso 1: bolletta di esempio (modalità demo)', () => {
+  it('senza codice: dati della bolletta inventata, nessuna chiamata all\'AI, nessun verdetto, niente storico', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    await utente.click(screen.getByRole('button', { name: t.upload.provaEsempio }))
+
+    expect(await screen.findByText(t.upload.datiEsempio)).toBeTruthy()
+    expect(server.richieste).toEqual([]) // nessuna richiesta a /api/ai
+    expect(campo(t.calc.consumoAnnuo).value).toBe('38300')
+    expect(campo(t.calc.prezzoAttuale).value).toBe('0.1280')
+    expect(campo(t.calc.quotaFissaAttuale).value).toBe('216')
+    // valori di esempio: il verdetto non c'è
+    expect(screen.getAllByText(t.calc.valoreEsempio).length).toBeGreaterThan(0)
+    expect(screen.getByText(t.calc.risultatiEsempio('consumo annuo, prezzo del contratto'))).toBeTruthy()
+    expect(screen.queryByText(t.calc.conveniente)).toBeNull()
+    // la bolletta inventata non entra nei dati dell'azienda
+    expect(JSON.parse(localStorage.getItem('eb_organization')).bollette ?? []).toEqual([])
+  })
+})

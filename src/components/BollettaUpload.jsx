@@ -1,10 +1,12 @@
 import { useState, useRef } from 'react'
 import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
+import { BOLLETTA_ESEMPIO } from '../data/bolletta-esempio'
 import AccessoAi from './AccessoAi'
 import styles from './BollettaUpload.module.css'
 
-export default function BollettaUpload({ onDatiEstratti, t, lang }) {
+export default function BollettaUpload({ onDatiEstratti, onEsempio, t, lang }) {
   const [stato, setStato] = useState('idle')
+  const [esempio, setEsempio] = useState(false)
   const [errore, setErrore] = useState(null)
   const [datiEstratti, setDatiEstratti] = useState(null)
   const inputRef = useRef()
@@ -18,6 +20,7 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
     setStato('caricamento')
     setErrore(null)
     setDatiEstratti(null)
+    setEsempio(false)
 
     try {
       // Il server valida già i valori estratti: qui arrivano solo numeri coerenti
@@ -29,6 +32,15 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
       setErrore(e instanceof AiError ? e.message : t.error)
       setStato('idle')
     }
+  }
+
+  // Modalità demo: i dati della bolletta inventata, senza chiamare l'AI
+  function caricaEsempio() {
+    setErrore(null)
+    setDatiEstratti(BOLLETTA_ESEMPIO)
+    setEsempio(true)
+    setStato('successo')
+    onEsempio(BOLLETTA_ESEMPIO)
   }
 
   function handleDrop(e) {
@@ -89,6 +101,7 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
             <div className={`${styles.label} ${styles.verde}`}>
               {t.success(datiEstratti.fornitore, datiEstratti.periodo)}
             </div>
+            {esempio && <div className={styles.datiEsempio}>{t.datiEsempio}</div>}
             <div className={styles.riepilogo}>
               <span>F1: <strong>{datiEstratti.f1} kWh</strong></span>
               <span>F2: <strong>{datiEstratti.f2} kWh</strong></span>
@@ -103,6 +116,9 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
         )}
       </div>
       {errore && <div className={styles.errore} role="alert">{errore}</div>}
+      <button type="button" className={styles.provaEsempio} onClick={caricaEsempio} disabled={stato === 'caricamento'}>
+        {t.provaEsempio}
+      </button>
       <AccessoAi lang={lang} />
       <div className={styles.disclaimerUpload}>{t.disclaimer}</div>
     </div>

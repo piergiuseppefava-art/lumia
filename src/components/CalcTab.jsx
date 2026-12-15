@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE } from '../domain/energia'
-import { campiDaInserire, campiDiEsempio, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio } from '../domain/stato-calcolatore'
+import { CAMPI_ESEMPIO, campiDaInserire, campiDiEsempio, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio } from '../domain/stato-calcolatore'
 import { fmt, fmtSign, monthLabel, prezzoNelCampo } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'
@@ -101,6 +101,13 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     else setBollettaInAttesa(dati)
   }
 
+  // Bolletta di esempio (modalità demo): stessi passaggi di una bolletta letta, ma i valori
+  // restano "di esempio" (nessun verdetto, niente storico) e la bolletta non viene registrata
+  function handleBollettaEsempio(dati) {
+    setInputs((p) => ({ ...inputsDaBolletta(p, dati, annualizzaConsumo(dati)), valoriEsempio: CAMPI_ESEMPIO }))
+    setBollettaInAttesa(null)
+  }
+
   function handleMesiIndicati(mesi) {
     const annuo = annualizzaConsumo(bollettaInAttesa, { mesiIndicati: mesi })
     if (annuo) applicaConsumoAnnuo(bollettaInAttesa, annuo)
@@ -129,7 +136,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     <div className={styles.wrap}>
       <div className={styles.inputSection}>
         <div className={styles.sectionTitle}>{t.upload}</div>
-        <BollettaUpload onDatiEstratti={handleDatiEstratti} t={tUpload} lang={lang} />
+        <BollettaUpload onDatiEstratti={handleDatiEstratti} onEsempio={handleBollettaEsempio} t={tUpload} lang={lang} />
 
         {bollettaInAttesa && (
           <fieldset className={styles.mesiBox}>

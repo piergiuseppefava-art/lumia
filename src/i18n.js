@@ -140,6 +140,8 @@ export const T = {
       another: 'Carica un\'altra bolletta',
       error: 'Carica un file PDF, JPG o PNG valido.',
       disclaimer: '⚠ Estrazione sperimentale. Verifica sempre i dati estratti con la tua bolletta originale prima di procedere.',
+      provaEsempio: 'Prova con la bolletta di esempio',
+      datiEsempio: 'Dati di esempio: bolletta inventata, letta senza AI',
     },
     compare: {
       spreadNonIndicato: 'spread non indicato nella fonte',
@@ -650,6 +652,8 @@ export const T = {
       another: 'Upload another bill',
       error: 'Please upload a valid PDF, JPG or PNG file.',
       disclaimer: '⚠ Experimental extraction. Always verify the extracted data against your original bill before proceeding.',
+      provaEsempio: 'Try the sample bill',
+      datiEsempio: 'Sample data: invented bill, read without AI',
     },
     compare: {
       spreadNonIndicato: 'spread not stated in the source',
