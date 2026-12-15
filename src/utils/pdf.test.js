@@ -35,3 +35,41 @@ describe('PDF di un documento incompleto', () => {
     expect(pagine.flat()).not.toContain('DOCUMENTO INCOMPLETO')
   })
 })
+
+const { markdownInTesto } = await import('./pdf.js')
+
+describe('dal Markdown al testo del PDF', () => {
+  it('una tabella diventa una riga per riga di dati, con l\'intestazione accanto a ogni valore', () => {
+    const md = [
+      'Riepilogo:',
+      '',
+      '| Dimensione | Score | Classe |',
+      '|:-----------|------:|:------:|',
+      '| Ambientale | 72 | **B** |',
+      '| Sociale | 55 | C |',
+      '',
+      'Fine.',
+    ].join('\n')
+    expect(markdownInTesto(md)).toBe([
+      'Riepilogo:',
+      '',
+      '• Dimensione: Ambientale · Score: 72 · Classe: B',
+      '• Dimensione: Sociale · Score: 55 · Classe: C',
+      '',
+      'Fine.',
+    ].join('\n'))
+  })
+
+  it('nel PDF non restano i separatori della tabella', () => {
+    const testo = markdownInTesto('| A | B |\n|---|---|\n| 1 | 2 |')
+    expect(testo).not.toMatch(/\||---/)
+  })
+
+  it('una riga con barre verticali fuori da una tabella resta com\'è', () => {
+    expect(markdownInTesto('Scope 1 | Scope 2')).toBe('Scope 1 | Scope 2')
+  })
+
+  it('titoli, grassetti, elenchi e liste numerate come prima', () => {
+    expect(markdownInTesto('## Titolo\n**forte** e *corsivo*\n- voce\n1. primo')).toBe('Titolo\nforte e corsivo\n• voce\n1. primo')
+  })
+})
