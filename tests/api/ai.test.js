@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { inspect } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
 import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic } from '../../api/ai.js'
-import { buildBillPrompt, buildCerPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
+import { buildBillPrompt, buildCerPrompt, buildEsgPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 import { createLimiti, createMemoryStore, limitiDaEnv, LimitiNonDisponibili } from '../../api/_lib/limiti.js'
 
 const ORIGIN = 'https://lumia-energy.vercel.app'
@@ -176,7 +176,7 @@ describe('POST /api/ai — task', () => {
     expect(res.body).toEqual({ text: '# Statuto', truncated: false })
     const params = stream.mock.calls[0][0]
     expect(params.model).toBe('claude-sonnet-4-6')
-    expect(params.max_tokens).toBeLessThanOrEqual(10_000)
+    expect(params.max_tokens).toBeLessThanOrEqual(4000)
     expect(params.messages[0].content).toContain('CER Valle Verde')
   })
 
@@ -378,15 +378,47 @@ describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente'
   })
 })
 
-describe('documenti CER: limite di lunghezza', () => {
-  // Generando gli esempi della demo (15/12/2026) regolamento e checklist GSE si sono interrotti
-  // a 5.000 token in 2 prove su 2, lo statuto a 6.000 in 1 su 2: il documento risultava
-  // incompleto e bloccava l'attivazione della CER. Stesso limite del report ESG.
-  it.each(['statuto', 'regolamento', 'checklistGSE'])('%s: 10.000 token', (docType) => {
-    expect(buildCerPrompt({ docType, cer: validCer, org: validOrg }).maxTokens).toBe(10_000)
+describe('limite di lunghezza delle risposte: meno token, meno spesa', () => {
+  const DOCUMENTI = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
+  const esg = () => buildEsgPrompt({ org: validOrg, answers: { G12: false } })
+  // Stima prudente per l'italiano in Markdown: 2,5 token per parola
+  const TOKEN_PER_PAROLA = 2.5
+  const testoRichiesta = (prompt) => JSON.stringify(prompt.messages)
+
+  it('report ESG e documenti CER: al massimo 4.000 token', () => {
+    expect(esg().maxTokens).toBe(4000)
+    for (const docType of ['statuto', 'regolamento', 'checklistGSE']) {
+      expect(buildCerPrompt({ docType, cer: validCer, org: validOrg }).maxTokens, docType).toBe(4000)
+    }
   })
-  it('la lettera al distributore, breve, resta a 2.048', () => {
+
+  it('la lettera al distributore, breve, resta a 2.048; la bolletta resta a 2.048', () => {
     expect(buildCerPrompt({ docType: 'letteraDistributore', cer: validCer, org: validOrg }).maxTokens).toBe(2048)
+    expect(buildBillPrompt({ mediaType: 'application/pdf', data: 'AAAA' }).maxTokens).toBe(2048)
+  })
+
+  it('ogni testo chiede una lunghezza massima che sta nel limite (con 10.000 token si chiedeva "almeno")', () => {
+    const prompts = [...DOCUMENTI.map((docType) => [docType, buildCerPrompt({ docType, cer: validCer, org: validOrg })]), ['esg', esg()]]
+    for (const [nome, prompt] of prompts) {
+      const testo = testoRichiesta(prompt)
+      expect(testo, nome).not.toMatch(/almeno \d/i)
+      const intervallo = testo.match(/(?:tra )?(\d+)(?: e |-)(\d+) parole/)
+      expect(intervallo, nome).not.toBeNull()
+      expect(Number(intervallo[2]) * TOKEN_PER_PAROLA, nome).toBeLessThanOrEqual(prompt.maxTokens)
+    }
+  })
+
+  it('il server invia al modello quei limiti, qualunque cosa chieda il client', async () => {
+    const casi = [
+      [{ task: 'esg-report', payload: { org: validOrg, answers: { G12: false }, maxTokens: 99_999 } }, 4000],
+      ...DOCUMENTI.map((docType) => [{ task: 'cer-document', payload: { docType, cer: validCer, org: validOrg, maxTokens: 99_999 } }, docType === 'letteraDistributore' ? 2048 : 4000]),
+    ]
+    for (const [body, atteso] of casi) {
+      const { handler, stream } = makeHandler()
+      const ripristina = ['log'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+      try { await handler(mockReq({ body }), mockRes()) } finally { ripristina.forEach((s) => s.mockRestore()) }
+      expect(stream.mock.calls[0][0].max_tokens).toBe(atteso)
+    }
   })
 })
 
