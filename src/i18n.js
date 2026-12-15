@@ -149,6 +149,7 @@ export const T = {
       disclaimer: '⚠ Estrazione sperimentale. Verifica sempre i dati estratti con la tua bolletta originale prima di procedere.',
       provaEsempio: 'Prova con la bolletta di esempio',
       datiEsempio: 'Dati di esempio: bolletta inventata, letta senza AI',
+      privacy: 'Privacy: con un codice, il file della bolletta viene inviato all\'API di Anthropic solo per essere letto. Il sito non lo salva e non lo registra nei log; i dati estratti restano nel tuo browser.',
     },
     compare: {
       spreadNonIndicato: 'spread non indicato nella fonte',
@@ -668,6 +669,7 @@ export const T = {
       disclaimer: '⚠ Experimental extraction. Always verify the extracted data against your original bill before proceeding.',
       provaEsempio: 'Try the sample bill',
       datiEsempio: 'Sample data: invented bill, read without AI',
+      privacy: 'Privacy: with a code, the bill file is sent to the Anthropic API only to be read. This site does not store it or write it to its logs; the extracted data stays in your browser.',
     },
     compare: {
       spreadNonIndicato: 'spread not stated in the source',

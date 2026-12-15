@@ -83,6 +83,16 @@ function registraChiamata(traccia, durataMs) {
   }))
 }
 
+/** Un errore descritto senza il suo messaggio: tipo, stato e id della richiesta, o il punto del codice. */
+export function descriviErrore(err) {
+  if (err instanceof Anthropic.APIError) {
+    return `errore API: stato ${err.status ?? '-'}, tipo ${err.type ?? '-'}, richiesta ${err.requestID ?? '-'}`
+  }
+  // Solo le righe "at …" dello stack: dicono dove è nato l'errore, senza il messaggio
+  const dove = String(err?.stack ?? '').split('\n').filter((r) => r.trim().startsWith('at ')).slice(0, 5).join('\n')
+  return `errore inatteso: ${err?.name ?? typeof err}${dove ? `\n${dove}` : ''}`
+}
+
 function textOf(message) {
   return message.content
     .filter((block) => block.type === 'text')
@@ -231,19 +241,24 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
       if (result.error) return fail(res, traccia, result.status, result.error.code, result.error.message)
       return send(res, traccia, result.status, result.body)
     } catch (err) {
-      // I dettagli restano nei log del server: al client arriva solo un codice generico
+      // Al client arriva solo un codice generico. Nei log va ciò che serve a capire l'errore,
+      // mai il suo messaggio: potrebbe riportare parti della richiesta, cioè della bolletta
       if (err instanceof Anthropic.RateLimitError) {
         console.warn('[ai] rate limit upstream')
         return fail(res, traccia, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
       }
-      if (err instanceof Anthropic.APIError) {
-        console.error('[ai] errore API', err.status, err.message)
-      } else {
-        console.error('[ai] errore inatteso', err)
-      }
+      console.error('[ai]', descriviErrore(err))
       return fail(res, traccia, 502, 'upstream_error', 'Il servizio AI non ha risposto correttamente')
     }
   }
+}
+
+/**
+ * Il client di Anthropic. Il livello dei log è fissato qui: impostato da ANTHROPIC_LOG a
+ * "debug", l'SDK scriverebbe nei log il corpo delle richieste, cioè la bolletta.
+ */
+export function nuovoClientAnthropic(apiKey) {
+  return new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000, logLevel: 'warn' })
 }
 
 let anthropic = null
@@ -251,7 +266,7 @@ let anthropic = null
 export default createAiHandler({
   getClient() {
     if (!process.env.ANTHROPIC_API_KEY) return null
-    anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 })
+    anthropic ??= nuovoClientAnthropic(process.env.ANTHROPIC_API_KEY)
     return anthropic
   },
   getLimiti,

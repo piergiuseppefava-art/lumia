@@ -120,6 +120,8 @@ export default function BollettaUpload({ onDatiEstratti, onEsempio, t, lang }) {
         {t.provaEsempio}
       </button>
       <AccessoAi lang={lang} />
+      {/* Vero per costruzione: il server non scrive file e non registra il contenuto (tests/api/ai.test.js, "privacy") */}
+      <p className={styles.privacy}>{t.privacy}</p>
       <div className={styles.disclaimerUpload}>{t.disclaimer}</div>
     </div>
   )

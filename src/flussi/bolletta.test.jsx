@@ -117,6 +117,19 @@ describe('flusso 1: visitatore senza codice di accesso', () => {
     expect(server.richieste).toHaveLength(1)
   })
 
+  it('accanto al caricamento, nelle due lingue, la nota su dove va il file', async () => {
+    for (const lingua of ['it', 'en']) {
+      await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null, lingua })
+      const nota = screen.getByText(T[lingua].upload.privacy)
+      // vicino alla zona di caricamento e al campo del codice, non in fondo alla pagina
+      const zona = screen.getByRole('button', { name: new RegExp(T[lingua].upload.label) })
+      expect(zona.parentElement.contains(nota)).toBe(true)
+      chiudiApp()
+    }
+    expect(T.it.upload.privacy).toMatch(/Anthropic.*solo per essere lett.*non lo salva.*log.*restano nel tuo browser/s)
+    expect(T.en.upload.privacy).toMatch(/Anthropic.*only to be read.*not store.*logs.*stays in your browser/s)
+  })
+
   it('codice sbagliato: il server lo rifiuta e l\'utente lo vede', async () => {
     const { utente } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: 'codice-sbagliato' })
     await caricaBolletta(utente)

@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createAiHandler, allowedOrigins, toolChoiceBolletta } from '../../api/ai.js'
+import { readdirSync, readFileSync } from 'node:fs'
+import { inspect } from 'node:util'
+import Anthropic from '@anthropic-ai/sdk'
+import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic } from '../../api/ai.js'
 import { buildBillPrompt, buildCerPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 import { createLimiti, createMemoryStore, limitiDaEnv } from '../../api/_lib/limiti.js'
 
@@ -448,3 +451,58 @@ describe('codice di accesso: l\'AI vera solo su richiesta', () => {
     for (const segreto of [CODICE, ALTRO_CODICE, 'codice-sbagliato-segreto', 'codice-di-prova']) expect(tutto).not.toContain(segreto)
   })
 })
+
+describe('privacy: la bolletta va ad Anthropic solo per essere letta, il server non la conserva', () => {
+  // La bolletta dei test contiene un segno riconoscibile, per cercarlo in tutto ciò che il server scrive
+  const SEGNO = 'BOLLETTA-RISERVATA'
+  const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: Buffer.from(SEGNO).toString('base64') } }
+  const BASE64 = BILL.payload.data
+
+  // Tutto ciò che finisce nella console (quindi nei log di Vercel), oggetti compresi
+  async function scrittoNeiLog(fn) {
+    const scritto = []
+    const spie = ['log', 'info', 'warn', 'error', 'debug'].map((m) =>
+      vi.spyOn(console, m).mockImplementation((...a) => scritto.push(a.map((x) => (typeof x === 'string' ? x : inspect(x, { depth: 6 }))).join(' '))))
+    try { await fn() } finally { spie.forEach((s) => s.mockRestore()) }
+    return scritto.join('\n')
+  }
+  const clienteCheFallisce = (errore) => ({ messages: { stream: () => ({ finalMessage: async () => { throw errore } }) } })
+
+  it('errore dell\'API di Anthropic: nei log stato, tipo e id della richiesta, niente del contenuto', async () => {
+    // Un messaggio d'errore dell'API può riportare parti della richiesta
+    const errore = new Anthropic.BadRequestError(400,
+      { type: 'error', error: { type: 'invalid_request_error', message: `documento non valido: ${BASE64}` } },
+      undefined, new Headers({ 'request-id': 'req_prova_123' }))
+    const log = await scrittoNeiLog(() => makeHandler({ client: clienteCheFallisce(errore) }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(log).not.toContain(BASE64)
+    expect(log).toContain('invalid_request_error')
+    expect(log).toContain('req_prova_123')
+  })
+
+  it('errore inatteso: nei log il tipo di errore e dove è nato, non il messaggio', async () => {
+    const log = await scrittoNeiLog(() => makeHandler({ client: clienteCheFallisce(new TypeError(`dati: ${BASE64} ${SEGNO}`)) })
+      .handler(mockReq({ body: BILL }), mockRes()))
+    expect(log).not.toContain(BASE64)
+    expect(log).not.toContain(SEGNO)
+    expect(log).toContain('TypeError')
+  })
+
+  it('il client Anthropic non registra le richieste, anche se ANTHROPIC_LOG chiede il livello debug', () => {
+    // A livello debug l'SDK scriverebbe nei log il corpo delle richieste, cioè la bolletta
+    vi.stubEnv('ANTHROPIC_LOG', 'debug')
+    try {
+      expect(nuovoClientAnthropic('chiave-finta-dei-test').logLevel).toBe('warn')
+    } finally { vi.unstubAllEnvs() }
+  })
+
+  it('il codice del server non scrive file: nessun file in api/ usa il filesystem', () => {
+    const cartella = new URL('../../api/', import.meta.url)
+    const file = readdirSync(cartella, { recursive: true }).filter((f) => String(f).endsWith('.js'))
+    expect(file.length).toBeGreaterThan(3)
+    for (const f of file) {
+      const testo = readFileSync(new URL(String(f), cartella), 'utf8')
+      expect(testo, f).not.toMatch(/from ['"](node:)?fs(\/promises)?['"]|require\(['"](node:)?fs/)
+    }
+  })
+})
+

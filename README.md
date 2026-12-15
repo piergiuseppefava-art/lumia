@@ -20,7 +20,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
-- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20.
+- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
 - **Perché.** Ogni chiamata all'AI ha un costo: con i codici e i tetti del sito la spesa massima di un giorno è fissata, qualunque sia il traffico ([Sicurezza](#sicurezza)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (82 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (83 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -55,7 +55,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
-- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20.
+- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
 - **Why.** Every AI call costs money: with codes and site-wide caps, the maximum daily spend is fixed whatever the traffic ([Sicurezza](#sicurezza)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (82 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (83 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -141,12 +141,21 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo.
 - **Quote giornaliere.** Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 20 chiamate in totale, bollette comprese. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
-- **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
+- **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. Nei log del server finiscono stato, tipo dell'errore e id della richiesta ad Anthropic, mai il messaggio dell'errore, che potrebbe riportare parti della richiesta.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - **Font self-hosted.** Nessuna richiesta a Google Fonts, quindi nessun dato inviato a terzi (GDPR).
 - **Contenuti AI resi in sicurezza.** `react-markdown` non interpreta HTML grezzo e neutralizza gli URL `javascript:`. I link si aprono con `noopener`.
 - **Backup validati.** Un file importato viene ricostruito campo per campo prima di essere salvato.
 - **Dipendenze controllate.** `npm audit` gira in CI e risulta pulito.
+
+### Privacy della bolletta
+
+Con un codice, il file della bolletta passa dal server all'API di Anthropic solo per essere letto. Accanto alla zona di caricamento l'app lo dice, in italiano e in inglese. È vero per costruzione, e i test in `tests/api/ai.test.js` ("privacy") lo controllano:
+- **Nessun salvataggio sul server.** Nessun file in `api/` usa il filesystem e non c'è un database: il file resta in memoria per la durata della richiesta.
+- **Nessun contenuto nei log.** La riga di log di ogni chiamata ha solo metadati (vedi [Log delle chiamate AI](#log-delle-chiamate-ai)); gli errori sono descritti senza il loro messaggio; il client di Anthropic ha il livello dei log fissato nel codice, perché a livello debug (`ANTHROPIC_LOG=debug`) scriverebbe il corpo delle richieste.
+- **I dati estratti restano nel browser,** in `localStorage`, come tutti i dati dell'app.
+
+Cosa fa Anthropic dei dati ricevuti dall'API lo stabiliscono i suoi [termini commerciali](https://www.anthropic.com/legal/commercial-terms), non questo sito.
 
 ### Limiti noti della protezione
 
@@ -157,7 +166,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 
 ### Log delle chiamate AI
 
-Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i metadati della chiamata. La bolletta, i dati dell'azienda, il testo generato, l'indirizzo IP e il codice di accesso non compaiono mai: due test lo verificano con dati riconoscibili (`tests/api/ai.test.js`).
+Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i metadati della chiamata. La bolletta, i dati dell'azienda, il testo generato, l'indirizzo IP e il codice di accesso non compaiono mai, nemmeno quando il modello risponde con un errore: i test lo verificano con dati riconoscibili (`tests/api/ai.test.js`).
 
 ```json
 {"evento":"ai","task":"bill-extract","codice":"3f9a1c2e","esito":"ok","stato":200,"durataMs":8421,"modello":"claude-sonnet-4-6","tokenInput":1834,"tokenOutput":412,"stopReason":"tool_use"}
