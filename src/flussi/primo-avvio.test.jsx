@@ -69,7 +69,7 @@ describe('flusso 2: primo avvio', () => {
 
     expect(screen.queryByText(t.calc.valoreEsempio)).toBeNull()
     expect(screen.getByText(t.calc.prezzoFonte.utente())).toBeTruthy()
-    // 38.300 × 0,128 = 4.902,40 € contro 9.723,60 € a PUN: paga meno del PUN
+    // 38.300 × 0,128 = 4.902,40 € contro 9.724,45 € a PUN: paga meno del PUN
     expect(screen.getByText(t.calc.conveniente)).toBeTruthy()
     expect(screen.getByText('4.902,40 €')).toBeTruthy()
 

@@ -130,7 +130,8 @@ I test coprono la logica di business e la sicurezza dell'API:
 - rate limiter in memoria e logica Upstash (finestra per IP, quota giornaliera per IP, tetto globale, Retry-After)
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
   1. caricamento di una bolletta;
-  2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente).
+  2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
+  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma).
 
 ```bash
 npm run test

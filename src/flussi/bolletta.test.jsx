@@ -34,7 +34,7 @@ describe('flusso 1: caricare una bolletta', () => {
     expect(campo(t.calc.tipoCliente).value).toBe('altri_usi')
     expect(screen.queryByText(t.calc.valoreEsempio)).toBeNull()
 
-    // verdetto: 38.300 × 0,12798 = 4.901,71 € contro 38.300 × 0,2308 × 1,1 = 9.723,60 €
+    // verdetto: 38.300 × 0,12798 = 4.901,71 € contro 38.300 × 0,23082 × 1,1 = 9.724,45 € a PUN
     expect(screen.getByText(t.calc.conveniente)).toBeTruthy()
     expect(screen.getByText('4.901,71 €')).toBeTruthy()
     // la migliore offerta costa 38.300 × 0,11 + 60 = 4.273 € contro 4.901,71 + 216 = 5.117,71 €
