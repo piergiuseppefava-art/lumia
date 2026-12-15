@@ -1,6 +1,7 @@
 # Controlli visivi manuali
 
-Controlli dell'aspetto delle pagine che non sono in CI. Il motivo è spiegato in fondo. Ogni controllo indica che cosa si guarda, come lo si fa e com'è andato.
+Controlli dell'aspetto delle pagine che non sono in CI.
+Lo script (Playwright, fuori dal repository) si rilancia a ogni modifica di layout. Il motivo è spiegato in fondo. Ogni controllo indica che cosa si guarda, come lo si fa e com'è andato.
 
 ## Calcolatore: testi di aiuto e campi (14/12/2026)
 
@@ -41,6 +42,43 @@ Guardando gli screenshot sono emersi altri due difetti, poi corretti:
 - `index.css`, `.sr-only { margin: -1px }`: tecnica standard per i testi riservati ai lettori di schermo, invisibili.
 
 Nessuno dei due ha l'effetto di `.hint`.
+
+## Tutte le schede: risultati, Offerte, Storico, CER, ESG (15/12/2026)
+
+**Problema segnalato.** Nel confronto annuo del calcolatore l'etichetta "kWh/anno" finiva sotto le barre, a 390 px e anche a 1280 px. `.barLabel` aveva una larghezza fissa di 24 px, pensata per etichette come "F1".
+
+**Come.** Lo script del controllo precedente è stato esteso:
+- **Area controllata:** tutto il contenuto della pagina (`main`), non più il solo pannello dei dati.
+- **Elementi:** ogni elemento con testo proprio e ogni campo (input, select, pulsanti), scartando quelli invisibili.
+- **Sovrapposizioni:** come prima, più di 1 px, salvo un elemento contenuto nell'altro.
+- **Testo che esce dal proprio riquadro:** un elemento con `scrollWidth` maggiore della sua larghezza, senza scorrimento.
+- **Unità di misura dentro un campo** (kWh, €/anno, tCO₂…): sono accettate solo se il campo le lascia spazio, cioè se l'area del testo (bordo destro meno il padding destro) finisce prima dell'unità.
+
+Undici casi, ciascuno a 390 e a 1280 px:
+
+| Caso | Indirizzo | Dati |
+|---|---|---|
+| Calcolatore con Box / senza Box / da inserire / esempio | `/consumi/calcolo` | come sopra; "esempio" = primo avvio |
+| Offerte con Box / esempio | `/consumi/offerte` | catalogo reale |
+| Storico | `/consumi/storico` | tre mesi salvati |
+| CER, ESG | `/cer`, `/esg` | schermate iniziali |
+| Modulo CER, questionario ESG | `/cer`, `/esg` | dopo il clic su "nuova CER" e "inizia" |
+
+**Esito.**
+
+| | Prima | Dopo |
+|---|---|---|
+| Etichetta delle barre (calcolatore: con Box, senza Box, esempio; 390 e 1280 px) | "kWh/anno" esce di 29 px dal suo riquadro, sotto le barre | 0 |
+| Unità nei campi del calcolatore (tutti gli stati) | 4–6 campi senza spazio per l'unità: un numero lungo finiva sotto "€/kWh", "€/anno", "kWh" | 0 |
+| Unità nei campi del questionario ESG | 7 campi senza spazio per "tCO₂", "MWh", "%", "m³", "€" | 0 |
+| Soglia dell'avviso contratto ("€/anno") | nessuno spazio riservato all'unità | 0 |
+| Offerte, Storico, CER, modulo CER | 0 | 0 |
+
+**Correzione.**
+- Le barre sono una griglia: etichetta e valori sulla prima riga, barre a tutta larghezza sotto. Nessuna larghezza fissa.
+- I campi con unità hanno un padding destro pari all'unità più larga più un margine: `.inputWrap input` 60 px, il questionario ESG 52 px, la soglia 52 px.
+
+La tabella dello storico a 390 px si scorre in orizzontale (`overflow-x: auto`): è voluto, non è una sovrapposizione.
 
 ## Perché non in CI
 

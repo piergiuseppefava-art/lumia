@@ -201,7 +201,8 @@
   color: var(--text);
   font-family: 'DM Mono', monospace;
   font-size: 14px;
-  padding: 10px 14px;
+  /* a destra spazio per l'unità più larga ("tCO₂") più un margine */
+  padding: 10px 52px 10px 14px;
   transition: border-color 0.15s;
 }
 .numWrap input:focus { border-color: var(--amber); }
