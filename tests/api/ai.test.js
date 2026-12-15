@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createAiHandler, allowedOrigins, toolChoiceBolletta } from '../../api/ai.js'
-import { buildBillPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
+import { buildBillPrompt, buildCerPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 
 const ORIGIN = 'https://lumia-energy.vercel.app'
 const PROD_ENV = { VERCEL_ENV: 'production' }
@@ -324,5 +324,17 @@ describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente'
     const troncata = conUso(toolMessage({ f1: 1 }, 'max_tokens'))
     const [r2] = await conLog(() => makeHandler({ message: troncata }).handler(mockReq({ body: BILL }), mockRes()))
     expect(r2).toMatchObject({ esito: 'bill_truncated', stato: 502, stopReason: 'max_tokens', tokenOutput: 412 })
+  })
+})
+
+describe('documenti CER: limite di lunghezza', () => {
+  // Generando gli esempi della demo (15/12/2026) regolamento e checklist GSE si sono interrotti
+  // a 5.000 token in 2 prove su 2, lo statuto a 6.000 in 1 su 2: il documento risultava
+  // incompleto e bloccava l'attivazione della CER. Stesso limite del report ESG.
+  it.each(['statuto', 'regolamento', 'checklistGSE'])('%s: 10.000 token', (docType) => {
+    expect(buildCerPrompt({ docType, cer: validCer, org: validOrg }).maxTokens).toBe(10_000)
+  })
+  it('la lettera al distributore, breve, resta a 2.048', () => {
+    expect(buildCerPrompt({ docType: 'letteraDistributore', cer: validCer, org: validOrg }).maxTokens).toBe(2048)
   })
 })

@@ -146,13 +146,13 @@ const CER_SYSTEM = `Sei un esperto di diritto associativo italiano e di Comunit�
 
 const CER_TASKS = {
   statuto: {
-    maxTokens: 6000,
+    maxTokens: 10_000, // con 6000 si è interrotto 1 volta su 2 (docs/DECISIONI.md, riga 78)
     instructions: `Redigi lo Statuto della CER descritta.
 Includi: denominazione, sede e durata; scopo (art. 31 D.Lgs. 199/2021); requisiti dei soci; diritti e doveri; organi (Assemblea, Consiglio Direttivo, Presidente); patrimonio; ripartizione degli incentivi GSE; recesso ed esclusione; scioglimento; disposizioni finali.
 Usa articoli numerati (Art. 1, Art. 2…). Almeno 1500 parole. Nessun segnaposto: dove manca un dato, usa una formula generica.`,
   },
   regolamento: {
-    maxTokens: 5000,
+    maxTokens: 10_000, // con 5000 il documento si interrompeva (docs/DECISIONI.md, riga 78)
     instructions: `Redigi il Regolamento interno operativo della CER descritta.
 Includi: adesione di nuovi membri, registrazione GSE, misurazione dell'energia condivisa, calcolo e ripartizione degli incentivi mensili, comunicazione interna, contributi straordinari, reclami, trasparenza, dismissione dell'impianto, trattamento dei dati personali (GDPR).
 Sezioni numerate. Almeno 1200 parole.`,
@@ -164,7 +164,7 @@ Cita il D.Lgs. 199/2021 e il DM CACER 7/12/2023. Richiedi: conferma della cabina
 300-500 parole.`,
   },
   checklistGSE: {
-    maxTokens: 5000,
+    maxTokens: 10_000, // con 5000 il documento si interrompeva (docs/DECISIONI.md, riga 78)
     instructions: `Redigi una checklist completa per la registrazione della CER descritta presso il GSE e per il contributo PNRR.
 Sezioni: 1. Documenti preliminari (atto costitutivo, statuto, RUNTS); 2. Registrazione al portale GSE (SPID, anagrafica, POD); 3. Registrazione impianto (documentazione tecnica, TICA); 4. Tariffa incentivante; 5. Contributo PNRR (comuni sotto 5.000 abitanti); 6. Post-attivazione (comunicazioni mensili, rendicontazione).
 Per ogni voce indica documento, ente, tempistica e note operative. Usa checkbox Markdown "- [ ]". Almeno 1000 parole.`,
