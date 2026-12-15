@@ -137,3 +137,14 @@ describe('avviso sul catalogo vecchio', () => {
   })
 })
 
+
+describe('unità di misura nella lingua dell\'interfaccia', () => {
+  const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+
+  it('in inglese costi annui e mensili non restano in italiano', () => {
+    const scheda = testo(renderToString(<CompareTab inputs={inputs} t={T.en.compare} tPremium={T.en.premium} lang="en" />))
+    expect(scheda).toMatch(/[\d.,]+ €\/year/)
+    expect(scheda).toMatch(/[\d.,]+ €\/month/)
+    expect(scheda).not.toMatch(/€\/anno|€\/mese/)
+  })
+})

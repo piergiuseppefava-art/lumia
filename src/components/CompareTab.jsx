@@ -63,7 +63,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <span className={`${styles.badgeTipo} ${styles.badgePlacet}`} title={t.placetTitle}>PLACET</span>
           )}
           <span className={styles.rDurata}>{r.durataMesi ? t.durataMesi(r.durataMesi) : t.senzaVincolo}</span>
-          <span className={styles.rQuota}>{t.quotaFissa}: {fmt(r.quotaFissaAnnua, 0)} €/anno</span>
+          <span className={styles.rQuota}>{t.quotaFissa}: {fmt(r.quotaFissaAnnua, 0)} {t.perYear}</span>
         </div>
         <div className={styles.rPrezzo}>
           {formulaPrezzo(r, t)}
@@ -90,8 +90,8 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
         <GreenBadge green={r.verde} lang={lang} />
       </div>
       <div className={styles.rNums}>
-        <span className={styles.rMonth}>{fmt(r.costoAnnuo)} €/anno</span>
-        <span className={styles.rYear}>~{fmt(r.costoAnnuo / 12)} €/mese</span>
+        <span className={styles.rMonth}>{fmt(r.costoAnnuo)} {t.perYear}</span>
+        <span className={styles.rYear}>~{fmt(r.costoAnnuo / 12)} {t.perMonth}</span>
         {r.url && (
           <a href={r.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>
             {t.attiva}
@@ -115,7 +115,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <ul className={styles.variantiList}>
               {r.varianti.map((v) => (
                 <li key={v.id}>
-                  {fmt(v.costoAnnuo)} €/anno · {formulaPrezzo(v, t)}{v.spreadNonIndicato && ` (${t.spreadNonIndicato})`} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
+                  {fmt(v.costoAnnuo)} {t.perYear} · {formulaPrezzo(v, t)}{v.spreadNonIndicato && ` (${t.spreadNonIndicato})`} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
                   {v.url && <> · <a href={v.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>{t.attiva}</a></>}
                 </li>
               ))}
@@ -229,7 +229,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
             ) : contratto.risparmioAnno > 0 ? (
               <>
                 <div className={`${styles.bigNum} ${styles.verde}`}>
-                  +{fmt(contratto.risparmioAnno)} €/anno
+                  +{fmt(contratto.risparmioAnno)} {t.perYear}
                 </div>
                 <div className={styles.bigSub}>
                   {t.risparmioRispettoAttuale(etichettaOfferta(classifica.migliore, t.spreadNonIndicato), fmt(contratto.costoAttuale))}

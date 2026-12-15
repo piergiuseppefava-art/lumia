@@ -103,6 +103,7 @@ export const T = {
       risparmio: '↓ Paghi l\'energia più del PUN',
       conveniente: '↑ Paghi l\'energia meno del PUN',
       kwhTotali: 'kWh/anno',
+      euroAnno: '€/anno',
       fonte: 'Fonte:',
       fonteConsumo: {
         bolletta_annuo: () => 'Fonte: consumo annuo riportato in bolletta (ultimi 12 mesi)',
@@ -182,6 +183,7 @@ export const T = {
       senzaVincolo: 'Durata indeterminata',
       quotaFissa: 'Quota fissa',
       perYear: '€/anno',
+      perMonth: '€/mese',
       strategyTitle: 'Analisi strategica — fisso vs indicizzato',
       strategyFissa: 'Fissa più conveniente',
       strategyIndicizzata: 'Indicizzata più conveniente',
@@ -599,6 +601,7 @@ export const T = {
       risparmio: '↓ You pay more than PUN for energy',
       conveniente: '↑ You pay less than PUN for energy',
       kwhTotali: 'kWh/year', fonte: 'Source:',
+      euroAnno: '€/year',
       fonteConsumo: {
         bolletta_annuo: () => 'Source: annual consumption printed on the bill (last 12 months)',
         periodo: ({ giorni }) => `Source: annual estimate from a ${giorni}-day bill`,
@@ -675,6 +678,7 @@ export const T = {
       senzaVincolo: 'Open-ended',
       quotaFissa: 'Fixed fee',
       perYear: '€/year',
+      perMonth: '€/month',
       strategyTitle: 'Strategic analysis — fixed vs indexed',
       strategyFissa: 'Best fixed offer',
       strategyIndicizzata: 'Best indexed offer',

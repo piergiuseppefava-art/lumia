@@ -130,3 +130,10 @@ describe('valori di esempio: numeri sì, verdetti no', () => {
     expect(visibile).not.toContain(t.calc.risultatiEsempio(t.calc.nomiCampi.quotaFissaAttuale))
   })
 })
+
+describe('unità di misura nella lingua dell\'interfaccia', () => {
+  it('in inglese l\'unità della quota fissa non resta in italiano', () => {
+    const html = renderToString(<CalcTab inputs={INPUTS_INIZIALI} setInputs={() => {}} onSave={() => {}} t={T.en.calc} tUpload={T.en.upload} lang="en" />)
+    expect(testo(html)).not.toMatch(/€\/anno|€\/mese|kWh\/anno/)
+  })
+})

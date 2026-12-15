@@ -227,7 +227,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
               <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale ?? ''} min={0} step="1" onChange={setQuotaFissa} aria-invalid={daInserire('quotaFissaAttuale')} />
-              <span className={styles.unit}>€/anno</span>
+              <span className={styles.unit}>{t.euroAnno}</span>
             </div>
             {daInserire('quotaFissaAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
             {origineQuotaFissa(inputs) === 'esempio' && (
