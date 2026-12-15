@@ -1,10 +1,10 @@
 /**
- * GIF del README (docs/img/demo.gif): bolletta → risultati → offerte, circa 14 secondi.
+ * GIF del README (docs/img/demo.gif): quello che vede un visitatore del sito pubblico, senza
+ * codice di accesso. Bolletta di esempio → risultati → offerte, circa 14 secondi.
  *
- * La risposta dell'AI è SIMULATA e i dati sono inventati: il file caricato è un PDF vuoto e
- * /api/ai risponde con la lettura sintetica qui sotto, passata dal vero validateBillExtraction
- * del server, quindi nella forma esatta di una risposta reale. Nessuna chiamata a Claude.
- * La didascalia nel README lo dice.
+ * Nessuna AI, né vera né simulata: il pulsante "Prova con la bolletta di esempio" carica i
+ * dati della bolletta inventata senza chiamare /api/ai. Se la pagina la chiamasse, lo
+ * script si ferma con un errore.
  *
  * Uso (serve ffmpeg installato nel sistema, non è una dipendenza del progetto):
  *   npm run build && npx vite preview --mode e2e --port 4173
@@ -16,24 +16,13 @@ import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { chromium } from '@playwright/test'
 import { VERSIONE_DATI, CHIAVI_DATI } from '../src/store/archivio.js'
-import { validateBillExtraction } from '../api/_lib/validate.js'
-import { ESTRAZIONE_B } from '../tests/fixtures/estrazioni-bollette.js'
 import { T } from '../src/i18n.js'
 
 const BASE = process.argv[2] ?? 'http://localhost:4173'
 const USCITA = 'docs/img/demo.gif'
 const t = T.it
 
-// Bolletta sintetica B dei test, con un Box del prezzo sopra il PUN (come negli screenshot)
-const LETTURA = validateBillExtraction({
-  ...ESTRAZIONE_B,
-  prezzoContratto: 0.2220, perditeRete: 0.0222,
-  righeEnergia: null, righeEnergiaPerditeIncluse: null, materiaEnergiaEuro: null, dispacciamentoEuro: null,
-})
-if (!LETTURA) throw new Error('la lettura sintetica non supera la validazione del server')
-
 const AZIENDA = { id: 'org-esempio', nome: 'Officina Rossi S.r.l.', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 12 }
-const PDF_VUOTO = Buffer.from('%PDF-1.4\n%%EOF\n')
 
 const cartellaVideo = mkdtempSync(join(tmpdir(), 'lumia-gif-'))
 const browser = await chromium.launch()
@@ -43,9 +32,10 @@ const contesto = await browser.newContext({
   locale: 'it-IT',
 })
 const pagina = await contesto.newPage()
-await pagina.route('**/api/ai', async (route) => {
-  await new Promise((r) => setTimeout(r, 1600)) // il tempo di vedere "Analisi in corso"
-  await route.fulfill({ status: 200, json: { data: LETTURA } })
+const chiamateAi = []
+await pagina.route('**/api/ai', (route) => {
+  chiamateAi.push(route.request().url())
+  return route.abort()
 })
 await pagina.addInitScript(([versione, chiavi, azienda]) => {
   localStorage.setItem('eb_versione', String(versione))
@@ -62,13 +52,14 @@ async function scorri(pixel) {
 }
 
 await pagina.goto(BASE + '/consumi/calcolo')
-await pagina.getByText(t.upload.label).waitFor()
+const pulsanteEsempio = pagina.getByRole('button', { name: t.upload.provaEsempio })
+await pulsanteEsempio.waitFor()
 await pausa(1200)
-await pagina.getByText(t.upload.label).hover()
-await pausa(500)
-await pagina.locator('input[type="file"]').setInputFiles({ name: 'bolletta-sintetica.pdf', mimeType: 'application/pdf', buffer: PDF_VUOTO })
-await pagina.getByText(t.upload.another).waitFor()
-await pausa(1500)
+await pulsanteEsempio.hover()
+await pausa(700)
+await pulsanteEsempio.click()
+await pagina.getByText(t.upload.datiEsempio).waitFor()
+await pausa(2000)
 await pagina.mouse.move(900, 500)
 await scorri(320)
 await pausa(2200)
@@ -82,6 +73,7 @@ await pausa(2500)
 const video = pagina.video()
 await contesto.close()
 await browser.close()
+if (chiamateAi.length > 0) throw new Error(`la demo ha chiamato /api/ai ${chiamateAi.length} volte`)
 const webm = await video.path()
 
 // GIF: 10 fotogrammi al secondo, 800 px di larghezza, 64 colori calcolati sul video stesso
