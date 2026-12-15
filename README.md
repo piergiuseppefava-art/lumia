@@ -179,11 +179,11 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 |---|---|---|---|
 | Lighthouse 13.8, Performance | 99–100 | 99 | home, 3 esecuzioni per modalità (`npx lighthouse <url>`, con `--preset=desktop` per il desktop), sia su `vite preview` sia sul sito pubblico |
 | Lighthouse, Accessibilità · Best Practices · SEO | 100 · 100 · 100 | 100 · 100 · 100 | come sopra |
-| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | le 18 schermate di `e2e/impaginazione.spec.js`, a 390 e 1280 px, in italiano e in inglese (72 pagine) |
+| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | le 18 schermate che `e2e/impaginazione.spec.js` aveva il 15/12/2026, a 390 e 1280 px, in italiano e in inglese (72 pagine) |
 
 - **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡) e il testo sopra la griglia decorativa dello sfondo. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1 (soglia AA 4,5:1).
 - **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera.
-- **Non misurato.** Lighthouse sulle altre schermate, e lettori di schermo reali (VoiceOver, NVDA).
+- **Non misurato.** Lighthouse sulle altre schermate; axe sulle schermate aggiunte dopo la misura (bolletta di esempio, finestra di un documento di esempio, campo del codice di accesso); lettori di schermo reali (VoiceOver, NVDA).
 - **Layout responsive** controllato fino a 340 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 340, 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
@@ -200,11 +200,11 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 
 ```bash
 npm install
-cp .env.example .env.local   # inserisci ANTHROPIC_API_KEY
+cp .env.example .env.local   # inserisci ANTHROPIC_API_KEY e un codice in AI_CODICI_ACCESSO
 npm run dev                  # http://localhost:5173
 ```
 
-In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non serve la Vercel CLI. Senza `ANTHROPIC_API_KEY` l'app funziona e le funzioni AI mostrano un messaggio chiaro.
+In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non serve la Vercel CLI. Per usare l'AI in locale servono `ANTHROPIC_API_KEY` e almeno un codice in `AI_CODICI_ACCESSO`, da inserire poi nel campo "Codice di accesso" dell'app. Senza, l'app funziona in modalità demo e le funzioni AI mostrano un messaggio chiaro.
 
 | Comando | Descrizione |
 |---|---|
@@ -231,7 +231,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**522 test** in 45 file (Vitest), più **168 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**560 test** in 49 file (Vitest), più **188 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -240,24 +240,27 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
 - codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono
 - quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
+- esempi della demo: la bolletta di esempio coincide con ciò che restituirebbe il server (`validateBillExtraction`); i file degli esempi CER ed ESG ci sono tutti, sono scritti per i dati inventati e non contengono email, link, IBAN, partite IVA o telefoni
+- README: data del catalogo, numero di decisioni, peso del bundle (su una build vera), quote dell'AI e link LinkedIn restano allineati al codice
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
-  1. caricamento di una bolletta;
+  1. caricamento di una bolletta; senza codice di accesso (nessuna richiesta, invito a inserirlo), con un codice inserito nel campo o sbagliato; bolletta di esempio (nessuna richiesta all'AI, valori di esempio, nessun verdetto, niente storico);
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
   3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
   4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato);
-  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI);
-  6. CER (modulo in quattro passi, dettaglio, documenti generati, documento interrotto per lunghezza che blocca l'avanzamento, stato dopo il ricaricamento).
+  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI; report di esempio senza codice);
+  6. CER (modulo in quattro passi, dettaglio, documenti generati, documento interrotto per lunghezza che blocca l'avanzamento, stato dopo il ricaricamento; i 4 documenti di esempio senza codice).
 
 ```bash
 npm run test
 ```
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
-- impaginazione misurata (144 casi: 18 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
+- impaginazione misurata (165 casi: 20 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo; con una finestra aperta (documento di esempio) si misura la finestra;
+- modalità demo (3): bolletta di esempio, documenti CER e report ESG di esempio, senza chiamate a `/api/ai`;
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
-- stati HTTP (16) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
+- stati HTTP (17) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai` (senza codici configurati l'AI è spenta).
 
-Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi: nessun test può chiamare Claude.
+Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi né codici di accesso: nessun test può chiamare Claude, e ogni chiamata a `/api/ai` che una pagina facesse senza motivo fa fallire il test.
 
 ```bash
 npm run e2e
@@ -283,12 +286,16 @@ src/
   domain/            regole di business pure: consumo annuo, confronto col PUN, prezzo e quota fissa
                      dalla bolletta (energia.js), scoring ESG (usate anche dal server); stato del
                      calcolatore: valori di esempio e da inserire (stato-calcolatore.js)
-  data/              PUN e fattore di emissione, indicatori ESG con le soglie
+  data/              PUN e fattore di emissione, indicatori ESG con le soglie; bolletta di esempio
+                     e dati inventati degli esempi della demo; autore e link LinkedIn
   utils/             calcoli, validazione, backup, PDF
 public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch
+public/esempi/       documenti CER e report ESG di esempio, generati una volta dall'AI
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
-scripts/             importazione delle offerte dai dati aperti (solo Node, fuori dal bundle)
+scripts/             importazione delle offerte dai dati aperti, generazione degli esempi della demo,
+                     immagini e GIF del README (solo Node, fuori dal bundle)
+tests/data/          test dei dati statici della demo
 tests/scripts/       test dello script, con estratti dei file reali in tests/fixtures/
 ```
 
