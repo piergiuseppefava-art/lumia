@@ -92,15 +92,24 @@ The code was written by Claude Code, Anthropic's coding assistant, under my dire
 
 ```mermaid
 flowchart LR
+  PO["Open data<br/>Portale Offerte"] -- "npm run aggiorna-offerte<br/>(dal computer, a mano)" --> IMP["scripts/importa-offerte.js"]
   subgraph Browser
     UI[React 19 SPA] --> LS[(localStorage)]
-    UI -- "task + dati strutturati" --> API
   end
   subgraph Vercel
+    CAT["public/data/offerte.json<br/>catalogo statico"]
+    ES["public/esempi/*.md<br/>esempi della demo"]
     API["/api/ai<br/>funzione serverless"] --> V[Validazione input]
-    V --> RL[Rate limit<br/>Upstash Redis]
-    RL --> P[Prompt server-side]
+    V --> AC["Codice di accesso<br/>e tentativi"]
+    AC --> Q["Quote per codice<br/>e del sito"]
+    Q --> P[Prompt server-side]
+    AC -- "contatori" --> R[(Upstash Redis o memoria)]
+    Q -- "contatori" --> R
   end
+  IMP --> CAT
+  UI -- "fetch, quando serve" --> CAT
+  UI -- "fetch, modalità demo" --> ES
+  UI -- "solo con codice:<br/>task + dati + X-Codice-Accesso" --> API
   P -- "@anthropic-ai/sdk" --> C[Claude API]
 ```
 
