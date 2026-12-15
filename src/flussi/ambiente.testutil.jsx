@@ -76,6 +76,9 @@ function downloadEConsole() {
  * Server simulato: `risposte[task]` è la coda delle risposte del modello per quel task
  * (oggetto → JSON, stringa → testo così com'è); `richieste` registra ciò che il client invia.
  */
+/** Una risposta del modello interrotta dal limite di lunghezza (stop_reason 'max_tokens') */
+export const troncata = (testo) => ({ testoTroncato: testo })
+
 function serverSimulato() {
   const risposte = { 'bill-extract': [], 'cer-document': [], 'esg-report': [] }
   const richieste = []
@@ -87,6 +90,7 @@ function serverSimulato() {
           finalMessage: async () => {
             if (!risposte[taskCorrente]?.length) throw new Error(`Nessuna risposta del modello preparata per ${taskCorrente}`)
             const r = risposte[taskCorrente].shift()
+            if (r?.testoTroncato) return { content: [{ type: 'text', text: r.testoTroncato }], stop_reason: 'max_tokens' }
             return { content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r) }], stop_reason: 'end_turn' }
           },
         }),

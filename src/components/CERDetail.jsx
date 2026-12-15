@@ -222,12 +222,14 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
             const isGenerating = generating === doc.key
             const hasError = errors[doc.key]
 
+            // Il nome del documento dà il nome al gruppo: "Genera con AI" di quale documento
+            const idNome = `cer-doc-${doc.key}`
             return (
-              <div key={doc.key} className={styles.docCard}>
+              <div key={doc.key} className={styles.docCard} role="group" aria-labelledby={idNome}>
                 <div className={styles.docHeader}>
                   <div className={styles.docIcon}>{doc.icon}</div>
                   <div className={styles.docInfo}>
-                    <div className={styles.docName}>{t.docs[doc.key]}</div>
+                    <div id={idNome} className={styles.docName}>{t.docs[doc.key]}</div>
                     <div className={styles.docDesc}>{t.docsDesc[doc.key]}</div>
                   </div>
                   <div className={styles.docStatus}>

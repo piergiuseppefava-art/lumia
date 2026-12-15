@@ -133,7 +133,8 @@ I test coprono la logica di business e la sicurezza dell'API:
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
   3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
   4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato);
-  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI).
+  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI);
+  6. CER (modulo in quattro passi, dettaglio, documenti generati, documento interrotto per lunghezza che blocca l'avanzamento, stato dopo il ricaricamento).
 
 ```bash
 npm run test

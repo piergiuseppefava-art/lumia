@@ -6,6 +6,13 @@ const LEGAL_FORM_VALS = ['associazione', 'cooperativa', 'consorzio', 'altro']
 const PLANT_TYPE_ICONS = { fotovoltaico: '☀', eolico: '◎', idroelettrico: '≋', biogas: '◯', misto: '⊕' }
 const PLANT_TYPE_VALS = Object.keys(PLANT_TYPE_ICONS)
 
+/**
+ * Il campo vuoto resta vuoto mentre l'utente scrive. Con un ripiego (`|| 1`) il campo
+ * svuotato tornava a "1" e chi scriveva 15 otteneva 115. Il passo non prosegue finché il
+ * valore non è valido (canProceed).
+ */
+const numeroOVuoto = (testo, converti) => (testo === '' ? '' : converti(testo))
+
 export default function CERForm({ onCreated, onCancel, t }) {
   const [, store] = useOrganization()
   const [step, setStep] = useState(1)
@@ -26,7 +33,7 @@ export default function CERForm({ onCreated, onCancel, t }) {
     1: data.nome.trim().length > 0 && data.formaGiuridica,
     2: data.indirizzoSede.trim() && /^\d{5}$/.test(data.cap) && /^[A-Z]{2}$/.test(data.provincia),
     3: data.cabinaPrimaria.trim() && data.potenzaTotaleKw > 0,
-    4: data.numeroMembri >= 1 && data.tipologiaImpianto,
+    4: Number.isInteger(data.numeroMembri) && data.numeroMembri >= 1 && data.tipologiaImpianto,
   }
 
   function handleFinish() {
@@ -62,8 +69,9 @@ export default function CERForm({ onCreated, onCancel, t }) {
               />
             </div>
             <div className={styles.field}>
-              <label>{t.legalForm}</label>
-              <div className={styles.options}>
+              {/* L'etichetta dà il nome al gruppo di pulsanti: il lettore di schermo la annuncia */}
+              <label id="cer-forma-giuridica">{t.legalForm}</label>
+              <div className={styles.options} role="group" aria-labelledby="cer-forma-giuridica">
                 {LEGAL_FORM_VALS.map(val => (
                   <button
                     type="button"
@@ -144,7 +152,7 @@ export default function CERForm({ onCreated, onCancel, t }) {
                 id="cer-potenza"
                 type="number"
                 value={data.potenzaTotaleKw}
-                onChange={(e) => setData({ ...data, potenzaTotaleKw: parseFloat(e.target.value) || 0 })}
+                onChange={(e) => setData({ ...data, potenzaTotaleKw: numeroOVuoto(e.target.value, parseFloat) })}
                 placeholder="100"
                 min={0}
                 step={0.1}
@@ -158,8 +166,8 @@ export default function CERForm({ onCreated, onCancel, t }) {
             <h2 className={styles.title}>{t.formStep4Title}</h2>
             <p className={styles.subtitle}>{t.formStep4Sub}</p>
             <div className={styles.field}>
-              <label>{t.plantType}</label>
-              <div className={styles.options}>
+              <label id="cer-tipologia">{t.plantType}</label>
+              <div className={styles.options} role="group" aria-labelledby="cer-tipologia">
                 {PLANT_TYPE_VALS.map(val => (
                   <button
                     type="button"
@@ -179,7 +187,7 @@ export default function CERForm({ onCreated, onCancel, t }) {
                 id="cer-membri"
                 type="number"
                 value={data.numeroMembri}
-                onChange={(e) => setData({ ...data, numeroMembri: parseInt(e.target.value) || 1 })}
+                onChange={(e) => setData({ ...data, numeroMembri: numeroOVuoto(e.target.value, (v) => parseInt(v, 10)) })}
                 placeholder="10"
                 min={1}
               />
