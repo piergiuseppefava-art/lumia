@@ -52,3 +52,10 @@
   letter-spacing: 0.03em;
   font-family: 'DM Mono', monospace;
 }
+
+/* Ex stili in linea */
+.gruppo {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}

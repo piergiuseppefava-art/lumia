@@ -40,7 +40,7 @@ export default function PremiumVerde({ inputs, valide, t }) {
           <div className={styles.offertaLabel}>{t.migliorVerde}</div>
           <div className={styles.offertaNome}>{etichettaOfferta(miglioreVerde, t.spreadNonIndicato)}</div>
           <div className={styles.offertaPrezzo}>{fmt(miglioreVerde.costoAnnuo)} {t.perYear}</div>
-          <div className={styles.offertaBadge} style={{ color: 'var(--green)', background: 'rgba(46,204,113,0.1)' }}>
+          <div className={`${styles.offertaBadge} ${styles.badgeVerde}`}>
             ✓ {t.verde}
           </div>
         </div>
@@ -51,7 +51,7 @@ export default function PremiumVerde({ inputs, valide, t }) {
           <div className={styles.offertaLabel}>{t.migliorStd}</div>
           <div className={styles.offertaNome}>{etichettaOfferta(miglioreNonVerde, t.spreadNonIndicato)}</div>
           <div className={styles.offertaPrezzo}>{fmt(miglioreNonVerde.costoAnnuo)} {t.perYear}</div>
-          <div className={styles.offertaBadge} style={{ color: 'var(--text3)', background: 'var(--bg3)' }}>
+          <div className={`${styles.offertaBadge} ${styles.badgeStandard}`}>
             ◆ {t.standard}
           </div>
         </div>
@@ -60,19 +60,19 @@ export default function PremiumVerde({ inputs, valide, t }) {
       <div className={styles.metriche}>
         <div className={styles.metrica}>
           <div className={styles.metricaLabel}>{t.premiumMese}</div>
-          <div className={styles.metricaVal} style={{ color: premiumMese > 0 ? 'var(--amber)' : 'var(--green)' }}>
+          <div className={`${styles.metricaVal} ${premiumMese > 0 ? styles.ambra : styles.verde}`}>
             {premiumMese > 0 ? '+' : ''}{fmt(premiumMese)} €
           </div>
         </div>
         <div className={styles.metrica}>
           <div className={styles.metricaLabel}>{t.premiumAnno}</div>
-          <div className={styles.metricaVal} style={{ color: premiumMese > 0 ? 'var(--amber)' : 'var(--green)' }}>
+          <div className={`${styles.metricaVal} ${premiumMese > 0 ? styles.ambra : styles.verde}`}>
             {premiumAnno > 0 ? '+' : ''}{fmt(premiumAnno)} €
           </div>
         </div>
         <div className={styles.metrica}>
           <div className={styles.metricaLabel}>{t.co2Evitata}</div>
-          <div className={styles.metricaVal} style={{ color: 'var(--green)' }}>
+          <div className={`${styles.metricaVal} ${styles.verde}`}>
             {fmt(co2Evitata, 2)} tCO₂
           </div>
         </div>
@@ -81,7 +81,7 @@ export default function PremiumVerde({ inputs, valide, t }) {
           {/* Se la verde costa meno, il "costo" per tonnellata sarebbe negativo: non ha senso mostrarlo */}
           {piuCara
             ? <div className={styles.metricaVal}>{fmt(costoPertCO2)} €/t</div>
-            : <div className={styles.metricaVal} style={{ color: 'var(--green)' }}>— <span className={styles.metricaNota}>{t.verdeGiaMeno}</span></div>}
+            : <div className={`${styles.metricaVal} ${styles.verde}`}>— <span className={styles.metricaNota}>{t.verdeGiaMeno}</span></div>}
         </div>
       </div>
 

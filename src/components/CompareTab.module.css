@@ -367,3 +367,52 @@
 .pareggioFrase { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--text2); }
 
 .altriNomi { margin-top: 4px; font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* Ex stili in linea: posizione in classifica, barra del costo, riquadro del PUN */
+.rankBest { color: var(--amber); }
+.rankAltro { color: var(--text3); }
+
+.fillBest { background: var(--green); }
+.fillVerde { background: rgba(46, 204, 113, 0.3); }
+.fillAltro { background: var(--border2); }
+
+.verde { color: var(--green); }
+
+.punBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.punRiga {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.punLabel {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+}
+
+.punValore {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber);
+}
+
+.punFonte {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.punLink {
+  color: var(--amber);
+  text-decoration: none;
+}

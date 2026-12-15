@@ -171,3 +171,22 @@
   line-height: 1.5;
 }
 .rowLegacy { color: var(--text3); }
+
+/* Ex stili in linea */
+.ttItem {
+  font-size: 13px;
+  font-family: 'DM Mono', monospace;
+}
+
+.legendItem {
+  font-size: 12px;
+  color: #a3a3a3;
+}
+
+.diffZero { color: var(--text3); }
+.diffSu { color: var(--red); }
+.diffGiu { color: var(--green); }
+
+.clearWrap {
+  padding-bottom: 2rem;
+}

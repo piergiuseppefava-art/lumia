@@ -524,3 +524,8 @@
   30%       { transform: translate(-18px, 26px); }
   60%       { transform: translate(24px, 14px); }
 }
+
+/* Testo secondario (seconda riga del titolo, seconda voce del piè di pagina) */
+.muted {
+  color: var(--text3);
+}

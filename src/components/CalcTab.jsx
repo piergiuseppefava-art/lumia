@@ -10,7 +10,7 @@ function MetricCard({ label, value, sub, highlight }) {
   return (
     <div className={styles.metric}>
       <div className={styles.mlabel}>{label}</div>
-      <div className={styles.mval} style={highlight ? { color: highlight } : {}}>
+      <div className={`${styles.mval} ${highlight ?? ''}`}>
         {value}
       </div>
       {sub && <div className={styles.msub}>{sub}</div>}
@@ -122,7 +122,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const co2MeseKg = co2AnnoKg / 12
 
   // Differenza positiva = l'energia costa più del PUN (rosso), negativa = meno (verde), come nello storico
-  const statusColor = esempiPun.length > 0 || Math.abs(deltaAnno) < 70 ? 'var(--text2)' : deltaAnno > 0 ? 'var(--red)' : 'var(--green)'
+  const esito = esempiPun.length > 0 || Math.abs(deltaAnno) < 70 ? styles.esitoNeutro : deltaAnno > 0 ? styles.esitoSu : styles.esitoGiu
   const statusLabel = Math.abs(deltaAnno) < 70 ? t.tariffeSim : deltaAnno > 0 ? t.risparmio : t.conveniente
 
   return (
@@ -297,19 +297,19 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         {esempiPun.length > 0 ? (
           <div className={styles.verificaBox} role="note">{t.risultatiEsempio(esempiPun.map((c) => t.nomiCampi[c]).join(', '))}</div>
         ) : (
-          <div className={styles.statusBar} style={{ borderColor: statusColor, color: statusColor }}>
+          <div className={`${styles.statusBar} ${esito}`}>
             {statusLabel}
           </div>
         )}
         <div className={styles.grid3}>
           <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali} · ${t.quotaFissaEsclusa(fmt(quotaFissaAttuale, 0))}`} />
           <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))} />
-          <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={statusColor} />
+          <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={esito} />
         </div>
 
         <div className={styles.barsSection}>
           <div className={styles.barsLegend}>
-            {t.legend} <span style={{ color: '#4a9eff' }}>■</span> {t.attuale} vs <span style={{ color: '#2ecc71' }}>■</span> {t.pun}
+            {t.legend} <span className={styles.legendaAttuale}>■</span> {t.attuale} vs <span className={styles.legendaPun}>■</span> {t.pun}
           </div>
           <CompareBar label={t.kwhTotali} attualeCost={cCurr} punCost={cPun} />
         </div>

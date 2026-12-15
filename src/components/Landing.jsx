@@ -54,7 +54,7 @@ export default function Landing({ onEntra, lang, setLang }) {
         <div className={styles.particle4} />
         <div className={styles.particle5} />
         <div className={styles.heroContent}>
-          <div className={styles.pill} style={{ animationDelay: '0ms' }}>{t.pill}</div>
+          <div className={styles.pill}>{t.pill}</div>
           <h1 className={styles.heroTitle}>
             {line1.map((word, i) => (
               <Fragment key={`l1-${i}`}>
@@ -116,7 +116,7 @@ export default function Landing({ onEntra, lang, setLang }) {
           <div className={styles.sectionTag}>{t.sectionTag1}</div>
           <h2 className={styles.sectionTitle}>
             {t.sectionTitle1}<br />
-            <span style={{ color: 'var(--text3)' }}>{t.sectionTitle1b}</span>
+            <span className={styles.muted}>{t.sectionTitle1b}</span>
           </h2>
           <Cifre lang={lang} styles={styles} />
         </div>
@@ -150,7 +150,7 @@ export default function Landing({ onEntra, lang, setLang }) {
 
       <footer className={styles.footer}>
         <span>{t.footer1}</span>
-        <span style={{ color: 'var(--text3)' }}>{t.footer2}</span>
+        <span className={styles.muted}>{t.footer2}</span>
       </footer>
     </div>
   )

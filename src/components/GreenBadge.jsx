@@ -19,7 +19,7 @@ export default function GreenBadge({ green, fonte, go_certificata, provenienza, 
   const b = BADGE[lang] ?? BADGE.it
   if (!green) {
     return (
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div className={styles.gruppo}>
         <span className={styles.notGreen}>{b.notGreen}</span>
         {provenienza && <span className={styles.provenienza}>{provenienza}</span>}
       </div>

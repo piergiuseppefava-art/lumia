@@ -371,3 +371,12 @@
   font: inherit;
   font-size: 13px;
 }
+
+/* Ex stili in linea */
+/* Esito del confronto col PUN: testo e bordo della barra, cifra della differenza */
+.esitoNeutro { color: var(--text2); border-color: var(--text2); }
+.esitoSu { color: var(--red); border-color: var(--red); }
+.esitoGiu { color: var(--green); border-color: var(--green); }
+
+.legendaAttuale { color: #4a9eff; }
+.legendaPun { color: #2ecc71; }

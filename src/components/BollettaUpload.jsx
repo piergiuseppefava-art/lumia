@@ -65,7 +65,7 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
           ref={inputRef}
           type="file"
           accept="application/pdf,image/jpeg,image/png"
-          style={{ display: 'none' }}
+          className={styles.fileNascosto}
           onChange={(e) => {
             const file = e.target.files[0]
             // Reset: permette di ricaricare lo stesso file dopo un errore
@@ -89,8 +89,8 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
         )}
         {stato === 'successo' && datiEstratti && (
           <>
-            <div className={styles.icon} style={{ color: 'var(--green)' }}>✓</div>
-            <div className={styles.label} style={{ color: 'var(--green)' }}>
+            <div className={`${styles.icon} ${styles.verde}`}>✓</div>
+            <div className={`${styles.label} ${styles.verde}`}>
               {t.success(datiEstratti.fornitore, datiEstratti.periodo)}
             </div>
             <div className={styles.riepilogo}>
@@ -100,7 +100,7 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
               {datiEstratti.pc != null && <span>{t.prezzoEstratto}: <strong>{datiEstratti.pc.toFixed(4)} €/kWh</strong></span>}
               {datiEstratti.spesaVendita != null && <span>{t.spesaVendita}: <strong>{datiEstratti.spesaVendita} €/kWh</strong></span>}
             </div>
-            <div className={styles.sub} style={{ textDecoration: 'underline', marginTop: 8 }}>
+            <div className={`${styles.sub} ${styles.altraBolletta}`}>
               {t.another}
             </div>
           </>

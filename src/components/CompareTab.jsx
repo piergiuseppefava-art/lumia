@@ -47,7 +47,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
   const pct = Math.round((r.costoAnnuo / maxCost) * 100)
   return (
     <div className={`${styles.resultRow} ${isBest ? styles.bestRow : ''}`}>
-      <div className={styles.rank} style={{ color: isBest ? 'var(--amber)' : 'var(--text3)' }}>
+      <div className={`${styles.rank} ${isBest ? styles.rankBest : styles.rankAltro}`}>
         {isBest ? '★' : `${posizione + 1}`}
       </div>
       <div className={styles.rMain}>
@@ -101,11 +101,8 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
       <div className={styles.rBar}>
         <div className={styles.rTrack}>
           <div
-            className={styles.rFill}
-            style={{
-              width: `${pct}%`,
-              background: isBest ? 'var(--green)' : r.verde ? 'rgba(46,204,113,0.3)' : 'var(--border2)',
-            }}
+            className={`${styles.rFill} ${isBest ? styles.fillBest : r.verde ? styles.fillVerde : styles.fillAltro}`}
+            style={{ width: `${pct}%` }}
           />
         </div>
       </div>
@@ -209,13 +206,13 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
 
         <div className={styles.card}>
           <div className={styles.cardTitle}>{t.punRef}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={{ fontSize: 12, color: 'var(--text3)', fontFamily: 'DM Mono, monospace' }}>PUN</span>
-              <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'DM Mono, monospace', color: 'var(--amber)' }}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
+          <div className={styles.punBox}>
+            <div className={styles.punRiga}>
+              <span className={styles.punLabel}>PUN</span>
+              <span className={styles.punValore}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text3)', fontFamily: 'DM Mono, monospace', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
-              {t.punMese(PUN_MESE)} · {t.fonte} <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', textDecoration: 'none' }}>{PUN_FONTE}</a>
+            <div className={styles.punFonte}>
+              {t.punMese(PUN_MESE)} · {t.fonte} <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer" className={styles.punLink}>{PUN_FONTE}</a>
             </div>
           </div>
         </div>
@@ -231,7 +228,7 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
               <div className={styles.bigSub}>{t.risparmioEsempio(esempi.map((c) => t.nomiCampi[c]).join(', '))}</div>
             ) : contratto.risparmioAnno > 0 ? (
               <>
-                <div className={styles.bigNum} style={{ color: 'var(--green)' }}>
+                <div className={`${styles.bigNum} ${styles.verde}`}>
                   +{fmt(contratto.risparmioAnno)} €/anno
                 </div>
                 <div className={styles.bigSub}>

@@ -103,3 +103,13 @@
   border: 1px solid rgba(232, 160, 32, 0.12);
   border-radius: var(--radius);
 }
+
+/* Ex stili in linea */
+.verde { color: var(--green); }
+
+.altraBolletta {
+  text-decoration: underline;
+  margin-top: 8px;
+}
+
+.fileNascosto { display: none; }
