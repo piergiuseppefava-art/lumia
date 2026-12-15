@@ -813,3 +813,45 @@ describe('quota restituita solo se il modello non è stato chiamato davvero', ()
     expect((await chiama(handler)).status).toBe(429)
   })
 })
+
+describe('corpo della richiesta: JSON stretto', () => {
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+  async function chiama(req) {
+    const { handler, stream } = makeHandler()
+    const res = mockRes()
+    const spie = ['log', 'error'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    try { await handler(req, res) } finally { spie.forEach((sp) => sp.mockRestore()) }
+    return { res, stream }
+  }
+
+  it('un corpo in testo con JSON valido viene letto', async () => {
+    const { res, stream } = await chiama(mockReq({ body: JSON.stringify(CER) }))
+    expect(res.status).toBe(200)
+    expect(stream).toHaveBeenCalledTimes(1)
+  })
+
+  it('JSON con testo intorno: 400, non si va a cercare un oggetto dentro il testo', async () => {
+    for (const body of [`ecco: ${JSON.stringify(CER)}`, `${JSON.stringify(CER)} fine`, `x${JSON.stringify(CER)}{}`]) {
+      const { res, stream } = await chiama(mockReq({ body }))
+      expect([res.status, res.body.error.code]).toEqual([400, 'invalid_request'])
+      expect(res.body.error.message).toMatch(/JSON/)
+      expect(stream).not.toHaveBeenCalled()
+    }
+  })
+
+  it('JSON non valido, vuoto o che non è un oggetto: 400', async () => {
+    for (const body of ['{task:', '', 'null', '[]', '42', '"cer-document"', Buffer.from('{rotto')]) {
+      const { res } = await chiama(mockReq({ body }))
+      expect([res.status, res.body.error.code], String(body)).toEqual([400, 'invalid_request'])
+      expect(res.body.error.message, String(body)).toMatch(/JSON/)
+    }
+  })
+
+  it('Vercel: se il JSON non è valido, leggere req.body lancia un errore; la risposta è 400, non 500', async () => {
+    const req = mockReq({ body: undefined })
+    Object.defineProperty(req, 'body', { get() { throw new SyntaxError('Invalid JSON') } })
+    const { res } = await chiama(req)
+    expect([res.status, res.body.error.code]).toEqual([400, 'invalid_request'])
+    expect(res.body.error.message).toMatch(/JSON/)
+  })
+})

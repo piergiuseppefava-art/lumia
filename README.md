@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (94 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (95 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (94 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (95 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -136,6 +136,7 @@ flowchart LR
 L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endpoint è protetto su più livelli:
 
 - **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
+- **Corpo della richiesta letto in modo stretto.** `JSON.parse` sull'intero corpo: se non è un oggetto JSON valido la risposta è 400 `invalid_request`, senza andare a cercare un oggetto dentro un testo più lungo. Su Vercel, dove leggere `req.body` con un JSON non valido lancia un errore, la risposta è comunque 400 e non 500.
 - **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
 - **Interruttore `AI_ATTIVA`.** L'AI vera è accesa solo se la variabile `AI_ATTIVA` vale esattamente `true`. In ogni altro caso (assente, `TRUE`, `1`, con spazi) `/api/ai` risponde 503 `ai_disabled` prima di qualunque altro controllo: non legge il codice, non tocca i contatori, non chiama il modello. Per spegnere l'AI basta cambiare la variabile su Vercel e rifare il deploy.
@@ -262,6 +263,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
 - codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono
+- corpo della richiesta: JSON stretto, 400 per JSON non valido, vuoto, non oggetto o con testo intorno, anche quando `req.body` di Vercel lancia un errore
 - quota restituita solo se il modello non ha lavorato (429, 529, connessione fallita), una volta sola, al giorno in cui era stata consumata; non dopo timeout, errori interni, connessione chiusa o risposte inutilizzabili; con richieste contemporanee al modello non arrivano mai più chiamate pagate della quota (controprove: restituendo sempre o mai falliscono 4 test)
 - tempi: `maxDuration` a 60 secondi, client di Anthropic con timeout più breve e nessun nuovo tentativo; nel browser timeout di 60 secondi con un messaggio suo e richiesta annullata lasciando la pagina (bolletta, documento CER, report ESG); connessione chiusa dal browser: chiamata al modello interrotta, ma non dopo una risposta già inviata
 - interruttore `AI_ATTIVA`: con qualunque valore diverso da `true` (anche `TRUE`, `1`, con spazi) 503 `ai_disabled` prima di ogni altro controllo, anche per metodo, origine o codice sbagliati; nessun limite letto o contato

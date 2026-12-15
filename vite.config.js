@@ -17,12 +17,8 @@ function localApi() {
       try {
         const chunks = []
         for await (const chunk of req) chunks.push(chunk)
-        const raw = Buffer.concat(chunks).toString('utf8')
-        try {
-          req.body = raw ? JSON.parse(raw) : undefined
-        } catch {
-          req.body = undefined
-        }
+        // Il testo così com'è: lo legge l'handler, con JSON.parse stretto (400 se non valido)
+        req.body = Buffer.concat(chunks).toString('utf8')
         const { default: handler } = await carica()
         await handler(req, res)
       } catch (err) {

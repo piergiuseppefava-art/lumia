@@ -93,6 +93,14 @@ test.describe('/api/ai', () => {
     expect(senza.status()).toBe(403)
   })
 
+  test('JSON non valido o con testo intorno: 400, nessun oggetto cercato dentro il testo', async ({ request }) => {
+    for (const data of ['{"task":', 'ecco: {"task":"esg-report"}']) {
+      const r = await request.post('/api/ai', { headers: { Origin: ORIGINE_APP, 'Content-Type': 'application/json' }, data })
+      expect(r.status()).toBe(400)
+      expect((await r.json()).error.code).toBe('invalid_request')
+    }
+  })
+
   test('corpo non JSON: 415', async ({ request }) => {
     expect((await invia(request, { tipo: 'text/plain' })).status()).toBe(415)
   })

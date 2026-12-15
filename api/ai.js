@@ -129,14 +129,21 @@ function textOf(message) {
     .trim()
 }
 
-function parseJsonObject(text) {
+/**
+ * Il corpo della richiesta come oggetto, o null se non è un oggetto JSON valido.
+ * JSON.parse stretto: nessun tentativo di trovare un oggetto dentro un testo più lungo.
+ * Su Vercel req.body è già letto per application/json e, se il JSON non è valido,
+ * leggerlo lancia un errore; in locale (vite.config.js) e nei test arriva come testo.
+ */
+function leggiCorpo(req) {
+  let corpo
   try {
-    return JSON.parse(text)
+    corpo = req.body
+    if (typeof corpo === 'string' || Buffer.isBuffer(corpo)) corpo = JSON.parse(String(corpo))
   } catch {
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) return null
-    try { return JSON.parse(match[0]) } catch { return null }
+    return null
   }
+  return corpo !== null && typeof corpo === 'object' && !Array.isArray(corpo) ? corpo : null
 }
 
 // Alcuni modelli recenti rifiutano lo strumento forzato con un errore 400: con loro il modello
@@ -218,8 +225,9 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
       return fail(res, traccia, 415, 'unsupported_media_type', 'Content-Type deve essere application/json')
     }
 
-    const body = typeof req.body === 'string' ? parseJsonObject(req.body) : req.body
-    const task = TASKS[body?.task]
+    const body = leggiCorpo(req)
+    if (!body) return fail(res, traccia, 400, 'invalid_request', 'Il corpo della richiesta non è un oggetto JSON valido')
+    const task = TASKS[body.task]
     if (!task) return fail(res, traccia, 400, 'invalid_request', 'Task non valido')
     traccia.task = body.task // solo dopo il controllo: nel log finiscono solo i nomi dei task noti
 
