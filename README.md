@@ -90,8 +90,17 @@ Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i me
 
 ## Qualità
 
-- **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
-- **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
+Misure del 15/12/2026, ripetibili con i comandi indicati:
+
+| Controllo | Telefono | Desktop | Come |
+|---|---|---|---|
+| Lighthouse 13.8, Performance | 99–100 | 99 | home, 3 esecuzioni per modalità (`npx lighthouse <url>`, con `--preset=desktop` per il desktop), sia su `vite preview` sia sul sito pubblico |
+| Lighthouse, Accessibilità · Best Practices · SEO | 100 · 100 · 100 | 100 · 100 · 100 | come sopra |
+| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | le 18 schermate di `e2e/impaginazione.spec.js`, a 390 e 1280 px, in italiano e in inglese (72 pagine) |
+
+- **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡) e il testo sopra la griglia decorativa dello sfondo. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1 (soglia AA 4,5:1).
+- **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera.
+- **Non misurato.** Lighthouse sulle altre schermate, e lettori di schermo reali (VoiceOver, NVDA).
 - **Layout responsive** controllato fino a 340 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 340, 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
@@ -137,7 +146,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-I test coprono la logica di business e la sicurezza dell'API:
+**519 test** in 44 file (Vitest), più **163 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -158,9 +167,9 @@ npm run test
 ```
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
-- impaginazione misurata, a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
-- avanti/indietro del browser, con indirizzo, titolo della scheda e focus sul titolo della pagina;
-- stati HTTP della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
+- impaginazione misurata (144 casi: 18 schermate × 4 larghezze × 2 lingue), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
+- avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
+- stati HTTP (16) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
 
 Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi: nessun test può chiamare Claude.
 
