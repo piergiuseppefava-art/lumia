@@ -101,7 +101,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
       </div>
 
       <div className={styles.titleSection}>
-        <div className={styles.cardTitle}>{cer.formaGiuridica}</div>
+        <div className={styles.cardTitle}>{t.legalForms[cer.formaGiuridica] ?? cer.formaGiuridica}</div>
         <h1 className={styles.h1}>{cer.nome}</h1>
         <div className={styles.meta}>
           <span>{cer.indirizzoSede}, {cer.cap} {cer.provincia}</span>

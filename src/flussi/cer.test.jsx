@@ -63,6 +63,9 @@ describe('flusso 6: CER', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'CER Solare Brianza' })).toBeTruthy()
     expect(screen.getByText('Via Roma 12, 20900 MB')).toBeTruthy()
     expect(screen.getByText('250 kW')).toBeTruthy()
+    // forma giuridica con l'etichetta della lingua, non il valore salvato
+    expect(screen.getByText(t.legalForms.cooperativa)).toBeTruthy()
+    expect(screen.queryByText('cooperativa')).toBeNull()
     expect(screen.getByText(`15 ${t.membersLabel}`)).toBeTruthy()
     expect(screen.getByText(t.status.in_costituzione)).toBeTruthy()
     expect(conteggioDocumenti()).toBe('0/4')
