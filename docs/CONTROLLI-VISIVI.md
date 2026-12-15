@@ -122,3 +122,7 @@ Sono esclusi i testi per i lettori di schermo, le parti inert o nascoste (il men
 **Controprova:** con il solo clamp vecchio, 4 test falliscono (presentazione a 360 e 390 px, it/en) su "CONTROLLA" e "CONTROL".
 
 **Correzione della suite.** `reducedMotion: 'reduce'` era scritto direttamente in `use` e Playwright lo ignorava: va in `contextOptions`. Le pagine dell'app passavano lo stesso, perché le loro animazioni finiscono da sole e la misura le aspetta. Le animazioni infinite della presentazione (griglia, particelle) invece non finivano mai. Ora il movimento ridotto è attivo davvero.
+
+**Prima esecuzione in CI (Linux), 15/12.** 111 test su 115 sono passati. Fallivano Offerte a 360 px, in italiano e in inglese, con `"fonte: Portale Offerte…" ⟷ "GME"`. Era un falso allarme della misura: su Linux il carattere è leggermente più largo e il link delle fonti va a capo a metà. Il riquadro complessivo di un elemento in riga spezzato su due righe copre la larghezza di entrambe le righe, quindi "toccava" anche "GME", che però sulla seconda riga gli sta accanto, senza sovrapporsi. Sul Mac lo stesso caso si presenta a 338–356 e 464–612 px, ma non a 360 o 390. Ora si confrontano i riquadri delle singole righe (`getClientRects`). Controprova: a 500 px Offerte falliva con la misura vecchia e passa con quella nuova; le sovrapposizioni vere (unità sotto i numeri, barre) restano segnalate.
+
+Da sapere, fuori dalle larghezze controllate: a 340 px un importo della lista offerte ("2.775,00 €/anno") esce di 2 px dallo schermo.

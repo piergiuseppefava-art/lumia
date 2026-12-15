@@ -103,16 +103,27 @@ function misura() {
     const fineTesto = campo.getBoundingClientRect().right - parseFloat(getComputedStyle(campo).paddingRight)
     return altro.getBoundingClientRect().left >= fineTesto - 1
   }
+  // Riquadri delle singole righe: un link spezzato su due righe ha un riquadro complessivo
+  // largo quanto entrambe, che "copre" il testo che lo segue sulla seconda riga anche se a
+  // schermo non si toccano (falso allarme visto in CI su Linux, banner delle fonti a 360 px)
+  const riquadri = (e) => {
+    const righe = [...e.getClientRects()].filter((r) => r.width > 0 && r.height > 0)
+    return righe.length ? righe : [e.getBoundingClientRect()]
+  }
   const problemi = []
   for (let i = 0; i < els.length; i++) {
     for (let j = i + 1; j < els.length; j++) {
       const [a, b] = [els[i], els[j]]
       if (a.contains(b) || b.contains(a) || unitaNelCampo(a, b)) continue
-      const r = a.getBoundingClientRect()
-      const s = b.getBoundingClientRect()
-      const x = Math.min(r.right, s.right) - Math.max(r.left, s.left)
-      const y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top)
-      if (x > 1 && y > 1) problemi.push(`${nome(a)} ⟷ ${nome(b)} (${x.toFixed(0)}×${y.toFixed(0)} px)`)
+      let sovrapposizione = null
+      for (const r of riquadri(a)) {
+        for (const s of riquadri(b)) {
+          const x = Math.min(r.right, s.right) - Math.max(r.left, s.left)
+          const y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top)
+          if (x > 1 && y > 1) sovrapposizione = `${x.toFixed(0)}×${y.toFixed(0)} px`
+        }
+      }
+      if (sovrapposizione) problemi.push(`${nome(a)} ⟷ ${nome(b)} (${sovrapposizione})`)
     }
   }
   // testo che esce dal proprio riquadro in orizzontale (tagliato o sopra altro)
