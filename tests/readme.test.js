@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import sintesi from '../src/data/offerte-sintesi.json'
+import { AUTORE, LINK_LINKEDIN } from '../src/data/autore.js'
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 const decisioni = readFileSync(new URL('../docs/DECISIONI.md', import.meta.url), 'utf8')
@@ -53,5 +54,15 @@ describe('README: peso del bundle iniziale', () => {
       rmSync(cartella, { recursive: true, force: true })
     }
   }, 60_000)
+})
+
+describe('README: autore', () => {
+  it('in cima, in italiano e in inglese, con lo stesso profilo LinkedIn dell\'app', () => {
+    expect(readme).toContain(`Autore: ${AUTORE} · [LinkedIn](${LINK_LINKEDIN})`)
+    expect(readme).toContain(`Author: ${AUTORE} · [LinkedIn](${LINK_LINKEDIN})`)
+    // tutti i link LinkedIn del README sono quello dell'app (chi lo cambia ne aggiorna uno solo)
+    const link = [...readme.matchAll(/\[LinkedIn\]\(([^)]+)\)/g)].map((m) => m[1])
+    expect(new Set(link)).toEqual(new Set([LINK_LINKEDIN]))
+  })
 })
 

@@ -4,6 +4,8 @@
 
 **Demo:** [lumia-energy.vercel.app](https://lumia-energy.vercel.app) · [English below](#in-english)
 
+Autore: Piergiuseppe Fava · [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO)
+
 ## In breve
 
 Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e prezzo, Lumia li confronta con il PUN e con le offerte business del Portale Offerte (catalogo del 14/12/2026) e mostra quanto potresti risparmiare. Aiuta anche a costituire una Comunità Energetica Rinnovabile e a misurare il profilo ESG da presentare in banca.
@@ -38,6 +40,8 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (81 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
+
+Author: Piergiuseppe Fava · [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO)
 
 ### At a glance
 
