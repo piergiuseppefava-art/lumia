@@ -1,0 +1,52 @@
+.accesso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 1rem;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.invito {
+  margin: 0;
+  flex: 1 1 260px;
+  line-height: 1.5;
+}
+
+.invito a {
+  color: var(--amber);
+}
+
+.campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+}
+
+.input {
+  width: 14rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  background: var(--bg2);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+}
+
+/* L'etichetta resta su una riga; se non c'è spazio è il campo ad andare sotto */
+.campo span {
+  white-space: nowrap;
+}
+

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   prezzoEnergiaOfferta, costoAnnuoOfferta, motivoNonApplicabile, notaPotenza,
   offerteValide, raggruppaVarianti, classificaOfferte, etichettaOfferta, confrontoContrattoAttuale, punDiPareggio, chiaveCondizioni, gruppiIdenticiTranneNome, OFFERTE_MOSTRATE,
+  giorniDalCatalogo, catalogoDaAggiornare, GIORNI_CATALOGO_AGGIORNATO,
 } from './offerte.js'
 
 const PUN = 0.12
@@ -131,6 +132,24 @@ describe('classifica', () => {
     expect(r.migliore.nome).toBe('Fissa 0')
     expect(r.migliorFissa.nome).toBe('Fissa 0')
     expect(r.migliorIndicizzata.id).toBe(indicizzata.id)
+  })
+})
+
+describe('età del catalogo', () => {
+  // Entro metà gennaio resta valido il 42% delle offerte importate il 14/12: oltre due
+  // settimane l'utente va avvisato che alcune potrebbero non essere più disponibili
+  it('giorni interi tra la data di importazione e oggi, anche a cavallo di mese e anno', () => {
+    expect(giorniDalCatalogo('2026-12-14', '2026-12-14')).toBe(0)
+    expect(giorniDalCatalogo('2026-12-14', '2026-12-28')).toBe(14)
+    expect(giorniDalCatalogo('2026-12-14', '2027-01-15')).toBe(32)
+    // cambio dell'ora legale: sempre giorni interi
+    expect(giorniDalCatalogo('2027-03-20', '2027-04-03')).toBe(14)
+  })
+
+  it('da aggiornare solo oltre 14 giorni', () => {
+    expect(GIORNI_CATALOGO_AGGIORNATO).toBe(14)
+    expect(catalogoDaAggiornare('2026-12-14', '2026-12-28')).toBe(false)
+    expect(catalogoDaAggiornare('2026-12-14', '2026-12-29')).toBe(true)
   })
 })
 

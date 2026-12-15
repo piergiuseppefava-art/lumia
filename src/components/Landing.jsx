@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { T } from '../i18n'
 import styles from './Landing.module.css'
 import { useScrollReveal } from '../hooks/useScrollReveal'
-import { useCountUp } from '../hooks/useCountUp'
+import Cifre from './Cifre'
 
 export default function Landing({ onEntra, lang, setLang }) {
   const t = T[lang].landing
@@ -11,18 +11,6 @@ export default function Landing({ onEntra, lang, setLang }) {
   const problemaRef = useScrollReveal()
   const featuresRef = useScrollReveal()
   const ctaRef = useScrollReveal()
-
-  const [val1, done1, statRef1] = useCountUp(24,    { start: 0,    duration: 1500 })
-  const [val2, done2, statRef2] = useCountUp(10000, { start: 0,    duration: 1800 })
-  const [val3, done3, statRef3] = useCountUp(2025,  { start: 2020, duration: 1500 })
-
-  const display1 = done1 ? t.stat1Num : `+${Math.round(val1)}%`
-  const display2 = done2
-    ? t.stat2Num
-    : lang === 'en'
-      ? `€${Math.round(val2).toLocaleString('en-US')}`
-      : `${Math.round(val2).toLocaleString('it-IT')}€`
-  const display3 = done3 ? t.stat3Num : `${Math.floor(val3)}`
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 50)
@@ -66,7 +54,7 @@ export default function Landing({ onEntra, lang, setLang }) {
         <div className={styles.particle4} />
         <div className={styles.particle5} />
         <div className={styles.heroContent}>
-          <div className={styles.pill} style={{ animationDelay: '0ms' }}>{t.pill}</div>
+          <div className={styles.pill}>{t.pill}</div>
           <h1 className={styles.heroTitle}>
             {line1.map((word, i) => (
               <Fragment key={`l1-${i}`}>
@@ -128,26 +116,9 @@ export default function Landing({ onEntra, lang, setLang }) {
           <div className={styles.sectionTag}>{t.sectionTag1}</div>
           <h2 className={styles.sectionTitle}>
             {t.sectionTitle1}<br />
-            <span style={{ color: 'var(--text3)' }}>{t.sectionTitle1b}</span>
+            <span className={styles.muted}>{t.sectionTitle1b}</span>
           </h2>
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <div ref={statRef1} className={styles.statNum}>{display1}</div>
-              <div className={styles.statLabel}>{t.stat1Label}</div>
-              <div className={styles.statDesc}>{t.stat1Desc}</div>
-            </div>
-            <div className={styles.stat}>
-              <div ref={statRef2} className={styles.statNum}>{display2}</div>
-              <div className={styles.statLabel}>{t.stat2Label}</div>
-              <div className={styles.statDesc}>{t.stat2Desc}</div>
-            </div>
-            <div className={styles.stat}>
-              <div ref={statRef3} className={styles.statNum}>{display3}</div>
-              <div className={styles.statLabel}>{t.stat3Label}</div>
-              <div className={styles.statDesc}>{t.stat3Desc}</div>
-            </div>
-          </div>
-          <div className={styles.fonti}>{t.fonti}</div>
+          <Cifre lang={lang} styles={styles} />
         </div>
       </section>
 
@@ -179,7 +150,7 @@ export default function Landing({ onEntra, lang, setLang }) {
 
       <footer className={styles.footer}>
         <span>{t.footer1}</span>
-        <span style={{ color: 'var(--text3)' }}>{t.footer2}</span>
+        <span className={styles.muted}>{t.footer2}</span>
       </footer>
     </div>
   )

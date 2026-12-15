@@ -1,13 +1,14 @@
 /**
  * Organization Store
- * Stato globale dell'organizzazione loggata.
+ * Stato globale dell'azienda dell'utente, cioè il profilo salvato in questo browser
+ * (non ci sono account né login).
  * Tutti e tre i moduli (Consumi & Offerte, CER Navigator, ESG) leggono da qui.
  *
  * Persistenza e sincronizzazione tra schede: creaValorePersistito (./persistito.js).
  * I componenti lo leggono con useOrganization (useSyncExternalStore).
  */
 
-import { aggiornaConsumoDichiarato } from '../domain/energia'
+import { aggiornaConsumoDichiarato } from '../domain/stato-calcolatore'
 import { creaValorePersistito, useValorePersistito } from './persistito'
 
 const STORAGE_KEY = 'eb_organization'

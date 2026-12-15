@@ -11,7 +11,7 @@ const CustomTooltip = ({ active, payload, label }) => {
     <div className={styles.tooltip}>
       <div className={styles.ttLabel}>{label}</div>
       {payload.map((p) => (
-        <div key={p.dataKey} style={{ color: p.color, fontSize: 13, fontFamily: 'DM Mono, monospace' }}>
+        <div key={p.dataKey} className={styles.ttItem} style={{ color: p.color }}>
           {p.name}: {fmt(p.value)} €
         </div>
       ))}
@@ -35,7 +35,8 @@ export default function HistoryTab({ history, onClear, t }) {
   // Ogni voce è una stima annua: si mostra l'ultima e l'andamento, mai la somma
   const { ultima, andamento, variazione, nonConfrontabili } = riepilogoStorico(history)
   // Differenza positiva = si paga l'energia più del PUN (rosso); negativa = meno (verde)
-  const colore = (d) => (Math.abs(d) < 0.5 ? 'var(--text3)' : d > 0 ? 'var(--red)' : 'var(--green)')
+  // Differenza in €: sotto 50 centesimi è neutra, in più rossa, in meno verde
+  const colore = (d) => (Math.abs(d) < 0.5 ? styles.diffZero : d > 0 ? styles.diffSu : styles.diffGiu)
 
   return (
     <div className={styles.wrap}>
@@ -43,14 +44,14 @@ export default function HistoryTab({ history, onClear, t }) {
         <div className={styles.topRow}>
           <div className={styles.statCard}>
             <div className={styles.statLabel}>{t.ultima}</div>
-            <div className={styles.statVal} style={{ color: colore(ultima.differenza) }}>
+            <div className={`${styles.statVal} ${colore(ultima.differenza)}`}>
               {fmtSign(ultima.differenza)} €
             </div>
             <div className={styles.statSub}>{t.ultimaSub(ultima.label)}</div>
           </div>
           <div className={styles.statCard}>
             <div className={styles.statLabel}>{t.variazione}</div>
-            <div className={styles.statVal} style={variazione === null ? {} : { color: colore(variazione) }}>
+            <div className={`${styles.statVal} ${variazione === null ? '' : colore(variazione)}`}>
               {variazione === null ? '—' : `${fmtSign(variazione)} €`}
             </div>
             <div className={styles.statSub}>{variazione === null ? t.variazioneNd : t.variazioneSub}</div>
@@ -74,7 +75,7 @@ export default function HistoryTab({ history, onClear, t }) {
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}€`} />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-            <Legend formatter={(v) => <span style={{ fontSize: 12, color: '#a3a3a3' }}>{v}</span>} />
+            <Legend formatter={(v) => <span className={styles.legendItem}>{v}</span>} />
             <Bar dataKey="costoEnergiaAttuale" name={t.attuale} fill="#4a9eff" radius={[3, 3, 0, 0]} />
             <Bar dataKey="costoEnergiaPun" name={t.pun} fill="#2ecc71" radius={[3, 3, 0, 0]} />
           </BarChart>
@@ -82,8 +83,9 @@ export default function HistoryTab({ history, onClear, t }) {
       </div>
       )}
 
-      <div className={styles.tableCard}>
-        <div className={styles.cardTitle}>{t.tableTitle}</div>
+      {/* Sul telefono la tabella scorre in orizzontale: regione con nome, raggiungibile con Tab */}
+      <div className={styles.tableCard} role="region" aria-labelledby="storico-tabella" tabIndex={0}>
+        <div id="storico-tabella" className={styles.cardTitle}>{t.tableTitle}</div>
         <div className={styles.tableHead}>
           <span>{t.mese}</span><span>{t.kwh}</span><span>{t.attuale}</span><span>{t.pun}</span><span>{t.diff}</span>
         </div>
@@ -105,7 +107,7 @@ export default function HistoryTab({ history, onClear, t }) {
               <span className={styles.tNum}>{fmt(h.consumoAnnuo, 0)}</span>
               <span className={styles.tNum}>{fmt(h.costoEnergiaAttuale)} €</span>
               <span className={styles.tNum}>{fmt(h.costoEnergiaPun)} €</span>
-              <span className={styles.tNum} style={{ color: colore(h.differenza) }}>
+              <span className={`${styles.tNum} ${colore(h.differenza)}`}>
                 {fmtSign(h.differenza)} €
               </span>
             </div>
@@ -113,7 +115,7 @@ export default function HistoryTab({ history, onClear, t }) {
         })}
       </div>
 
-      <div style={{ paddingBottom: '2rem' }}>
+      <div className={styles.clearWrap}>
         <button className={styles.clearBtn} onClick={() => setConfirmClear(true)}>
           {t.cancella}
         </button>

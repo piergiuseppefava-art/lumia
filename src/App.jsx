@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { risolviRotta, percorsoDopoOnboarding, percorsoServizio, percorsoSottoScheda } from './router/rotte'
 import { naviga, usePosizione, useTitoloEFocus } from './router/navigazione'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
-import { INPUTS_INIZIALI, campiDaInserire, campiDiEsempio } from './domain/energia'
+import { INPUTS_INIZIALI, campiDaInserire, campiDiEsempio } from './domain/stato-calcolatore'
 import { PUN_RIFERIMENTO } from './data/riferimenti'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
@@ -20,6 +20,7 @@ import ServiceSelector from './components/ServiceSelector'
 import ProfileModal from './components/ProfileModal'
 import ErrorBoundary from './components/ErrorBoundary'
 import NonTrovata from './components/NonTrovata'
+import styles from './App.module.css'
 
 // I moduli secondari (grafici, markdown, PDF) vengono scaricati solo quando servono
 const CompareTab = lazy(() => import('./components/CompareTab'))
@@ -28,7 +29,7 @@ const CERTab = lazy(() => import('./components/CERTab'))
 const ESGTab = lazy(() => import('./components/ESGTab'))
 
 function TabFallback() {
-  return <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text3)' }} aria-busy="true">…</div>
+  return <div className={styles.fallback} aria-busy="true">…</div>
 }
 
 
@@ -40,6 +41,9 @@ export default function App() {
   const [inputs, setInputs] = useStorage('eb_inputs', INPUTS_INIZIALI)
   const [history, setHistory] = useStorage('eb_history', [])
   const [savedMsg, setSavedMsg] = useState(false)
+  // Timer che nasconde il messaggio "Salvato": annullato se si salva di nuovo o se l'app si chiude
+  const timerSalvato = useRef(null)
+  useEffect(() => () => clearTimeout(timerSalvato.current), [])
   const [org, store] = useOrganization()
   const t = T[lang]
   const clearHistory = useCallback(() => setHistory([]), [setHistory])
@@ -106,7 +110,8 @@ export default function App() {
     setHistory((prev) => registraNelloStorico(prev, voce))
     store.aggiornaConsumoAnnuo({ tipo: 'salvataggio', kwh: Math.round(consumoAnnuo), fonte: inputs.fonteConsumo?.fonte ?? null })
     setSavedMsg(true)
-    setTimeout(() => setSavedMsg(false), 2000)
+    clearTimeout(timerSalvato.current)
+    timerSalvato.current = setTimeout(() => setSavedMsg(false), 2000)
   }
 
   if (reindirizza) return null
@@ -132,7 +137,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+    <div className={styles.app}>
       <Header lang={lang} setLang={setLang} onMenuOpen={() => setDrawerOpen(true)} />
       <Drawer
         open={drawerOpen}
@@ -149,24 +154,19 @@ export default function App() {
         onResetAll={handleResetAll}
         t={t.profile}
       />
-      <main style={{ flex: 1 }}>
+      <main className={styles.main}>
       {modulo === 'consumi' && (
         <>
           {/* Le pagine dei consumi non hanno un titolo visibile: questo serve a lettori di schermo e focus */}
           <h1 className="sr-only">{nomePagina}</h1>
           <SubTabs subTab={subTab} setSubTab={(id) => naviga(percorsoSottoScheda(id))} t={t.header} />
-          <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.5rem 2rem 0', width: '100%' }}>
+          <div className={styles.alertWrap}>
             <AlertContratto inputs={inputs} t={t.alert} />
           </div>
         </>
       )}
       {savedMsg && (
-        <div role="status" style={{
-          position: 'fixed', bottom: 24, right: 24, zIndex: 999,
-          background: '#2ecc71', color: '#0d0d0d', padding: '10px 20px',
-          borderRadius: 6, fontWeight: 700, fontSize: 13,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.4)',
-        }}>
+        <div role="status" className={styles.toast}>
           {t.saved}
         </div>
       )}

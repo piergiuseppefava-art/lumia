@@ -11,11 +11,16 @@
  * catalogo sono moduli con stato, e ogni test deve partire come un browser appena aperto.
  */
 import { vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { cwd } from 'node:process'
 import { render, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAiHandler } from '../../api/ai.js'
+import { createLimiti, createMemoryStore, limitiDaEnv } from '../../api/_lib/limiti.js'
 
 export const ORIGINE_APP = 'https://lumia-energy.vercel.app'
+/** Codice di accesso finto, configurato solo nel server simulato dei test. */
+export const CODICE_PROVA = 'codice-flussi-prova'
 
 /** Profilo aziendale già creato (per partire da una pagina dell'app). */
 export const AZIENDA = { id: 'org-prova', nome: 'Officina Rossi S.r.l.', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 12 }
@@ -74,14 +79,18 @@ function downloadEConsole() {
 
 /**
  * Server simulato: `risposte[task]` è la coda delle risposte del modello per quel task
- * (oggetto → JSON, stringa → testo così com'è); `richieste` registra ciò che il client invia.
+ * (oggetto → JSON, o input dello strumento per la bolletta; stringa → testo così com'è); `richieste` registra ciò che il client invia.
  */
 /** Una risposta del modello interrotta dal limite di lunghezza (stop_reason 'max_tokens') */
 export const troncata = (testo) => ({ testoTroncato: testo })
 
 function serverSimulato() {
   const risposte = { 'bill-extract': [], 'cer-document': [], 'esg-report': [] }
+  // Quota a vita del codice alta: un flusso genera più di 2 documenti con lo stesso codice.
+  // La quota a vita ha i suoi test in tests/api/limiti.test.js e tests/api/ai.test.js
+  const limiti = createLimiti({ store: createMemoryStore(), limiti: { ...limitiDaEnv({}), totaleCodice: 1000 } })
   const richieste = []
+  const esempiServiti = []
   let taskCorrente = null
   const handler = createAiHandler({
     getClient: () => ({
@@ -91,17 +100,28 @@ function serverSimulato() {
             if (!risposte[taskCorrente]?.length) throw new Error(`Nessuna risposta del modello preparata per ${taskCorrente}`)
             const r = risposte[taskCorrente].shift()
             if (r?.testoTroncato) return { content: [{ type: 'text', text: r.testoTroncato }], stop_reason: 'max_tokens' }
+            // Bolletta: come il modello vero, un oggetto arriva come input dello strumento registra_bolletta
+            if (taskCorrente === 'bill-extract' && typeof r !== 'string') {
+              return { content: [{ type: 'tool_use', id: 'toolu_prova', name: 'registra_bolletta', input: r }], stop_reason: 'tool_use' }
+            }
             return { content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r) }], stop_reason: 'end_turn' }
           },
         }),
       },
     }),
-    getLimiter: () => ({ check: async () => ({ ok: true }) }),
-    env: { VERCEL_ENV: 'production' },
+    getLimiti: () => limiti,
+    env: { VERCEL_ENV: 'production', AI_ATTIVA: 'true', AI_CODICI_ACCESSO: CODICE_PROVA },
   })
 
   async function fetchSimulato(url, init = {}) {
     const percorso = new URL(url, 'http://localhost').pathname
+    // Esempi della modalità demo: i file veri di public/esempi/, come li servirebbe il sito
+    if (percorso.startsWith('/esempi/') && /^\/esempi\/[a-zA-Z-]+\.md$/.test(percorso)) {
+      esempiServiti.push(percorso)
+      // dalla cartella del progetto: in jsdom new URL(…, import.meta.url) non dà un percorso di file
+      const testo = readFileSync(`${cwd()}/public${percorso}`, 'utf8')
+      return new Response(testo, { status: 200, headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
+    }
     if (percorso === '/data/offerte.json') {
       return new Response(JSON.stringify(CATALOGO_PROVA), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
@@ -116,22 +136,28 @@ function serverSimulato() {
         end(testo) { this.testo = testo ?? '' },
       }
       const headers = { origin: ORIGINE_APP, 'content-type': init.headers?.['Content-Type'] ?? '', 'x-real-ip': '203.0.113.7' }
+      if (init.headers?.['X-Codice-Accesso']) headers['x-codice-accesso'] = init.headers['X-Codice-Accesso']
       await handler({ method: init.method ?? 'GET', headers, body: corpo }, res)
       return new Response(res.testo, { status: res.status, headers: res.intestazioni })
     }
     throw new Error(`Richiesta non prevista nel test: ${url}`)
   }
 
-  return { risposte, richieste, fetchSimulato }
+  return { risposte, richieste, esempiServiti, fetchSimulato }
 }
 
 /**
  * Apre l'app come un browser nuovo all'indirizzo `percorso`, con i dati già salvati indicati.
+ * `codice`: il codice di accesso già inserito nella sessione (null: visitatore senza codice,
+ * cioè la modalità demo del sito pubblico).
  * Restituisce l'utente (user-event) e il server simulato.
  */
-export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null } = {}) {
+export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null, lingua = null, codice = CODICE_PROVA } = {}) {
   apiDelBrowser()
   localStorage.clear()
+  sessionStorage.clear()
+  if (codice) sessionStorage.setItem('lumia_codice_accesso', codice)
+  if (lingua) localStorage.setItem('eb_lang', JSON.stringify(lingua))
   if (azienda) localStorage.setItem('eb_organization', JSON.stringify(azienda))
   if (inputs) localStorage.setItem('eb_inputs', JSON.stringify(inputs))
   if (storico) localStorage.setItem('eb_history', JSON.stringify(storico))

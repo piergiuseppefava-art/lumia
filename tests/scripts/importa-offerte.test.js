@@ -5,7 +5,7 @@ import { parseCsv } from '../../scripts/lib/csv-semplice.js'
 import { parseElencoEve, leggiVenditoriEve, unisciNomi, FONTE_EVE } from '../../scripts/lib/venditori-eve.js'
 import {
   selezionaMercatoLibero, selezionaPlacet, nomiFornitoriDaPlacet, costruisciCatalogo,
-  reportImportazione, sha256, PLAUSIBILITA, CAMPI_OFFERTA,
+  reportImportazione, sintesiCatalogo, serializzaSintesi, sha256, PLAUSIBILITA, CAMPI_OFFERTA,
 } from '../../scripts/lib/offerte-portale.js'
 
 // Estratti dei file open data del Portale Offerte del 14/12/2026 (dati pubblici)
@@ -243,6 +243,12 @@ describe('catalogo e report', () => {
 
   it('SHA-256 del file scaricato', () => {
     expect(sha256('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  })
+
+  // La home mostra "N offerte nel catalogo del GG/MM/AAAA" senza scaricare il catalogo intero
+  it('la sintesi per la home: data di importazione e numero di offerte', () => {
+    expect(sintesiCatalogo(catalogo)).toEqual({ dataImportazione: DATA, offerte: 22 })
+    expect(JSON.parse(serializzaSintesi(catalogo))).toEqual({ dataImportazione: DATA, offerte: 22 })
   })
 
   it('il catalogo registra fonte, data, URL e SHA-256 dei due file', () => {

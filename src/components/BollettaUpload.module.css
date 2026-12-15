@@ -92,6 +92,13 @@
   border-radius: var(--radius);
 }
 
+.privacy {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+
 .disclaimerUpload {
   margin-top: 10px;
   font-size: 11px;
@@ -102,4 +109,43 @@
   background: rgba(232, 160, 32, 0.04);
   border: 1px solid rgba(232, 160, 32, 0.12);
   border-radius: var(--radius);
+}
+
+/* Ex stili in linea */
+.verde { color: var(--green); }
+
+.altraBolletta {
+  text-decoration: underline;
+  margin-top: 8px;
+}
+
+.fileNascosto { display: none; }
+
+.datiEsempio {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber);
+}
+
+.provaEsempio {
+  display: block;
+  margin: 0.75rem 0 1rem;
+  padding: 8px 14px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.provaEsempio:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.provaEsempio:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

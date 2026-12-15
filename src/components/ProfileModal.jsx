@@ -206,7 +206,7 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
               ref={importInputRef}
               type="file"
               accept=".json,application/json"
-              style={{ display: 'none' }}
+              className={styles.fileNascosto}
               onChange={handleImportFile}
             />
           </div>

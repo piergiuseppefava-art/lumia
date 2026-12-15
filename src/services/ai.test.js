@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AiError, generateCerDocument, generateEsgReport } from './ai.js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AiError, extractBill, generateCerDocument, generateEsgReport } from './ai.js'
+import { salvaCodiceAccesso } from './codice-accesso.js'
 import { T } from '../i18n'
 
 const org = { nome: 'Acme', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 5 }
@@ -8,7 +9,9 @@ function mockFetch(status, body) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status })))
 }
 
-afterEach(() => vi.unstubAllGlobals())
+// Codice finto: il server dei test non c'è, conta solo che il client lo invii
+beforeEach(() => salvaCodiceAccesso('codice-di-prova'))
+afterEach(() => { vi.unstubAllGlobals(); salvaCodiceAccesso('') })
 
 describe('client AI: mappatura degli errori', () => {
   it('usa il codice restituito dal server', async () => {
@@ -16,7 +19,7 @@ describe('client AI: mappatura degli errori', () => {
     await expect(generateEsgReport(org, { E04: true })).rejects.toMatchObject({ code: 'not_configured', status: 503 })
   })
 
-  it('riconosce un 429 del firewall senza corpo JSON', async () => {
+  it('riconosce un 429 senza corpo JSON (dalla piattaforma)', async () => {
     mockFetch(429, 'Too Many Requests')
     const err = await generateEsgReport(org, { E04: true }).catch((e) => e)
     expect(err).toBeInstanceOf(AiError)
@@ -82,5 +85,80 @@ describe('limiti del file della bolletta', () => {
     const client = await import('./ai.js')
     expect(client.MAX_BILL_BYTES).toBe(server.MAX_BILL_BYTES)
     expect(client.BILL_MEDIA_TYPES).toBe(server.BILL_MEDIA_TYPES) // stesso array, non una copia
+  })
+})
+
+describe('client AI: codice di accesso', () => {
+  it('invia il codice nell\'header X-Codice-Accesso', async () => {
+    mockFetch(200, JSON.stringify({ text: 'ok', truncated: false, score: {} }))
+    await generateEsgReport(org, { E04: true })
+    const [, init] = fetch.mock.calls[0]
+    expect(init.headers['X-Codice-Accesso']).toBe('codice-di-prova')
+    expect(init.body).not.toContain('codice-di-prova') // solo nell'header, non nei dati
+  })
+
+  it('senza codice non chiama il server: errore access_required con l\'invito a inserirlo', async () => {
+    salvaCodiceAccesso('')
+    mockFetch(200, '{}')
+    for (const chiamata of [
+      () => generateEsgReport(org, { E04: true }),
+      () => generateCerDocument('statuto', {}, org),
+      () => extractBill(new File(['%PDF'], 'b.pdf', { type: 'application/pdf' })),
+    ]) {
+      await expect(chiamata()).rejects.toMatchObject({ code: 'access_required', status: 401 })
+    }
+    expect(fetch).not.toHaveBeenCalled()
+    const err = await generateEsgReport(org, {}, { lang: 'en' }).catch((e) => e)
+    expect(err.message).toBe(T.en.aiErrors.access_required)
+  })
+
+  it('ogni errore del server legato all\'accesso ha un messaggio suo, in italiano e in inglese', () => {
+    const codici = ['ai_disabled', 'access_required', 'access_invalid', 'too_many_attempts', 'quota_code_exhausted', 'quota_bills_site', 'quota_ai_site']
+    for (const lang of ['it', 'en']) {
+      // le quote giornaliere per codice non esistono più: nemmeno i loro messaggi
+      expect(T[lang].aiErrors.quota_bills_code).toBeUndefined()
+      expect(T[lang].aiErrors.quota_ai_code).toBeUndefined()
+      const messaggi = codici.map((c) => T[lang].aiErrors[c])
+      expect(messaggi.every(Boolean)).toBe(true)
+      expect(new Set(messaggi).size).toBe(codici.length)
+    }
+  })
+})
+
+describe('client AI: tempo massimo e annullamento', () => {
+  it('ogni richiesta ha un tempo massimo di 60 secondi', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    try {
+      mockFetch(200, JSON.stringify({ text: 'Report', truncated: false, score: {} }))
+      await generateEsgReport(org, { E04: true })
+      expect(timeout).toHaveBeenCalledWith(60_000)
+      expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
+    } finally { timeout.mockRestore() }
+  })
+
+  it('scaduto il tempo: errore timeout, con un messaggio suo in italiano e in inglese', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('scaduto', 'TimeoutError') }))
+    await expect(generateEsgReport(org, { E04: true })).rejects.toMatchObject({ code: 'timeout', status: 0, message: T.it.aiErrors.timeout })
+    await expect(generateEsgReport(org, { E04: true }, { lang: 'en' })).rejects.toMatchObject({ code: 'timeout', message: T.en.aiErrors.timeout })
+    expect(T.it.aiErrors.timeout).not.toBe(T.it.aiErrors.network)
+  })
+
+  it('annullata dal chiamante (componente smontato): la richiesta si interrompe, errore aborted', async () => {
+    const segnali = []
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      segnali.push(init.signal)
+      return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)))
+    }))
+    for (const chiama of [
+      (signal) => generateEsgReport(org, { E04: true }, { signal }),
+      (signal) => generateCerDocument('statuto', {}, org, { signal }),
+    ]) {
+      const controllo = new AbortController()
+      const richiesta = chiama(controllo.signal)
+      controllo.abort()
+      await expect(richiesta).rejects.toMatchObject({ code: 'aborted' })
+    }
+    expect(segnali).toHaveLength(2)
+    expect(segnali.every((s) => s.aborted)).toBe(true)
   })
 })

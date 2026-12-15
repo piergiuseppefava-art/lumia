@@ -21,6 +21,48 @@ export function safeFilename(name, ext) {
   return `${base || 'documento'}.${ext}`
 }
 
+const SEPARATORE_TABELLA = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/
+const celle = (riga) => riga.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+
+/**
+ * Tabelle Markdown in righe di testo: nel PDF il carattere è proporzionale e le colonne
+ * non si possono allineare, quindi ogni riga di dati diventa
+ * "• Intestazione: valore · Intestazione: valore". Una tabella è riconosciuta solo
+ * da intestazione + riga di separazione (|---|---|).
+ */
+function tabelleInRighe(testo) {
+  const righe = testo.split('\n')
+  const uscita = []
+  for (let i = 0; i < righe.length; i++) {
+    const intestazione = righe[i]
+    if (intestazione.trim().startsWith('|') && SEPARATORE_TABELLA.test(righe[i + 1]?.trim() ?? '')) {
+      const nomi = celle(intestazione)
+      i += 2
+      while (i < righe.length && righe[i].trim().startsWith('|')) {
+        uscita.push('• ' + celle(righe[i]).map((v, k) => (nomi[k] ? `${nomi[k]}: ${v}` : v)).join(' · '))
+        i++
+      }
+      i--
+      continue
+    }
+    uscita.push(intestazione)
+  }
+  return uscita.join('\n')
+}
+
+/** Il Markdown dei documenti generati, ridotto a testo semplice per il PDF. */
+export function markdownInTesto(content) {
+  return tabelleInRighe(content)
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/^[-*]\s+/gm, '• ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^>\s+/gm, '')
+    .replace(/^---+$/gm, '')
+}
+
 /**
  * footer: testo ripetuto a piè di ogni pagina (es. "DOCUMENTO INCOMPLETO"), così
  * l'avviso resta visibile anche se le pagine vengono stampate o inoltrate separatamente.
@@ -43,16 +85,7 @@ export async function generatePDF({ title, headerLines = [], content, filename, 
   }
 
   pdf.setFontSize(10)
-  const plain = sanitizeForPDF(content)
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*\*(.*?)\*\*/g, '$1')
-    .replace(/\*(.*?)\*/g, '$1')
-    .replace(/^[-*]\s+/gm, '• ')
-    .replace(/^\d+\.\s+/gm, (m) => m)
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/^>\s+/gm, '')
-    .replace(/^---+$/gm, '')
+  const plain = markdownInTesto(sanitizeForPDF(content))
   const lines = pdf.splitTextToSize(plain, 180)
   lines.forEach(line => {
     if (y > 280) {

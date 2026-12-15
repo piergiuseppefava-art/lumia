@@ -25,6 +25,19 @@
 .sourceBanner a { color: var(--amber); text-decoration: none; font-weight: 700; }
 .sourceBanner a:hover { text-decoration: underline; }
 
+/* Catalogo con più di 14 giorni: avviso visibile con la data (DECISIONI, riga 70) */
+.avvisoCatalogo {
+  grid-column: 1 / -1;
+  margin: 0;
+  background: rgba(231, 76, 60, 0.08);
+  border: 1px solid rgba(231, 76, 60, 0.35);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
 .left, .right { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 
 .card {
@@ -354,3 +367,73 @@
 .pareggioFrase { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--text2); }
 
 .altriNomi { margin-top: 4px; font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+/* Ex stili in linea: posizione in classifica, barra del costo, riquadro del PUN */
+.rankBest { color: var(--amber); }
+.rankAltro { color: var(--text3); }
+
+.fillBest { background: var(--green); }
+.fillVerde { background: rgba(46, 204, 113, 0.3); }
+.fillAltro { background: var(--border2); }
+
+.verde { color: var(--green); }
+
+.punBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.punRiga {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.punLabel {
+  font-size: 12px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+}
+
+.punValore {
+  font-size: 22px;
+  font-weight: 800;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber);
+}
+
+.punFonte {
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.punLink {
+  color: var(--amber);
+  text-decoration: none;
+}
+
+/* Sotto i 360 px l'importo annuo usciva dallo schermo di 2 px: riquadri con meno margine interno */
+@media (max-width: 359px) {
+  .card { padding: 1.25rem; }
+}
+
+/* Sotto i 480 px la scheda dell'offerta è su una colonna: con l'importo a destra il nome e il
+   dettaglio restavano in una colonna stretta e andavano a capo quasi parola per parola */
+@media (max-width: 479px) {
+  .resultRow { grid-template-columns: 28px 1fr; }
+  .rNums {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .rBar { grid-column: 2; grid-row: 3; }
+  .varianti { grid-column: 2; }
+}

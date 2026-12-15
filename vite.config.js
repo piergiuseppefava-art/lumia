@@ -17,12 +17,8 @@ function localApi() {
       try {
         const chunks = []
         for await (const chunk of req) chunks.push(chunk)
-        const raw = Buffer.concat(chunks).toString('utf8')
-        try {
-          req.body = raw ? JSON.parse(raw) : undefined
-        } catch {
-          req.body = undefined
-        }
+        // Il testo così com'è: lo legge l'handler, con JSON.parse stretto (400 se non valido)
+        req.body = Buffer.concat(chunks).toString('utf8')
         const { default: handler } = await carica()
         await handler(req, res)
       } catch (err) {
@@ -88,13 +84,18 @@ export default defineConfig(({ mode }) => {
   // Rende disponibili le variabili di .env.local (anche senza prefisso VITE_)
   // solo al codice server-side caricato dal middleware, mai al bundle client
   const env = loadEnv(mode, process.cwd(), '')
-  const CHIAVI_SERVER = ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'AI_DAILY_LIMIT']
+  const CHIAVI_SERVER = ['AI_ATTIVA', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'ANTHROPIC_MODEL_BOLLETTA', 'ANTHROPIC_MODEL_DOCUMENTI', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
+    'AI_CODICI_ACCESSO', 'AI_LIMITE_TOTALE_CODICE', 'AI_LIMITE_BOLLETTE_SITO', 'AI_LIMITE_TOTALE_SITO']
   for (const key of CHIAVI_SERVER) {
     // Modalità e2e (test Playwright): il server non riceve chiavi, nemmeno dalla shell.
     // /api/ai risponde "non configurato" e nessun test può chiamare Claude o Upstash
     if (mode === 'e2e') delete process.env[key]
     else if (env[key] && !process.env[key]) process.env[key] = env[key]
   }
+  // In e2e l'interruttore è acceso, così i test misurano i controlli dell'endpoint (405, 403,
+  // 415, 400) e la risposta senza codici configurati (503 ai_disabled). Senza chiave API
+  // né codici di accesso, il modello resta comunque irraggiungibile
+  if (mode === 'e2e') process.env.AI_ATTIVA = 'true'
 
   return {
     plugins: [localApi(), instradamentoProduzione()],

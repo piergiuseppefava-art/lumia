@@ -125,3 +125,6 @@
   .wrap { flex-direction: column; align-items: stretch; padding: 1rem; }
   .right { justify-content: space-between; }
 }
+
+/* Ex stili in linea */
+.verde { color: var(--green); }

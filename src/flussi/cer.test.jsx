@@ -63,6 +63,9 @@ describe('flusso 6: CER', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'CER Solare Brianza' })).toBeTruthy()
     expect(screen.getByText('Via Roma 12, 20900 MB')).toBeTruthy()
     expect(screen.getByText('250 kW')).toBeTruthy()
+    // forma giuridica con l'etichetta della lingua, non il valore salvato
+    expect(screen.getByText(t.legalForms.cooperativa)).toBeTruthy()
+    expect(screen.queryByText('cooperativa')).toBeNull()
     expect(screen.getByText(`15 ${t.membersLabel}`)).toBeTruthy()
     expect(screen.getByText(t.status.in_costituzione)).toBeTruthy()
     expect(conteggioDocumenti()).toBe('0/4')
@@ -106,3 +109,32 @@ describe('flusso 6: CER', () => {
     expect(scheda.textContent).toContain(`4/4 ${t.docsLabel}`)
   })
 })
+
+describe('flusso 6: documenti CER di esempio (modalità demo)', () => {
+  it('senza codice e senza CER: ogni documento di esempio si apre con la sua etichetta, senza chiamare l\'AI', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/cer', azienda: AZIENDA, codice: null })
+    const esempi = await screen.findByRole('group', { name: T.it.esempi.titoloCer })
+    const titoli = { statuto: /STATUTO/, regolamento: /REGOLAMENTO/, letteraDistributore: /Lettera/, checklistGSE: /Checklist/ }
+    for (const [chiave, titolo] of Object.entries(titoli)) {
+      await utente.click(within(esempi).getByRole('button', { name: t.docs[chiave] }))
+      const finestra = await screen.findByRole('dialog', { name: t.docs[chiave] })
+      expect(within(finestra).getByText(T.it.esempi.etichetta('15/12/2026'))).toBeTruthy()
+      expect(await within(finestra).findByRole('heading', { level: 1, name: titolo })).toBeTruthy()
+      await utente.click(within(finestra).getByRole('button', { name: t.close }))
+    }
+    expect(server.esempiServiti).toHaveLength(4)
+    expect(server.richieste).toEqual([])
+  })
+
+  it('il testo della finestra, che scorre, si raggiunge con Tab e ha il nome del documento', async () => {
+    // Un documento senza link non ha niente di focalizzabile: senza tabIndex non si scorre da tastiera (axe)
+    const { utente } = await avviaApp({ percorso: '/cer', azienda: AZIENDA, codice: null })
+    const esempi = await screen.findByRole('group', { name: T.it.esempi.titoloCer })
+    await utente.click(within(esempi).getByRole('button', { name: t.docs.statuto }))
+    const finestra = await screen.findByRole('dialog', { name: t.docs.statuto })
+    const testo = within(finestra).getByRole('region', { name: t.docs.statuto })
+    expect(testo.tabIndex).toBe(0)
+    expect(testo.contains(await within(finestra).findByRole('heading', { level: 1 }))).toBe(true)
+  })
+})
+

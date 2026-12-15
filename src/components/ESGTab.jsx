@@ -6,6 +6,7 @@ import { FATTORE_EMISSIONI } from '../data/riferimenti'
 import ESGQuestionnaire from './ESGQuestionnaire'
 import ESGReport from './ESGReport'
 import ConfirmModal from './ConfirmModal'
+import { EsempioEsg } from './EsempiAi'
 import styles from './ESGTab.module.css'
 
 const EMPTY_ANSWERS = {}
@@ -87,6 +88,7 @@ export default function ESGTab({ t, lang }) {
         onSave={handleSaveAnswers}
         onClose={() => setView('dashboard')}
         t={t}
+        lang={lang}
       />
     )
   }
@@ -120,6 +122,7 @@ export default function ESGTab({ t, lang }) {
           <h1 className={styles.h1}>{t.subtitle}</h1>
         </div>
       </div>
+      <EsempioEsg lang={lang} />
 
       {scoreSalvatiObsoleti && (
         <div className={styles.methodNote} role="note">{t.scoreObsoleti}</div>

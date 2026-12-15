@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import { ESG_INDICATORS } from '../data/esg-indicators'
 import { motivoNonApplicabile } from '../domain/esg'
+import { testiIndicatore } from '../data/esg-indicators-en'
 import styles from './ESGQuestionnaire.module.css'
 
 const CATEGORY_ICONS = { E: '🌱', S: '👥', G: '⚖' }
 
-export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onClose, t }) {
+export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onClose, t, lang = 'it' }) {
   const [activeCategory, setActiveCategory] = useState('E')
   const [localAnswers, setLocalAnswers] = useState({ ...risposte })
   const latestAnswersRef = useRef({ ...risposte })
@@ -87,13 +88,14 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
           const value = localAnswers[ind.id]
           const isAuto = datiAutomatici[ind.id] !== undefined && value === datiAutomatici[ind.id]
           const motivo = motivoNonApplicabile(ind, localAnswers)
+          const testi = testiIndicatore(ind, lang)
 
           if (motivo === 'contesto') {
             return (
               <div key={ind.id} className={`${styles.indicatorCard} ${styles.notApplicable}`}>
                 <div className={styles.indHeader}>
                   <span className={styles.indCode}>{ind.id}</span>
-                  <span className={styles.indQuestion}>{ind.question}</span>
+                  <span className={styles.indQuestion}>{testi.question}</span>
                 </div>
                 <div className={styles.indMeta}>{t.nonApplicabile}</div>
               </div>
@@ -107,7 +109,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
             <div key={ind.id} className={styles.indicatorCard} role="group" aria-labelledby={idDomanda}>
               <div className={styles.indHeader}>
                 <span className={styles.indCode}>{ind.id}</span>
-                <span id={idDomanda} className={styles.indQuestion}>{ind.question}</span>
+                <span id={idDomanda} className={styles.indQuestion}>{testi.question}</span>
                 {isAuto && <span className={styles.autoBadge}>{t.autoFilled}</span>}
               </div>
 
@@ -142,7 +144,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                       min={0}
                       step="any"
                     />
-                    {ind.unit && <span className={styles.numUnit}>{ind.unit}</span>}
+                    {testi.unit && <span className={styles.numUnit}>{testi.unit}</span>}
                   </div>
                 )}
 
@@ -171,7 +173,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                         className={`${styles.selectBtn} ${value === opt ? styles.selectActive : ''}`}
                         onClick={() => handleChange(ind.id, opt)}
                       >
-                        {opt}
+                        {testi.etichettaOpzione(opt)}
                       </button>
                     ))}
                   </div>

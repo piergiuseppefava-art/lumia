@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
-import { FATTORE_PERDITE_BT, campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { catalogoDaAggiornare, classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, giorniDalCatalogo, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
+import { FATTORE_PERDITE_BT, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { campiDaInserire, campiDiEsempio } from '../domain/stato-calcolatore'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
 import styles from './CompareTab.module.css'
@@ -46,7 +47,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
   const pct = Math.round((r.costoAnnuo / maxCost) * 100)
   return (
     <div className={`${styles.resultRow} ${isBest ? styles.bestRow : ''}`}>
-      <div className={styles.rank} style={{ color: isBest ? 'var(--amber)' : 'var(--text3)' }}>
+      <div className={`${styles.rank} ${isBest ? styles.rankBest : styles.rankAltro}`}>
         {isBest ? '★' : `${posizione + 1}`}
       </div>
       <div className={styles.rMain}>
@@ -62,7 +63,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <span className={`${styles.badgeTipo} ${styles.badgePlacet}`} title={t.placetTitle}>PLACET</span>
           )}
           <span className={styles.rDurata}>{r.durataMesi ? t.durataMesi(r.durataMesi) : t.senzaVincolo}</span>
-          <span className={styles.rQuota}>{t.quotaFissa}: {fmt(r.quotaFissaAnnua, 0)} €/anno</span>
+          <span className={styles.rQuota}>{t.quotaFissa}: {fmt(r.quotaFissaAnnua, 0)} {t.perYear}</span>
         </div>
         <div className={styles.rPrezzo}>
           {formulaPrezzo(r, t)}
@@ -89,8 +90,8 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
         <GreenBadge green={r.verde} lang={lang} />
       </div>
       <div className={styles.rNums}>
-        <span className={styles.rMonth}>{fmt(r.costoAnnuo)} €/anno</span>
-        <span className={styles.rYear}>~{fmt(r.costoAnnuo / 12)} €/mese</span>
+        <span className={styles.rMonth}>{fmt(r.costoAnnuo)} {t.perYear}</span>
+        <span className={styles.rYear}>~{fmt(r.costoAnnuo / 12)} {t.perMonth}</span>
         {r.url && (
           <a href={r.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>
             {t.attiva}
@@ -100,11 +101,8 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
       <div className={styles.rBar}>
         <div className={styles.rTrack}>
           <div
-            className={styles.rFill}
-            style={{
-              width: `${pct}%`,
-              background: isBest ? 'var(--green)' : r.verde ? 'rgba(46,204,113,0.3)' : 'var(--border2)',
-            }}
+            className={`${styles.rFill} ${isBest ? styles.fillBest : r.verde ? styles.fillVerde : styles.fillAltro}`}
+            style={{ width: `${pct}%` }}
           />
         </div>
       </div>
@@ -117,7 +115,7 @@ function RigaOfferta({ r, posizione, maxCost, potenzaImpegnata, t, lang }) {
             <ul className={styles.variantiList}>
               {r.varianti.map((v) => (
                 <li key={v.id}>
-                  {fmt(v.costoAnnuo)} €/anno · {formulaPrezzo(v, t)}{v.spreadNonIndicato && ` (${t.spreadNonIndicato})`} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
+                  {fmt(v.costoAnnuo)} {t.perYear} · {formulaPrezzo(v, t)}{v.spreadNonIndicato && ` (${t.spreadNonIndicato})`} · {t.quotaFissa} {fmt(v.quotaFissaAnnua, 0)} €
                   {v.url && <> · <a href={v.url} target="_blank" rel="noopener noreferrer" className={styles.rLink}>{t.attiva}</a></>}
                 </li>
               ))}
@@ -174,6 +172,12 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
         (<a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer">GME</a>)
       </div>
 
+      {catalogo && catalogoDaAggiornare(catalogo.fonte.dataImportazione, oggiIso()) && (
+        <p className={styles.avvisoCatalogo}>
+          {t.catalogoVecchio(dataIt(catalogo.fonte.dataImportazione), giorniDalCatalogo(catalogo.fonte.dataImportazione, oggiIso()))}
+        </p>
+      )}
+
       <div className={styles.left}>
         <div className={styles.card}>
           <div className={styles.cardTitle}>{t.filtri}</div>
@@ -202,13 +206,13 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
 
         <div className={styles.card}>
           <div className={styles.cardTitle}>{t.punRef}</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={{ fontSize: 12, color: 'var(--text3)', fontFamily: 'DM Mono, monospace' }}>PUN</span>
-              <span style={{ fontSize: 22, fontWeight: 800, fontFamily: 'DM Mono, monospace', color: 'var(--amber)' }}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
+          <div className={styles.punBox}>
+            <div className={styles.punRiga}>
+              <span className={styles.punLabel}>PUN</span>
+              <span className={styles.punValore}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text3)', fontFamily: 'DM Mono, monospace', borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 4 }}>
-              {t.punMese(PUN_MESE)} · {t.fonte} <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--amber)', textDecoration: 'none' }}>{PUN_FONTE}</a>
+            <div className={styles.punFonte}>
+              {t.punMese(PUN_MESE)} · {t.fonte} <a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer" className={styles.punLink}>{PUN_FONTE}</a>
             </div>
           </div>
         </div>
@@ -224,8 +228,8 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
               <div className={styles.bigSub}>{t.risparmioEsempio(esempi.map((c) => t.nomiCampi[c]).join(', '))}</div>
             ) : contratto.risparmioAnno > 0 ? (
               <>
-                <div className={styles.bigNum} style={{ color: 'var(--green)' }}>
-                  +{fmt(contratto.risparmioAnno)} €/anno
+                <div className={`${styles.bigNum} ${styles.verde}`}>
+                  +{fmt(contratto.risparmioAnno)} {t.perYear}
                 </div>
                 <div className={styles.bigSub}>
                   {t.risparmioRispettoAttuale(etichettaOfferta(classifica.migliore, t.spreadNonIndicato), fmt(contratto.costoAttuale))}

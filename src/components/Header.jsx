@@ -21,14 +21,18 @@ export default function Header({ lang, setLang, onMenuOpen }) {
           <button
             className={`${styles.langBtn} ${lang === 'it' ? styles.langActive : ''}`}
             aria-pressed={lang === 'it'}
-            aria-label="Italiano"
+            // Il nome accessibile comincia con il testo visibile (WCAG 2.5.3): chi usa i
+            // comandi vocali dice "EN", il lettore di schermo legge anche la lingua per esteso
+            aria-label="IT Italiano"
+            lang="it"
             onClick={() => setLang('it')}
           >IT</button>
           <span className={styles.langDivider}>|</span>
           <button
             className={`${styles.langBtn} ${lang === 'en' ? styles.langActive : ''}`}
             aria-pressed={lang === 'en'}
-            aria-label="English"
+            aria-label="EN English"
+            lang="en"
             onClick={() => setLang('en')}
           >EN</button>
         </div>

@@ -89,4 +89,39 @@ describe('flusso 5: ESG', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(T.it.aiErrors.generic)
     expect(screen.getByText(t.noReportYet)).toBeTruthy()
   })
+
+  it('in inglese domande, opzioni e unità sono in inglese; le risposte salvate e lo score non cambiano', async () => {
+    const en = T.en.esg
+    const { utente } = await avviaApp({ percorso: '/esg', azienda: AZIENDA, lingua: 'en' })
+    await utente.click(await screen.findByRole('button', { name: `${en.start} →` }))
+    expect(screen.queryByText('Percentuale energia da fonti rinnovabili')).toBeNull()
+    await scriviPercentuale(utente, 'Share of energy from renewable sources', '40')
+    // opzione mostrata in inglese, valore salvato in italiano (lo usano score e report)
+    const flotta = domanda('Do you have an electric or hybrid company fleet?')
+    expect(within(flotta).queryByRole('button', { name: 'parziale' })).toBeNull()
+    await utente.click(within(flotta).getByRole('button', { name: 'partial' }))
+    await utente.click(scheda(en.social))
+    expect(within(domanda('Average training hours per employee per year')).getByText('hours')).toBeTruthy()
+    await utente.click(screen.getByRole('button', { name: en.saveAndContinue }))
+
+    const salvate = JSON.parse(localStorage.getItem('eb_organization')).esg.risposte
+    expect(salvate).toMatchObject({ E03: 40, E12: 'parziale' })
+    const riquadroScore = screen.getByText(en.totalScore).parentElement
+    expect(riquadroScore.textContent).toContain(`${calcolaScoreESG(salvate).total}/100`)
+  })
 })
+
+describe('flusso 5: report ESG di esempio (modalità demo)', () => {
+  it('senza codice e senza questionario: il report di esempio si apre con la sua etichetta, senza chiamare l\'AI', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/esg', azienda: AZIENDA, codice: null })
+    await utente.click(await screen.findByRole('button', { name: T.it.esempi.vediReport }))
+    const finestra = await screen.findByRole('dialog', { name: T.it.esempi.titoloReport })
+    expect(within(finestra).getByText(T.it.esempi.etichetta('15/12/2026'))).toBeTruthy()
+    expect(await within(finestra).findByRole('heading', { level: 1, name: /Report ESG — Officina Rossi/ })).toBeTruthy()
+    expect(server.esempiServiti).toEqual(['/esempi/esg-report.md'])
+    expect(server.richieste).toEqual([])
+    // l'esempio non diventa il report dell'azienda
+    expect(JSON.parse(localStorage.getItem('eb_organization')).esg?.ultimoReport ?? null).toBeNull()
+  })
+})
+

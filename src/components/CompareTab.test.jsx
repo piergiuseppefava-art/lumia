@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { T } from '../i18n'
 
@@ -99,7 +99,7 @@ describe('valori del contratto da inserire dopo una bolletta nuova', () => {
   })
 })
 
-const { INPUTS_INIZIALI } = await import('../domain/energia')
+const { INPUTS_INIZIALI } = await import('../domain/stato-calcolatore')
 
 describe('valori di esempio: nessun verdetto sul contratto', () => {
   const nomi = `${t.compare.nomiCampi.consumoAnnuo}, ${t.compare.nomiCampi.prezzoAttuale}, ${t.compare.nomiCampi.quotaFissaAttuale}`
@@ -116,5 +116,35 @@ describe('valori di esempio: nessun verdetto sul contratto', () => {
     expect(avviso).toContain(t.alert.esempio(`${t.alert.nomiCampi.consumoAnnuo}, ${t.alert.nomiCampi.prezzoAttuale}, ${t.alert.nomiCampi.quotaFissaAttuale}`))
     expect(avviso).not.toContain(t.alert.notOptimal)
     expect(avviso).not.toContain(t.alert.optimal)
+  })
+})
+
+describe('avviso sul catalogo vecchio', () => {
+  const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+  const scheda = (lang) => testo(renderToString(<CompareTab inputs={inputs} t={T[lang].compare} tPremium={T[lang].premium} />))
+  afterEach(() => vi.useRealTimers())
+
+  it('fino a 14 giorni dalla data di importazione nessun avviso', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) })
+    expect(scheda('it')).not.toContain(t.compare.catalogoVecchio('14/12/2026', 14))
+    expect(scheda('it')).not.toMatch(/giorni fa/)
+  })
+
+  it('dal quindicesimo giorno l\'avviso con la data, in italiano e in inglese', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 29, 12) })
+    expect(scheda('it')).toContain(t.compare.catalogoVecchio('14/12/2026', 15))
+    expect(scheda('en')).toContain(T.en.compare.catalogoVecchio('14/12/2026', 15))
+  })
+})
+
+
+describe('unità di misura nella lingua dell\'interfaccia', () => {
+  const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+
+  it('in inglese costi annui e mensili non restano in italiano', () => {
+    const scheda = testo(renderToString(<CompareTab inputs={inputs} t={T.en.compare} tPremium={T.en.premium} lang="en" />))
+    expect(scheda).toMatch(/[\d.,]+ €\/year/)
+    expect(scheda).toMatch(/[\d.,]+ €\/month/)
+    expect(scheda).not.toMatch(/€\/anno|€\/mese/)
   })
 })

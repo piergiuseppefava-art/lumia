@@ -3,6 +3,9 @@
   font-family: 'Syne', sans-serif;
   font-size: 14px;
   line-height: 1.75;
+  /* Parole lunghe dei documenti (es. "Registrazione" in un titolo) a capo sul telefono */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Titoli */

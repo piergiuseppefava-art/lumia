@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Avvio manuale da Actions (per esempio per rifare i controlli su un ramo)
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,6 +34,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Test
         run: npm run test

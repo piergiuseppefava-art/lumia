@@ -1,6 +1,6 @@
 /**
- * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 360, 390 e
- * 1280 px, in italiano e in inglese:
+ * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 340, 360, 390
+ * e 1280 px, in italiano e in inglese:
  * - nessun testo o campo si sovrappone a un altro e nessun testo esce dal proprio riquadro
  *   (la misura dello script manuale di docs/CONTROLLI-VISIVI.md);
  * - nessun testo esce dai bordi dello schermo. Si misura il testo, non il contenitore: un
@@ -12,70 +12,7 @@
  * Una sovrapposizione misurata è un difetto ovunque.
  */
 import { test, expect, conDati, paginaFerma } from './ambiente.js'
-import { creaVoceStorico } from '../src/domain/storico.js'
-import { PUN_RIFERIMENTO } from '../src/data/riferimenti.js'
-import { T } from '../src/i18n.js'
-
-const comune = {
-  consumoAnnuo: 38300, fasceAvanzate: true, f1: 20000, f2: 10000, f3: 8300, numeroPod: 'IT001E00000000',
-  fonteConsumo: { fonte: 'bolletta_annuo' }, valoriEsempio: [],
-}
-const INPUTS = {
-  conBox: {
-    ...comune, prezzoAttuale: 0.1214, quotaFissaAttuale: 216, quotaFissaOrigine: 'bolletta', potenzaImpegnata: 16.5, tipoCliente: 'altri_usi',
-    daInserire: [], prezzoBolletta: { fonte: 'box', prezzoContratto: 0.1102, perditeRete: 0.0112, coerente: true },
-  },
-  senzaBox: {
-    ...comune, prezzoAttuale: 0.12798192771084338, quotaFissaAttuale: 216, quotaFissaOrigine: 'bolletta', potenzaImpegnata: 16.5, tipoCliente: 'altri_usi',
-    daInserire: [], prezzoBolletta: { fonte: 'righe_dettaglio', coerente: true },
-  },
-  daInserire: {
-    ...comune, fasceAvanzate: false, f1: null, f2: null, f3: null, prezzoAttuale: null, quotaFissaAttuale: null, quotaFissaOrigine: 'da_inserire',
-    potenzaImpegnata: null, tipoCliente: null, daInserire: ['prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'],
-    prezzoBolletta: { fonte: null, coerente: null },
-  },
-}
-const STORICO = [[2026, 11, 0.1214], [2026, 10, 0.128], [2026, 9, 0.2442]]
-  .map(([anno, mese, prezzo]) => creaVoceStorico({ consumoAnnuo: 38300, prezzoAttuale: prezzo, quotaFissaAttuale: 216 }, PUN_RIFERIMENTO, new Date(anno, mese, 15)))
-
-const CASI = [
-  { nome: 'presentazione', percorso: '/', azienda: null },
-  { nome: 'onboarding, passo 1', percorso: '/inizia', azienda: null },
-  { nome: 'benvenuto', percorso: '/benvenuto' },
-  { nome: 'scelta del servizio', percorso: '/servizi' },
-  {
-    nome: 'onboarding, settore', percorso: '/inizia', azienda: null,
-    apri: async (p, t) => {
-      await p.getByLabel(t.onboarding.step1).fill('Officina Rossi S.r.l.')
-      await p.getByRole('button', { name: t.onboarding.next }).click()
-      await p.getByRole('button', { name: t.onboarding.next }).click()
-      await p.getByRole('heading', { name: t.onboarding.step3 }).waitFor()
-    },
-  },
-  { nome: 'calcolo, bolletta con Box', percorso: '/consumi/calcolo', inputs: INPUTS.conBox },
-  { nome: 'calcolo, bolletta senza Box', percorso: '/consumi/calcolo', inputs: INPUTS.senzaBox },
-  { nome: 'calcolo, valori da inserire', percorso: '/consumi/calcolo', inputs: INPUTS.daInserire },
-  { nome: 'calcolo, valori di esempio', percorso: '/consumi/calcolo', inputs: null },
-  { nome: 'offerte, bolletta con Box', percorso: '/consumi/offerte', inputs: INPUTS.conBox },
-  { nome: 'offerte, valori di esempio', percorso: '/consumi/offerte', inputs: null },
-  { nome: 'storico', percorso: '/consumi/storico', inputs: INPUTS.conBox, storico: STORICO },
-  { nome: 'CER', percorso: '/cer', inputs: INPUTS.conBox },
-  { nome: 'ESG', percorso: '/esg', inputs: INPUTS.conBox },
-  {
-    nome: 'CER, modulo', percorso: '/cer', inputs: INPUTS.conBox,
-    apri: async (p, t) => {
-      await p.getByRole('button', { name: `+ ${t.cer.newCER}` }).click()
-      await p.getByRole('heading', { name: t.cer.formStep1Title }).waitFor()
-    },
-  },
-  {
-    nome: 'ESG, questionario', percorso: '/esg', inputs: INPUTS.conBox,
-    apri: async (p, t) => {
-      await p.getByRole('button', { name: `${t.esg.start} →` }).click()
-      await p.getByRole('heading', { name: t.esg.questionnaireSub }).waitFor()
-    },
-  },
-]
+import { CASI, INPUTS, apriCaso } from './casi.js'
 
 /**
  * Gira nel browser. Elementi con testo proprio e campi: due di questi non devono
@@ -83,7 +20,8 @@ const CASI = [
  * spazio (l'area del testo, bordo destro meno padding, finisce prima dell'unità).
  */
 function misura() {
-  const main = document.querySelector('main')
+  // Con una finestra modale aperta si misura la finestra: copre la pagina per costruzione
+  const main = document.querySelector('main [role="dialog"][aria-modal="true"]') ?? document.querySelector('main')
   const larghezzaSchermo = document.documentElement.clientWidth
   const testoProprio = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
   const els = [...main.querySelectorAll('*')].filter((e) => {
@@ -166,17 +104,13 @@ function misura() {
 }
 
 for (const lingua of ['it', 'en']) {
-  for (const larghezza of [360, 390, 1280]) {
+  for (const larghezza of [340, 360, 390, 1280]) {
     test.describe(`${lingua}, a ${larghezza} px`, () => {
       test.use({ viewport: { width: larghezza, height: 900 } })
 
       for (const caso of CASI) {
         test(caso.nome, async ({ page }) => {
-          await conDati(page, { azienda: caso.azienda, inputs: caso.inputs ?? null, storico: caso.storico ?? null, lingua })
-          await page.goto(caso.percorso)
-          await page.locator('main h1').first().waitFor({ state: 'attached' })
-          if (caso.apri) await caso.apri(page, T[lingua])
-          await paginaFerma(page)
+          await apriCaso(page, caso, lingua)
 
           const { controllati, problemi } = await page.evaluate(misura)
           // almeno titolo, testo e un pulsante: una pagina vuota passerebbe senza misurare niente
@@ -187,3 +121,28 @@ for (const lingua of ['it', 'en']) {
     })
   }
 }
+
+// Scheda offerta: sul telefono nome e importo su due colonne strette facevano andare a capo il
+// dettaglio quasi parola per parola. Sotto i 480 px l'importo va sotto, su una sola colonna.
+test.describe('scheda offerta: una colonna sul telefono, due sul desktop', () => {
+  for (const larghezza of [340, 390, 479, 480, 1280]) {
+    test(`a ${larghezza} px`, async ({ page }) => {
+      await page.setViewportSize({ width: larghezza, height: 900 })
+      await conDati(page, { inputs: INPUTS.conBox })
+      await page.goto('/consumi/offerte')
+      const riga = page.locator('[class*="_resultRow_"]').first()
+      await riga.waitFor()
+      await paginaFerma(page)
+      const principale = await riga.locator('[class*="_rMain_"]').boundingBox()
+      const importo = await riga.locator('[class*="_rNums_"]').boundingBox()
+      const scheda = await riga.boundingBox()
+      if (larghezza < 480) {
+        expect(importo.y, 'importo sotto il nome e il dettaglio').toBeGreaterThanOrEqual(principale.y + principale.height)
+        // il dettaglio arriva al bordo destro della scheda (tolto il margine interno di 14 px)
+        expect(principale.x + principale.width, 'dettaglio fino al bordo destro').toBeGreaterThanOrEqual(scheda.x + scheda.width - 16)
+      } else {
+        expect(importo.x, 'importo a destra del nome').toBeGreaterThanOrEqual(principale.x + principale.width)
+      }
+    })
+  }
+})

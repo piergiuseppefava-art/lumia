@@ -3,6 +3,7 @@ import { useOrganization } from '../store/organization.store'
 import CERForm from './CERForm'
 import CERDetail from './CERDetail'
 import ConfirmModal from './ConfirmModal'
+import EsempiCer from './EsempiAi'
 import { contaDocumentiCompleti, DOCUMENTI_CER } from '../domain/cer'
 import styles from './CERTab.module.css'
 
@@ -65,6 +66,7 @@ export default function CERTab({ t, lang }) {
           + {t.newCER}
         </button>
       </div>
+      <EsempiCer lang={lang} />
 
       {cerList.length === 0 ? (
         <div className={styles.empty}>

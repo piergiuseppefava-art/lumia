@@ -3,6 +3,7 @@
  * Importa le offerte business dagli open data del Portale Offerte e genera:
  *   - public/data/offerte.json  catalogo usato dall'app (file statico, scaricato solo quando serve)
  *   - docs/import-offerte.md  report: file, SHA-256, conteggi per filtro, esclusioni
+ *   - src/data/offerte-sintesi.json  data e numero di offerte, per le cifre della home
  *
  * Uso:
  *   npm run importa-offerte                    file del giorno (data di Roma)
@@ -18,9 +19,10 @@ import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   selezionaMercatoLibero, selezionaPlacet, nomiFornitoriDaPlacet,
-  costruisciCatalogo, serializzaCatalogo, reportImportazione, sha256,
+  costruisciCatalogo, serializzaCatalogo, serializzaSintesi, reportImportazione, sha256,
 } from './lib/offerte-portale.js'
 import { FONTE_EVE, leggiVenditoriEve, unisciNomi } from './lib/venditori-eve.js'
+import { scaricaFile } from './lib/scarica.js'
 
 const BASE = 'https://www.ilportaleofferte.it/portaleOfferte/resources/opendata/csv'
 const RADICE = new URL('../', import.meta.url)
@@ -38,12 +40,7 @@ function urlDelGiorno(data) {
 }
 
 async function carica(origine, tipo) {
-  if (/^https?:\/\//.test(origine)) {
-    const risposta = await fetch(origine)
-    if (!risposta.ok) throw new Error(`${tipo}: HTTP ${risposta.status} per ${origine}`)
-    const contenuto = Buffer.from(await risposta.arrayBuffer())
-    return { contenuto, info: { tipo, url: origine, scaricatoIl: new Date().toISOString(), sha256: sha256(contenuto) } }
-  }
+  if (/^https?:\/\//.test(origine)) return scaricaFile(origine, tipo)
   const contenuto = await readFile(origine)
   return { contenuto, info: { tipo, url: `file locale: ${basename(origine)}`, scaricatoIl: new Date().toISOString(), sha256: sha256(contenuto) } }
 }
@@ -65,6 +62,7 @@ async function main() {
 
   await writeFile(new URL('public/data/offerte.json', RADICE), serializzaCatalogo(catalogo))
   await writeFile(new URL('docs/import-offerte.md', RADICE), reportImportazione(catalogo, { ml, placet }))
+  await writeFile(new URL('src/data/offerte-sintesi.json', RADICE), serializzaSintesi(catalogo))
   console.log(`Importate ${catalogo.offerte.length} offerte (${ml.offerte.length} mercato libero, ${placet.offerte.length} PLACET); `
     + `escluse per plausibilità: ${ml.escluse.length + placet.escluse.length}. Report: docs/import-offerte.md`)
 }

@@ -3,7 +3,8 @@ import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
 import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
-import { campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { campiDaInserire, campiDiEsempio } from '../domain/stato-calcolatore'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
@@ -92,9 +93,9 @@ export default function AlertContratto({ inputs, t }) {
           </>
         ) : (
           <>
-            <div className={styles.icon} style={{ color: 'var(--green)' }}>✓</div>
+            <div className={`${styles.icon} ${styles.verde}`}>✓</div>
             <div className={styles.content}>
-              <div className={styles.title} style={{ color: 'var(--green)' }}>{t.optimal}</div>
+              <div className={`${styles.title} ${styles.verde}`}>{t.optimal}</div>
               <div className={styles.sub}>{t.optimalDesc(fmt(soglia, 0))}</div>
               {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
                 <div className={styles.sub}>{t.tipoNonVerificato}</div>

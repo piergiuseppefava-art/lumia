@@ -1,8 +1,6 @@
 import { useId, useState } from 'react'
-import {
-  annualizzaConsumo, campiDaInserire, campiDiEsempio, confrontoConPun, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio,
-  MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE,
-} from '../domain/energia'
+import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE, verdettoPun } from '../domain/energia'
+import { CAMPI_ESEMPIO, campiDaInserire, campiDiEsempio, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio } from '../domain/stato-calcolatore'
 import { fmt, fmtSign, monthLabel, prezzoNelCampo } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'
@@ -12,7 +10,7 @@ function MetricCard({ label, value, sub, highlight }) {
   return (
     <div className={styles.metric}>
       <div className={styles.mlabel}>{label}</div>
-      <div className={styles.mval} style={highlight ? { color: highlight } : {}}>
+      <div className={`${styles.mval} ${highlight ?? ''}`}>
         {value}
       </div>
       {sub && <div className={styles.msub}>{sub}</div>}
@@ -48,8 +46,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
   // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
-  // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
-  // Consumo scritto dall'utente: non è più né della bolletta né un esempio
+  // Consumo scritto dall'utente: non è più un esempio né della bolletta, quindi la fonte mostrata si azzera
   const setConsumo = (e) => setInputs((p) => ({ ...senzaEsempio(p, 'consumoAnnuo'), consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
   // Valori del contratto inseriti a mano: vedi conValoreInserito (campo vuoto = null).
   // Un prezzo inserito a mano è dell'utente: l'avviso "da verificare" e la provenienza si azzerano
@@ -103,6 +100,13 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
     else setBollettaInAttesa(dati)
   }
 
+  // Bolletta di esempio (modalità demo): stessi passaggi di una bolletta letta, ma i valori
+  // restano "di esempio" (nessun verdetto, niente storico) e la bolletta non viene registrata
+  function handleBollettaEsempio(dati) {
+    setInputs((p) => ({ ...inputsDaBolletta(p, dati, annualizzaConsumo(dati)), valoriEsempio: CAMPI_ESEMPIO }))
+    setBollettaInAttesa(null)
+  }
+
   function handleMesiIndicati(mesi) {
     const annuo = annualizzaConsumo(bollettaInAttesa, { mesiIndicati: mesi })
     if (annuo) applicaConsumoAnnuo(bollettaInAttesa, annuo)
@@ -124,14 +128,15 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const co2MeseKg = co2AnnoKg / 12
 
   // Differenza positiva = l'energia costa più del PUN (rosso), negativa = meno (verde), come nello storico
-  const statusColor = esempiPun.length > 0 || Math.abs(deltaAnno) < 70 ? 'var(--text2)' : deltaAnno > 0 ? 'var(--red)' : 'var(--green)'
-  const statusLabel = Math.abs(deltaAnno) < 70 ? t.tariffeSim : deltaAnno > 0 ? t.risparmio : t.conveniente
+  const verdetto = verdettoPun(deltaAnno)
+  const esito = esempiPun.length > 0 || verdetto === 'in_linea' ? styles.esitoNeutro : verdetto === 'sopra' ? styles.esitoSu : styles.esitoGiu
+  const statusLabel = { in_linea: t.tariffeSim, sopra: t.risparmio, sotto: t.conveniente }[verdetto]
 
   return (
     <div className={styles.wrap}>
       <div className={styles.inputSection}>
         <div className={styles.sectionTitle}>{t.upload}</div>
-        <BollettaUpload onDatiEstratti={handleDatiEstratti} t={tUpload} lang={lang} />
+        <BollettaUpload onDatiEstratti={handleDatiEstratti} onEsempio={handleBollettaEsempio} t={tUpload} lang={lang} />
 
         {bollettaInAttesa && (
           <fieldset className={styles.mesiBox}>
@@ -183,8 +188,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
                 </div>
               ))}
             </div>
-            <div className={styles.field}>
-              <label>{t.consumoAnnuo}</label>
+            <div className={styles.field} role="group" aria-labelledby={`${uid}-consumo-totale`}>
+              <span id={`${uid}-consumo-totale`} className={styles.etichetta}>{t.consumoAnnuo}</span>
               <div className={styles.readonlyBox}>{fmt(consumoAnnuo, 0)} kWh</div>
               {esempio('consumoAnnuo') && <div className={styles.esempio} role="note">{t.valoreEsempio}</div>}
               {fonteLabel && <div className={styles.fonteConsumo}>{fonteLabel}</div>}
@@ -229,7 +234,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
             <label htmlFor={`${uid}-quota`}>{t.quotaFissaAttuale}</label>
             <div className={styles.inputWrap}>
               <input id={`${uid}-quota`} type="number" value={quotaFissaAttuale ?? ''} min={0} step="1" onChange={setQuotaFissa} aria-invalid={daInserire('quotaFissaAttuale')} />
-              <span className={styles.unit}>€/anno</span>
+              <span className={styles.unit}>{t.euroAnno}</span>
             </div>
             {daInserire('quotaFissaAttuale') && <div className={styles.daInserire} role="alert">{t.daInserire}</div>}
             {origineQuotaFissa(inputs) === 'esempio' && (
@@ -239,8 +244,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
               <div className={styles.fonteConsumo}>{t.quotaFissaBolletta}</div>
             )}
           </div>
-          <div className={styles.field}>
-            <label>{t.punRiferimentoLabel}</label>
+          <div className={styles.field} role="group" aria-labelledby={`${uid}-pun`}>
+            <span id={`${uid}-pun`} className={styles.etichetta}>{t.punRiferimentoLabel}</span>
             <div className={styles.readonlyBox}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</div>
             <div className={styles.hint}>{t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))}</div>
             <div className={styles.hint}>
@@ -299,19 +304,19 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
         {esempiPun.length > 0 ? (
           <div className={styles.verificaBox} role="note">{t.risultatiEsempio(esempiPun.map((c) => t.nomiCampi[c]).join(', '))}</div>
         ) : (
-          <div className={styles.statusBar} style={{ borderColor: statusColor, color: statusColor }}>
+          <div className={`${styles.statusBar} ${esito}`}>
             {statusLabel}
           </div>
         )}
         <div className={styles.grid3}>
           <MetricCard label={t.costoAttualeAnno} value={`${fmt(cCurr)} €`} sub={`${fmt(consumoAnnuo, 0)} ${t.kwhTotali} · ${t.quotaFissaEsclusa(fmt(quotaFissaAttuale, 0))}`} />
           <MetricCard label={t.costoPunAnno} value={`${fmt(cPun)} €`} sub={t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))} />
-          <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={statusColor} />
+          <MetricCard label={t.diffAnno} value={`${fmtSign(deltaAnno)} €`} sub={fmtSign(deltaAnno / 12) + ' € / mese'} highlight={esito} />
         </div>
 
         <div className={styles.barsSection}>
           <div className={styles.barsLegend}>
-            {t.legend} <span style={{ color: '#4a9eff' }}>■</span> {t.attuale} vs <span style={{ color: '#2ecc71' }}>■</span> {t.pun}
+            {t.legend} <span className={styles.legendaAttuale}>■</span> {t.attuale} vs <span className={styles.legendaPun}>■</span> {t.pun}
           </div>
           <CompareBar label={t.kwhTotali} attualeCost={cCurr} punCost={cPun} />
         </div>

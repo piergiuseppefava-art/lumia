@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import { avviaApp, chiudiApp, AZIENDA, fileBolletta } from './ambiente.testutil'
+import { avviaApp, chiudiApp, AZIENDA, CODICE_PROVA, fileBolletta } from './ambiente.testutil'
 import { ESTRAZIONE, ESTRAZIONE_B, ESTRAZIONE_B_SENZA_PREZZO } from '../../tests/fixtures/estrazioni-bollette.js'
 import { T } from '../i18n'
 import { fmt } from '../utils/calc'
@@ -79,5 +79,79 @@ describe('flusso 1: caricare una bolletta', () => {
     expect(await screen.findByText(t.aiErrors.unreadable_bill)).toBeTruthy()
     expect(campo(t.calc.prezzoAttuale).value).toBe('0.18')
     expect(screen.getAllByText(t.calc.valoreEsempio).length).toBeGreaterThan(0)
+  })
+})
+
+describe('zona di caricamento: il nome accessibile è il testo che si vede', () => {
+  // WCAG 2.5.3: chi usa i comandi vocali pronuncia ciò che legge sul pulsante
+  const nome = (el) => el.textContent.replace(/\s+/g, ' ').trim()
+  it('prima e dopo la lettura il nome comprende tutto il testo visibile, senza aria-label', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA })
+    const zona = screen.getByRole('button', { name: new RegExp(`^${t.upload.label}`) })
+    expect(zona.hasAttribute('aria-label')).toBe(false)
+    expect(nome(zona)).toContain(t.upload.sub)
+
+    server.risposte['bill-extract'].push(ESTRAZIONE_B)
+    await caricaBolletta(utente)
+    const dopo = await screen.findByRole('button', { name: new RegExp(t.upload.another.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+    expect(dopo.hasAttribute('aria-label')).toBe(false)
+    expect(nome(dopo)).toContain('F1:')
+  })
+})
+
+describe('flusso 1: visitatore senza codice di accesso', () => {
+  it('carica una bolletta: nessuna richiesta all\'AI, l\'invito a inserire il codice', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    await caricaBolletta(utente)
+    expect((await screen.findByRole('alert')).textContent).toBe(t.aiErrors.access_required)
+    expect(server.richieste).toEqual([])
+    expect(screen.getByRole('link', { name: 'LinkedIn' })).toBeTruthy()
+  })
+
+  it('inserisce il codice nel campo: la bolletta viene letta', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    server.risposte['bill-extract'].push(ESTRAZIONE_B)
+    await utente.type(campo(t.accesso.etichetta), CODICE_PROVA)
+    await caricaBolletta(utente)
+    expect(await screen.findByText(t.calc.prezzoFonte.righe_dettaglio())).toBeTruthy()
+    expect(server.richieste).toHaveLength(1)
+  })
+
+  it('accanto al caricamento, nelle due lingue, la nota su dove va il file', async () => {
+    for (const lingua of ['it', 'en']) {
+      await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null, lingua })
+      const nota = screen.getByText(T[lingua].upload.privacy)
+      // vicino alla zona di caricamento e al campo del codice, non in fondo alla pagina
+      const zona = screen.getByRole('button', { name: new RegExp(T[lingua].upload.label) })
+      expect(zona.parentElement.contains(nota)).toBe(true)
+      chiudiApp()
+    }
+    expect(T.it.upload.privacy).toMatch(/Anthropic.*solo per essere lett.*non lo salva.*log.*restano nel tuo browser/s)
+    expect(T.en.upload.privacy).toMatch(/Anthropic.*only to be read.*not store.*logs.*stays in your browser/s)
+  })
+
+  it('codice sbagliato: il server lo rifiuta e l\'utente lo vede', async () => {
+    const { utente } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: 'codice-sbagliato' })
+    await caricaBolletta(utente)
+    expect((await screen.findByRole('alert')).textContent).toBe(t.aiErrors.access_invalid)
+  })
+})
+
+describe('flusso 1: bolletta di esempio (modalità demo)', () => {
+  it('senza codice: dati della bolletta inventata, nessuna chiamata all\'AI, nessun verdetto, niente storico', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    await utente.click(screen.getByRole('button', { name: t.upload.provaEsempio }))
+
+    expect(await screen.findByText(t.upload.datiEsempio)).toBeTruthy()
+    expect(server.richieste).toEqual([]) // nessuna richiesta a /api/ai
+    expect(campo(t.calc.consumoAnnuo).value).toBe('38300')
+    expect(campo(t.calc.prezzoAttuale).value).toBe('0.1280')
+    expect(campo(t.calc.quotaFissaAttuale).value).toBe('216')
+    // valori di esempio: il verdetto non c'è
+    expect(screen.getAllByText(t.calc.valoreEsempio).length).toBeGreaterThan(0)
+    expect(screen.getByText(t.calc.risultatiEsempio('consumo annuo, prezzo del contratto'))).toBeTruthy()
+    expect(screen.queryByText(t.calc.conveniente)).toBeNull()
+    // la bolletta inventata non entra nei dati dell'azienda
+    expect(JSON.parse(localStorage.getItem('eb_organization')).bollette ?? []).toEqual([])
   })
 })

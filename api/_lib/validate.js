@@ -1,19 +1,23 @@
+// @ts-check
 /**
  * Validazione e normalizzazione dei payload in ingresso a /api/ai.
  *
  * Il client non invia mai prompt né parametri del modello: solo dati
  * strutturati, controllati qui campo per campo (tipo, lunghezza, enum).
  * Ogni funzione restituisce un oggetto pulito oppure lancia ValidationError.
+ *
+ * I dati in ingresso (payload del client, JSON del modello) sono di tipo `any`: non sono
+ * fidati e acquistano un tipo solo dopo i controlli di queste funzioni.
  */
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
 import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../../src/utils/limiti-bolletta.js'
-import {
-  giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta,
-} from '../../src/domain/energia.js'
+import { giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta } from '../../src/domain/energia.js'
 
+/** Un dato del client non valido: diventa una risposta 400 invalid_request. */
 export class ValidationError extends Error {
+  /** @param {string} message */
   constructor(message) {
     super(message)
     this.name = 'ValidationError'
@@ -30,6 +34,10 @@ const ATECO_CODES = ['C', 'G', 'I', 'F', 'M', 'H', 'J', 'altro']
 
 const INDICATORS_BY_ID = new Map(ESG_INDICATORS.map((ind) => [ind.id, ind]))
 
+/**
+ * @param {unknown} v
+ * @returns {boolean} true per un oggetto semplice (non null, non array)
+ */
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
 }
@@ -37,6 +45,9 @@ function isPlainObject(v) {
 /**
  * Testo libero dell'utente: rimuove caratteri di controllo e i delimitatori
  * usati nel prompt, comprime gli spazi e impone una lunghezza massima.
+ * @param {unknown} value
+ * @param {{ field: string, max: number, required?: boolean }} regole
+ * @returns {string}
  */
 export function cleanText(value, { field, max, required = false }) {
   if (value === undefined || value === null || value === '') {
@@ -55,6 +66,12 @@ export function cleanText(value, { field, max, required = false }) {
   return cleaned
 }
 
+/**
+ * Un numero (anche scritto come testo) dentro l'intervallo, altrimenti ValidationError.
+ * @param {unknown} value
+ * @param {{ field: string, min: number, max: number, integer?: boolean }} regole
+ * @returns {number}
+ */
 function number(value, { field, min, max, integer = false }) {
   const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value
   if (typeof n !== 'number' || !Number.isFinite(n)) throw new ValidationError(`${field} deve essere un numero`)
@@ -63,11 +80,24 @@ function number(value, { field, min, max, integer = false }) {
   return n
 }
 
+/**
+ * Il valore, se è tra quelli ammessi, altrimenti ValidationError.
+ * @template T
+ * @param {any} value
+ * @param {readonly T[]} allowed
+ * @param {string} field
+ * @returns {T}
+ */
 function oneOf(value, allowed, field) {
   if (!allowed.includes(value)) throw new ValidationError(`${field} non valido`)
   return value
 }
 
+/**
+ * I soli campi dell'azienda che servono al prompt, ripuliti.
+ * @param {any} raw
+ * @returns {{ nome: string, partitaIva: string, settoreAteco: string, numeroDipendenti: number | null }}
+ */
 function organization(raw) {
   if (!isPlainObject(raw)) throw new ValidationError('org mancante')
   const piva = normalizePartitaIva(raw.partitaIva)
@@ -82,6 +112,11 @@ function organization(raw) {
   }
 }
 
+/**
+ * Bolletta: tipo del file ammesso e contenuto base64 entro il limite di dimensione.
+ * @param {any} payload
+ * @returns {{ mediaType: string, data: string }}
+ */
 export function validateBillPayload(payload) {
   if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
   const mediaType = oneOf(payload.mediaType, BILL_MEDIA_TYPES, 'mediaType')
@@ -94,6 +129,10 @@ export function validateBillPayload(payload) {
   return { mediaType, data }
 }
 
+/**
+ * Documento CER: tipo di documento, dati della CER e dell'azienda.
+ * @param {any} payload
+ */
 export function validateCerPayload(payload) {
   if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
   const docType = oneOf(payload.docType, CER_DOC_TYPES, 'docType')
@@ -122,12 +161,15 @@ export function validateCerPayload(payload) {
 /**
  * Le risposte ESG sono accettate solo per indicatori noti e con il tipo atteso:
  * il testo delle domande nel prompt viene dal catalogo server-side, mai dal client.
+ * @param {any} payload
+ * @returns {{ answers: Record<string, boolean | number | string>, org: ReturnType<typeof organization> }}
  */
 export function validateEsgPayload(payload) {
   if (!isPlainObject(payload)) throw new ValidationError('payload mancante')
   const rawAnswers = payload.answers
   if (!isPlainObject(rawAnswers)) throw new ValidationError('answers mancante')
 
+  /** @type {Record<string, boolean | number | string>} */
   const answers = {}
   for (const [id, value] of Object.entries(rawAnswers)) {
     const ind = INDICATORS_BY_ID.get(id)
@@ -157,14 +199,18 @@ export function validateEsgPayload(payload) {
 
 /**
  * Valida il JSON estratto dal modello dalla bolletta prima di restituirlo al client.
+ * @param {any} raw l'input dello strumento registra_bolletta
+ * @returns i dati puliti, o null se la bolletta non è leggibile
  */
 export function validateBillExtraction(raw) {
   if (!isPlainObject(raw)) return null
+  /** @param {unknown} v @returns {number | null} kWh plausibili */
   const kwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e8 ? v : null)
   const f1 = kwh(raw.f1)
   const f2 = kwh(raw.f2)
   const f3 = kwh(raw.f3)
   // Righe di prezzo in €/kWh: oltre 2 €/kWh è un errore di lettura (es. € al posto di €/kWh)
+  /** @param {unknown} v @returns {number | null} */
   const euroKwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 2 ? v : null)
   if (f1 === null || f2 === null || f3 === null) return null
   if (f1 + f2 + f3 === 0) return null
@@ -173,6 +219,7 @@ export function validateBillExtraction(raw) {
   // con la reattiva, ha letto la tabella sbagliata e i consumi non sono affidabili.
   const reattiva = [raw.energiaReattivaF1, raw.energiaReattivaF2, raw.energiaReattivaF3].map(kwh)
   if ([f1, f2, f3].some((attiva, i) => reattiva[i] !== null && reattiva[i] > 0 && attiva === reattiva[i])) return null
+  /** @param {unknown} v @returns {string} */
   const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
 
   // Periodo fatturato: le due date valgono solo insieme e solo se formano un periodo plausibile
@@ -186,9 +233,10 @@ export function validateBillExtraction(raw) {
     spesaVendita: euroKwh(raw.spesaVendita),
   }
   // Righe di dettaglio della materia energia (bollette senza Box né Scontrino): kWh e € per riga
+  /** @param {unknown} v @returns {number | null} */
   const euro = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e7 ? v : null)
   const righe = Array.isArray(raw.righeEnergia) && raw.righeEnergia.length > 0 && raw.righeEnergia.length <= 6
-    ? raw.righeEnergia.map((r) => (isPlainObject(r) && kwh(r.kwh) > 0 && euro(r.euro) !== null ? { kwh: r.kwh, euro: r.euro } : null))
+    ? raw.righeEnergia.map((/** @type {any} */ r) => (isPlainObject(r) && kwh(r.kwh) > 0 && euro(r.euro) !== null ? { kwh: r.kwh, euro: r.euro } : null))
     : null
   const prezzo = prezzoEnergiaDaBolletta({
     ...righePrezzo,

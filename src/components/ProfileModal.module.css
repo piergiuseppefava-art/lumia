@@ -251,3 +251,6 @@
   color: var(--red);
   font-family: 'DM Mono', monospace;
 }
+
+/* Ex stili in linea */
+.fileNascosto { display: none; }

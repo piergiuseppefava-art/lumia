@@ -125,4 +125,18 @@ Sono esclusi i testi per i lettori di schermo, le parti inert o nascoste (il men
 
 **Prima esecuzione in CI (Linux), 15/12.** 111 test su 115 sono passati. Fallivano Offerte a 360 px, in italiano e in inglese, con `"fonte: Portale Offerte…" ⟷ "GME"`. Era un falso allarme della misura: su Linux il carattere è leggermente più largo e il link delle fonti va a capo a metà. Il riquadro complessivo di un elemento in riga spezzato su due righe copre la larghezza di entrambe le righe, quindi "toccava" anche "GME", che però sulla seconda riga gli sta accanto, senza sovrapporsi. Sul Mac lo stesso caso si presenta a 338–356 e 464–612 px, ma non a 360 o 390. Ora si confrontano i riquadri delle singole righe (`getClientRects`). Controprova: a 500 px Offerte falliva con la misura vecchia e passa con quella nuova; le sovrapposizioni vere (unità sotto i numeri, barre) restano segnalate.
 
-Da sapere, fuori dalle larghezze controllate: a 340 px un importo della lista offerte ("2.775,00 €/anno") esce di 2 px dallo schermo.
+## 340 px (15/12/2026)
+
+La suite misura anche a 340 px: 18 casi × 4 larghezze × 2 lingue, 144 test.
+
+| | Prima | Dopo |
+|---|---|---|
+| Offerte, it/en | l'importo annuo ("6.852,50 €/anno") esce dallo schermo di 2 px (da 268 a 342 px) | 0 |
+| Benvenuto, en | "Energy, renewable communities and sustainability" esce dal riquadro (282 > 276 px) | 0 |
+| ESG, en | "Assess your company's sustainability" esce dal riquadro (324 > 308 px) | 0 |
+
+**Correzione,** solo sotto i 360 px, così le larghezze già controllate restano identiche:
+- riquadri delle offerte con 1,25rem di margine interno invece di 1,75rem;
+- titolo del benvenuto a 26 px e titolo ESG a 28 px.
+
+Scartata prima: `minmax(0, 1fr)` per la colonna centrale della riga. L'importo rientrava, ma prezzi e note uscivano dalla colonna, schiacciata a 33 px.

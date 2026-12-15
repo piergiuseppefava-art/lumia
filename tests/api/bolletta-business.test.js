@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { validateBillExtraction } from '../../api/_lib/validate.js'
 import { buildBillPrompt } from '../../api/_lib/prompts.js'
-import {
-  statoTipoCliente, annualizzaConsumo, inputsDaBolletta, campiDaInserire, conValoreInserito,
-} from '../../src/domain/energia.js'
+import { statoTipoCliente, annualizzaConsumo } from '../../src/domain/energia.js'
+import { inputsDaBolletta, campiDaInserire, conValoreInserito } from '../../src/domain/stato-calcolatore.js'
 import { ESTRAZIONE, ESTRAZIONE_B, ESTRAZIONE_B_SENZA_PREZZO } from '../fixtures/estrazioni-bollette.js'
 
 /**

@@ -296,3 +296,8 @@
   line-height: 1.5;
   color: var(--text);
 }
+
+/* Sotto i 360 px "sustainability" non stava nella riga del titolo inglese */
+@media (max-width: 359px) {
+  .h1 { font-size: 28px; }
+}
