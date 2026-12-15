@@ -4,7 +4,7 @@
 
 **Demo:** [lumia-energy.vercel.app](https://lumia-energy.vercel.app) · [English below](#in-english)
 
-Autore: Piergiuseppe Fava · [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO)
+Autore: Piergiuseppe Fava · [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314)
 
 ## In breve
 
@@ -20,7 +20,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
-- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
+- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
 - **Perché.** Ogni chiamata all'AI ha un costo. La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic; le quote giornaliere sono un freno in più ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
@@ -47,7 +47,7 @@ Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic,
 
 ## In English
 
-Author: Piergiuseppe Fava · [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO)
+Author: Piergiuseppe Fava · [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314)
 
 ### At a glance
 
@@ -55,7 +55,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
-- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
+- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
 - **Why.** Every AI call costs money. The main protection is the access code, together with the spending limit set in the Anthropic Console; the daily quotas are an extra brake ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
