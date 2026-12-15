@@ -146,7 +146,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**519 test** in 44 file (Vitest), più **163 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**520 test** in 44 file (Vitest), più **168 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -167,7 +167,7 @@ npm run test
 ```
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
-- impaginazione misurata (144 casi: 18 schermate × 4 larghezze × 2 lingue), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
+- impaginazione misurata (144 casi: 18 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP (16) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
 

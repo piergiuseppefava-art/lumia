@@ -196,3 +196,28 @@ for (const lingua of ['it', 'en']) {
     })
   }
 }
+
+// Scheda offerta: sul telefono nome e importo su due colonne strette facevano andare a capo il
+// dettaglio quasi parola per parola. Sotto i 480 px l'importo va sotto, su una sola colonna.
+test.describe('scheda offerta: una colonna sul telefono, due sul desktop', () => {
+  for (const larghezza of [340, 390, 479, 480, 1280]) {
+    test(`a ${larghezza} px`, async ({ page }) => {
+      await page.setViewportSize({ width: larghezza, height: 900 })
+      await conDati(page, { inputs: INPUTS.conBox })
+      await page.goto('/consumi/offerte')
+      const riga = page.locator('[class*="_resultRow_"]').first()
+      await riga.waitFor()
+      await paginaFerma(page)
+      const principale = await riga.locator('[class*="_rMain_"]').boundingBox()
+      const importo = await riga.locator('[class*="_rNums_"]').boundingBox()
+      const scheda = await riga.boundingBox()
+      if (larghezza < 480) {
+        expect(importo.y, 'importo sotto il nome e il dettaglio').toBeGreaterThanOrEqual(principale.y + principale.height)
+        // il dettaglio arriva al bordo destro della scheda (tolto il margine interno di 14 px)
+        expect(principale.x + principale.width, 'dettaglio fino al bordo destro').toBeGreaterThanOrEqual(scheda.x + scheda.width - 16)
+      } else {
+        expect(importo.x, 'importo a destra del nome').toBeGreaterThanOrEqual(principale.x + principale.width)
+      }
+    })
+  }
+})
