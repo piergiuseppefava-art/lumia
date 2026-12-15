@@ -83,7 +83,7 @@ La tabella dello storico a 390 px si scorre in orizzontale (`overflow-x: auto`):
 
 ## In CI dal 15/12/2026
 
-Lo script è diventato `e2e/impaginazione.spec.js` (DECISIONI, riga 68): stessi undici casi, a 390 e 1280 px, stessa misura. Un test per caso e larghezza: 22 test.
+Lo script è diventato `e2e/impaginazione.spec.js` (DECISIONI, riga 68): stessi undici casi, a 390 e 1280 px, stessa misura. Un test per caso e larghezza: 22 test. Dal 15/12 i casi sono 16, a tre larghezze e in due lingue: vedi la sezione seguente.
 
 - **Misure, non immagini.** Gli screenshot confrontati pixel per pixel cambiano con il sistema operativo, i font e la versione del browser (Mac in locale, Linux in CI): darebbero falsi allarmi. Una sovrapposizione misurata è un difetto ovunque. Lo screenshot si salva solo se un test fallisce, insieme alla traccia, come artefatto della CI.
 - **Pagina ferma prima di misurare:** font caricati, rete ferma, nessuna animazione CSS in corso (il browser chiede movimento ridotto). Nessuna attesa a tempo.
@@ -91,3 +91,34 @@ Lo script è diventato `e2e/impaginazione.spec.js` (DECISIONI, riga 68): stessi 
 - **Controprova:** togliendo la sola correzione delle barre (ca46c65), 6 test falliscono con «"kWh/anno" esce dal riquadro (53 > 24 px)»; togliendo anche il padding dei campi, falliscono 8 test, con le unità sotto i numeri.
 
 Da eseguire in locale: `npm run e2e` (tutta la suite) oppure `npx playwright test e2e/impaginazione.spec.js`.
+
+## Testo fuori dallo schermo: presentazione, onboarding, questionario ESG (15/12/2026)
+
+**Problema segnalato** (prova dal telefono): nella presentazione il titolo grande usciva dallo schermo ed era tagliato. `.heroTitle` aveva `font-size: clamp(56px, 10vw, 120px)`. In Syne 800, "CONTROLLA" è larga 10,3 volte la dimensione del carattere, quindi a 56 px misurava 576 px su uno schermo di 360 o 390. L'`overflow-x: hidden` della pagina tagliava il testo invece di farlo vedere, e il documento non scorreva: il controllo dello scorrimento non bastava a vederlo.
+
+**Nuovo controllo:** nessun testo o campo esce dai bordi dello schermo. Si misurano:
+- la larghezza del documento (`scrollWidth`) rispetto alla finestra;
+- il riquadro di ogni testo (le righe del testo, non il contenitore) e di ogni campo.
+
+Sono esclusi i testi per i lettori di schermo, le parti inert o nascoste (il menu laterale chiuso) e i contenuti di un riquadro che scorre apposta (la tabella dello storico). Un antenato con `overflow: hidden` non li esclude: è proprio il caso del testo tagliato.
+
+**Copertura:** 16 casi, cioè gli 11 di prima più presentazione, onboarding (passo 1 e settore), benvenuto e scelta del servizio. Ciascuno a 360, 390 e 1280 px, in italiano e in inglese: 96 test.
+
+**Esito.**
+
+| | Prima | Dopo |
+|---|---|---|
+| Presentazione, 360 e 390 px, it/en | "CONTROLLA" da −108 a 468 px (360), "CONTROL" da −52 a 412 px; anche il sottotitolo esce, perché la parola allarga il contenitore | 0 |
+| Onboarding, 360 px | "Benvenuto in Lumia" esce dal riquadro (234 > 214 px): 2rem + 2,5rem di margine per lato | 0 |
+| Questionario ESG, 360 e 390 px, it/en | le tre linguette sono larghe 611 px: la pagina scorre in orizzontale e "Governance" è fuori schermo | 0 |
+| Tutto il resto | 0 | 0 |
+
+**Correzione.**
+- **Titolo:** `clamp(28px, calc(9.5vw - 6px), 120px)`. Il limite è (larghezza − 64 px) / 10,3, perché il contenitore ha 32 px di margine per lato, e 9,5vw − 6 px resta sotto quel limite a ogni larghezza. Il minimo di 28 px basta da 352 px in su. Sul desktop il titolo resta quasi uguale: 115 px a 1280.
+- **Onboarding:** sotto i 480 px, 1rem di margine e 1,5rem di padding della scheda. La dimensione del titolo non cambia.
+- **Linguette ESG:** sotto i 600 px si dividono la larghezza, con icona, nome e conteggio in colonna.
+- **Barra della presentazione** (visto negli screenshot, non dal test): a 360 px il logo e "Entra →" andavano su due righe. Ora non vanno a capo, e sotto i 480 px il margine laterale è 1,25rem.
+
+**Controprova:** con il solo clamp vecchio, 4 test falliscono (presentazione a 360 e 390 px, it/en) su "CONTROLLA" e "CONTROL".
+
+**Correzione della suite.** `reducedMotion: 'reduce'` era scritto direttamente in `use` e Playwright lo ignorava: va in `contextOptions`. Le pagine dell'app passavano lo stesso, perché le loro animazioni finiscono da sole e la misura le aspetta. Le animazioni infinite della presentazione (griglia, particelle) invece non finivano mai. Ora il movimento ridotto è attivo davvero.

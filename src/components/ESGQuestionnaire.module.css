@@ -80,6 +80,19 @@
 
 .tab:hover { color: var(--text); }
 
+/* Su schermi stretti le tre linguette (611 px affiancate) si dividono la larghezza, con icona,
+   nome e conteggio uno sotto l'altro: prima la pagina scorreva in orizzontale a 390 px */
+@media (max-width: 600px) {
+  .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+}
+
 .tabActive {
   color: var(--amber);
   border-bottom-color: var(--amber);

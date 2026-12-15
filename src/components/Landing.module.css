@@ -24,7 +24,14 @@
   padding: 1rem 2.5rem;
 }
 
+/* Su schermi stretti meno margine laterale: con 2.5rem per lato, a 360 px il logo e
+   "Entra →" andavano su due righe */
+@media (max-width: 480px) {
+  .nav, .navScrolled { padding-left: 1.25rem; padding-right: 1.25rem; }
+}
+
 .navLogo {
+  white-space: nowrap;
   font-size: 18px;
   font-weight: 800;
   color: var(--amber);
@@ -32,6 +39,7 @@
 }
 
 .navCta {
+  white-space: nowrap;
   background: none;
   border: 1px solid var(--border2);
   border-radius: var(--radius);
@@ -98,7 +106,11 @@
 }
 
 .heroTitle {
-  font-size: clamp(56px, 10vw, 120px);
+  /* La parola più lunga ("CONTROLLA", in Syne 800) è larga 10,3 volte il carattere e il
+     contenitore ha 32 px di margine per lato: il carattere non supera (larghezza − 64 px) / 10,3.
+     9.5vw − 6px resta sotto quel limite a ogni larghezza; 28 px (il minimo) basta da 352 px in su.
+     Prima il minimo era 56 px: a 390 px la parola era larga 576 px e veniva tagliata. */
+  font-size: clamp(28px, calc(9.5vw - 6px), 120px);
   font-weight: 800;
   line-height: 0.92;
   letter-spacing: -0.04em;

@@ -21,7 +21,9 @@ export default defineConfig({
     baseURL: `http://localhost:${PORTA}`,
     locale: 'it-IT',
     timezoneId: 'Europe/Rome',
-    reducedMotion: 'reduce',
+    // movimento ridotto: le animazioni CSS si fermano subito (index.css) e la pagina si può
+    // misurare. Va in contextOptions: come opzione diretta di `use` sarebbe ignorata
+    contextOptions: { reducedMotion: 'reduce' },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

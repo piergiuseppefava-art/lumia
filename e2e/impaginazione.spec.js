@@ -1,7 +1,11 @@
 /**
- * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 390 e 1280 px,
- * nessun testo o campo si sovrappone a un altro e nessun testo esce dal proprio riquadro.
- * Prima era uno script manuale (docs/CONTROLLI-VISIVI.md); la misura è la stessa.
+ * Impaginazione misurata (non confronto di immagini): in ogni schermata, a 360, 390 e
+ * 1280 px, in italiano e in inglese:
+ * - nessun testo o campo si sovrappone a un altro e nessun testo esce dal proprio riquadro
+ *   (la misura dello script manuale di docs/CONTROLLI-VISIVI.md);
+ * - nessun testo esce dai bordi dello schermo. Si misura il testo, non il contenitore: un
+ *   `overflow-x: hidden` sulla pagina taglierebbe il testo senza far scorrere il documento,
+ *   e il solo controllo dello scorrimento non lo vedrebbe.
  *
  * Perché misure e non screenshot: uno screenshot confrontato pixel per pixel cambia con il
  * font o l'antialiasing del sistema (Mac in locale, Linux in CI) anche quando nulla è rotto.
@@ -35,6 +39,19 @@ const STORICO = [[2026, 11, 0.1214], [2026, 10, 0.128], [2026, 9, 0.2442]]
   .map(([anno, mese, prezzo]) => creaVoceStorico({ consumoAnnuo: 38300, prezzoAttuale: prezzo, quotaFissaAttuale: 216 }, PUN_RIFERIMENTO, new Date(anno, mese, 15)))
 
 const CASI = [
+  { nome: 'presentazione', percorso: '/', azienda: null },
+  { nome: 'onboarding, passo 1', percorso: '/inizia', azienda: null },
+  { nome: 'benvenuto', percorso: '/benvenuto' },
+  { nome: 'scelta del servizio', percorso: '/servizi' },
+  {
+    nome: 'onboarding, settore', percorso: '/inizia', azienda: null,
+    apri: async (p, t) => {
+      await p.getByLabel(t.onboarding.step1).fill('Officina Rossi S.r.l.')
+      await p.getByRole('button', { name: t.onboarding.next }).click()
+      await p.getByRole('button', { name: t.onboarding.next }).click()
+      await p.getByRole('heading', { name: t.onboarding.step3 }).waitFor()
+    },
+  },
   { nome: 'calcolo, bolletta con Box', percorso: '/consumi/calcolo', inputs: INPUTS.conBox },
   { nome: 'calcolo, bolletta senza Box', percorso: '/consumi/calcolo', inputs: INPUTS.senzaBox },
   { nome: 'calcolo, valori da inserire', percorso: '/consumi/calcolo', inputs: INPUTS.daInserire },
@@ -46,16 +63,16 @@ const CASI = [
   { nome: 'ESG', percorso: '/esg', inputs: INPUTS.conBox },
   {
     nome: 'CER, modulo', percorso: '/cer', inputs: INPUTS.conBox,
-    apri: async (p) => {
-      await p.getByRole('button', { name: `+ ${T.it.cer.newCER}` }).click()
-      await p.getByRole('heading', { name: T.it.cer.formStep1Title }).waitFor()
+    apri: async (p, t) => {
+      await p.getByRole('button', { name: `+ ${t.cer.newCER}` }).click()
+      await p.getByRole('heading', { name: t.cer.formStep1Title }).waitFor()
     },
   },
   {
     nome: 'ESG, questionario', percorso: '/esg', inputs: INPUTS.conBox,
-    apri: async (p) => {
-      await p.getByRole('button', { name: `${T.it.esg.start} →` }).click()
-      await p.getByRole('heading', { name: T.it.esg.questionnaireSub }).waitFor()
+    apri: async (p, t) => {
+      await p.getByRole('button', { name: `${t.esg.start} →` }).click()
+      await p.getByRole('heading', { name: t.esg.questionnaireSub }).waitFor()
     },
   },
 ]
@@ -67,6 +84,7 @@ const CASI = [
  */
 function misura() {
   const main = document.querySelector('main')
+  const larghezzaSchermo = document.documentElement.clientWidth
   const testoProprio = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
   const els = [...main.querySelectorAll('*')].filter((e) => {
     if (!(testoProprio(e) || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.tagName))) return false
@@ -103,26 +121,58 @@ function misura() {
       problemi.push(`${nome(e)} esce dal riquadro (${e.scrollWidth} > ${e.clientWidth} px)`)
     }
   }
+
+  // Bordi dello schermo, su tutta la pagina (anche intestazione e menu): prima il documento,
+  // poi ogni testo e campo. Esclusi: testi per i lettori di schermo, parti inert o nascoste
+  // (il menu laterale chiuso), contenuti dentro un riquadro che scorre apposta (overflow-x
+  // auto/scroll, come la tabella dello storico). Un antenato con overflow hidden NON li
+  // esclude: è proprio il caso del testo tagliato.
+  if (document.documentElement.scrollWidth > larghezzaSchermo + 1) {
+    problemi.push(`la pagina scorre in orizzontale (${document.documentElement.scrollWidth} > ${larghezzaSchermo} px)`)
+  }
+  const inRiquadroCheScorre = (e) => {
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (['auto', 'scroll'].includes(getComputedStyle(a).overflowX)) return true
+    }
+    return false
+  }
+  for (const e of document.body.querySelectorAll('*')) {
+    if (e.closest('.sr-only, [inert], [aria-hidden="true"]')) continue
+    const st = getComputedStyle(e)
+    if (st.display === 'none' || st.visibility === 'hidden' || inRiquadroCheScorre(e)) continue
+    const rettangoli = []
+    for (const n of e.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue
+      const intervallo = document.createRange()
+      intervallo.selectNodeContents(n)
+      rettangoli.push(...intervallo.getClientRects())
+    }
+    if (['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.tagName)) rettangoli.push(e.getBoundingClientRect())
+    const fuori = rettangoli.find((r) => r.width > 0 && (r.left < -1 || r.right > larghezzaSchermo + 1))
+    if (fuori) problemi.push(`${nome(e)} esce dallo schermo (da ${fuori.left.toFixed(0)} a ${fuori.right.toFixed(0)} px, schermo ${larghezzaSchermo} px)`)
+  }
   return { controllati: els.length, problemi }
 }
 
-for (const larghezza of [390, 1280]) {
-  test.describe(`a ${larghezza} px`, () => {
-    test.use({ viewport: { width: larghezza, height: 900 } })
+for (const lingua of ['it', 'en']) {
+  for (const larghezza of [360, 390, 1280]) {
+    test.describe(`${lingua}, a ${larghezza} px`, () => {
+      test.use({ viewport: { width: larghezza, height: 900 } })
 
-    for (const caso of CASI) {
-      test(caso.nome, async ({ page }) => {
-        await conDati(page, { inputs: caso.inputs, storico: caso.storico ?? null })
-        await page.goto(caso.percorso)
-        await page.locator('main h1').first().waitFor({ state: 'attached' })
-        if (caso.apri) await caso.apri(page)
-        await paginaFerma(page)
+      for (const caso of CASI) {
+        test(caso.nome, async ({ page }) => {
+          await conDati(page, { azienda: caso.azienda, inputs: caso.inputs ?? null, storico: caso.storico ?? null, lingua })
+          await page.goto(caso.percorso)
+          await page.locator('main h1').first().waitFor({ state: 'attached' })
+          if (caso.apri) await caso.apri(page, T[lingua])
+          await paginaFerma(page)
 
-        const { controllati, problemi } = await page.evaluate(misura)
-        // almeno titolo, testo e un pulsante: una pagina vuota passerebbe senza misurare niente
-        expect(controllati, 'la schermata deve avere contenuto da misurare').toBeGreaterThanOrEqual(5)
-        expect(problemi).toEqual([])
-      })
-    }
-  })
+          const { controllati, problemi } = await page.evaluate(misura)
+          // almeno titolo, testo e un pulsante: una pagina vuota passerebbe senza misurare niente
+          expect(controllati, 'la schermata deve avere contenuto da misurare').toBeGreaterThanOrEqual(5)
+          expect(problemi).toEqual([])
+        })
+      }
+    })
+  }
 }
