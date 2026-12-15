@@ -21,7 +21,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
 - **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
-- **Perché.** Ogni chiamata all'AI ha un costo: con i codici e i tetti del sito la spesa massima di un giorno è fissata, qualunque sia il traffico ([Sicurezza](#sicurezza)).
+- **Perché.** Ogni chiamata all'AI ha un costo. La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic; le quote giornaliere sono un freno in più ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
 
@@ -56,7 +56,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
 - **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
-- **Why.** Every AI call costs money: with codes and site-wide caps, the maximum daily spend is fixed whatever the traffic ([Sicurezza](#sicurezza)).
+- **Why.** Every AI call costs money. The main protection is the access code, together with the spending limit set in the Anthropic Console; the daily quotas are an extra brake ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
 
@@ -156,6 +156,11 @@ Con un codice, il file della bolletta passa dal server all'API di Anthropic solo
 - **I dati estratti restano nel browser,** in `localStorage`, come tutti i dati dell'app.
 
 Cosa fa Anthropic dei dati ricevuti dall'API lo stabiliscono i suoi [termini commerciali](https://www.anthropic.com/legal/commercial-terms), non questo sito.
+
+### Costi dell'AI
+
+- **La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic.** Senza codice il server non chiama il modello; il limite della Console ferma le chiamate quando la spesa del mese lo raggiunge, qualunque cosa succeda nel codice.
+- **Le quote giornaliere sono un freno in più, non una garanzia.** Senza Upstash Redis i contatori sono in memoria: valgono per singola istanza della funzione e si azzerano quando l'istanza si riavvia o arriva un nuovo deploy. Oggi in produzione Upstash non è configurato, quindi questi limiti non sono affidabili (dettagli sotto).
 
 ### Limiti noti della protezione
 
