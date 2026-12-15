@@ -42,7 +42,7 @@ async function callAi(task, payload, lang) {
 
   const body = await response.json().catch(() => null)
   if (!response.ok) {
-    // 413 e 429 possono arrivare dalla piattaforma (limite body, firewall) senza il nostro JSON
+    // 413 e 429 possono arrivare dalla piattaforma (limite del body, protezioni della piattaforma) senza il nostro JSON
     const code = response.status === 413 ? 'file_too_large'
       : body?.error?.code ?? (response.status === 429 ? 'rate_limited' : 'generic')
     throw new AiError(code, response.status, lang)

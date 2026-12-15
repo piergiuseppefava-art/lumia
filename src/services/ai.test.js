@@ -16,7 +16,7 @@ describe('client AI: mappatura degli errori', () => {
     await expect(generateEsgReport(org, { E04: true })).rejects.toMatchObject({ code: 'not_configured', status: 503 })
   })
 
-  it('riconosce un 429 del firewall senza corpo JSON', async () => {
+  it('riconosce un 429 senza corpo JSON (dalla piattaforma)', async () => {
     mockFetch(429, 'Too Many Requests')
     const err = await generateEsgReport(org, { E04: true }).catch((e) => e)
     expect(err).toBeInstanceOf(AiError)
