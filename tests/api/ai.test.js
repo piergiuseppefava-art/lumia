@@ -729,3 +729,87 @@ describe('durata massima: 60 secondi', () => {
     expect(opzioni.signal.aborted).toBe(false)
   })
 })
+
+describe('quota restituita solo se il modello non è stato chiamato davvero', () => {
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+  const headers = new Headers()
+  const errori = {
+    rateLimit: () => new Anthropic.RateLimitError(429, { type: 'error', error: { type: 'rate_limit_error' } }, 'limite', headers),
+    sovraccarico: () => new Anthropic.OverloadedError(529, { type: 'error', error: { type: 'overloaded_error' } }, 'sovraccarico', headers),
+    connessione: () => new Anthropic.APIConnectionError({ message: 'connessione rifiutata' }),
+    timeout: () => new Anthropic.APIConnectionTimeoutError(),
+    interno: () => new Anthropic.InternalServerError(500, { type: 'error', error: { type: 'api_error' } }, 'interno', headers),
+    chiusa: () => new Anthropic.APIUserAbortError(),
+    inatteso: () => new TypeError('inatteso'),
+  }
+  const fallisce = (errore) => ({ messages: { stream: () => ({ finalMessage: async () => { throw errore() } }) } })
+  const silenzia = () => {
+    const spie = ['log', 'warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    return () => spie.forEach((sp) => sp.mockRestore())
+  }
+  async function chiama(handler) {
+    const res = mockRes()
+    const ripristina = silenzia()
+    try { await handler(mockReq({ body: CER }), res) } finally { ripristina() }
+    return res
+  }
+
+  // Con 1 sola chiamata a vita: dopo un errore, la seconda passa solo se la quota è stata restituita
+  it.each([
+    ['rate limit dell\'API (429)', 'rateLimit', 503, 'upstream_busy', true],
+    ['API sovraccarica (529)', 'sovraccarico', 503, 'upstream_busy', true],
+    ['connessione fallita prima della risposta', 'connessione', 502, 'upstream_error', true],
+    ['tempo scaduto (la richiesta può essere arrivata)', 'timeout', 502, 'upstream_error', false],
+    ['errore interno dell\'API (500)', 'interno', 502, 'upstream_error', false],
+    ['connessione chiusa dal browser', 'chiusa', 499, 'client_closed', false],
+    ['errore inatteso', 'inatteso', 502, 'upstream_error', false],
+  ])('%s', async (_, errore, stato, codice, restituita) => {
+    const limiti = nuoviLimiti({ totaleCodice: 1 })
+    const primo = await chiama(makeHandler({ client: fallisce(errori[errore]), limiti }).handler)
+    expect([primo.status, primo.body.error.code]).toEqual([stato, codice])
+    const secondo = await chiama(makeHandler({ limiti }).handler)
+    expect(secondo.status).toBe(restituita ? 200 : 429)
+  })
+
+  it('risposta arrivata ma inutilizzabile (rifiuto, testo troncato, bolletta illeggibile): nessuna restituzione', async () => {
+    const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'U0VHUkVUTw==' } }
+    for (const [message, body] of [
+      [{ content: [], stop_reason: 'refusal' }, CER],
+      [toolMessage({ f1: 1 }, 'max_tokens'), BILL],
+      [toolMessage({ f1: 'illeggibile' }), BILL],
+    ]) {
+      const limiti = nuoviLimiti({ totaleCodice: 1 })
+      const res = mockRes()
+      const ripristina = silenzia()
+      try { await makeHandler({ message, limiti }).handler(mockReq({ body }), res) } finally { ripristina() }
+      expect(res.status).toBeGreaterThanOrEqual(400)
+      expect((await chiama(makeHandler({ limiti }).handler)).body.error.code).toBe('quota_code_exhausted')
+    }
+  })
+
+  it('concorrenza: con 2 chiamate a vita e richieste contemporanee, al modello non arrivano mai più di 2 chiamate pagate', async () => {
+    const limiti = nuoviLimiti({ totaleCodice: 2 })
+    // Le prime 3 chiamate al modello trovano il rate limit, le altre riescono
+    let chiamate = 0
+    const client = {
+      messages: {
+        stream: () => {
+          const n = ++chiamate
+          return { finalMessage: async () => { await new Promise((r) => setTimeout(r, 1)); if (n <= 3) throw errori.rateLimit(); return textMessage('ok') } }
+        },
+      },
+    }
+    const { handler } = makeHandler({ client, limiti })
+    const esiti = []
+    for (let giro = 0; giro < 4; giro++) {
+      const risposte = await Promise.all(Array.from({ length: 6 }, () => chiama(handler)))
+      esiti.push(...risposte.map((r) => r.status))
+    }
+    // riuscite: esattamente 2, il massimo del codice; tutte le altre rifiutate o restituite
+    expect(esiti.filter((s) => s === 200)).toHaveLength(2)
+    expect(esiti.filter((s) => s === 503)).toHaveLength(3)
+    expect(esiti.filter((s) => s === 429)).toHaveLength(esiti.length - 5)
+    // e la quota non è andata sotto zero: un'altra chiamata resta rifiutata
+    expect((await chiama(handler)).status).toBe(429)
+  })
+})

@@ -115,6 +115,12 @@ export function descriviErrore(err) {
   return `errore inatteso: ${err?.name ?? typeof err}${dove ? `\n${dove}` : ''}`
 }
 
+/** L'errore dice con certezza che il modello non ha elaborato la richiesta? */
+export function modelloNonChiamato(err) {
+  if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.OverloadedError) return true
+  return err instanceof Anthropic.APIConnectionError && !(err instanceof Anthropic.APIConnectionTimeoutError)
+}
+
 function textOf(message) {
   return message.content
     .filter((block) => block.type === 'text')
@@ -286,11 +292,15 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     } catch (err) {
       // Al client arriva solo un codice generico. Nei log va ciò che serve a capire l'errore,
       // mai il suo messaggio: potrebbe riportare parti della richiesta, cioè della bolletta
+      // Quota restituita solo se il modello non ha lavorato: rate limit (429) o sovraccarico
+      // (529) dell'API, o connessione fallita prima di arrivare. Mai dopo un timeout: la
+      // richiesta può essere arrivata ed essere fatturata
+      if (modelloNonChiamato(err)) await quota.restituisci()
       if (err instanceof Anthropic.APIUserAbortError) {
         return fail(res, traccia, 499, 'client_closed', 'Richiesta chiusa dal client')
       }
-      if (err instanceof Anthropic.RateLimitError) {
-        console.warn('[ai] rate limit upstream')
+      if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.OverloadedError) {
+        console.warn('[ai] rate limit upstream', err.status)
         return fail(res, traccia, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
       }
       console.error('[ai]', descriviErrore(err))

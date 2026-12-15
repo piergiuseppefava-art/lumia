@@ -6,6 +6,8 @@ const ORA = 60 * MIN
 const GIORNO = 24 * ORA
 // 15/12/2026 alle 22:00 UTC: mancano 2 ore alla mezzanotte UTC
 const SERA = Date.UTC(2026, 11, 15, 22, 0, 0)
+// Una quota consumata: con la funzione che la restituisce
+const OK = { ok: true, restituisci: expect.any(Function) }
 
 function crea({ t0 = SERA, limiti = {} } = {}) {
   let t = t0
@@ -53,12 +55,12 @@ describe('tentativi con codice sbagliato', () => {
 describe('quote giornaliere', () => {
   it('per codice: 5 bollette, poi quota_bills_code con attesa fino alla mezzanotte UTC', async () => {
     const { lim } = crea({ limiti: { bolletteSito: 100, totaleSito: 100 } })
-    for (let i = 0; i < 5; i++) expect(await lim.consuma('cod1', 'bill-extract')).toEqual({ ok: true })
+    for (let i = 0; i < 5; i++) expect(await lim.consuma('cod1', 'bill-extract')).toEqual(OK)
     expect(await lim.consuma('cod1', 'bill-extract')).toEqual({ ok: false, code: 'quota_bills_code', retryAfterMs: 2 * ORA })
     // le altre chiamate del codice hanno una quota separata
-    expect(await lim.consuma('cod1', 'cer-document')).toEqual({ ok: true })
+    expect(await lim.consuma('cod1', 'cer-document')).toEqual(OK)
     // un altro codice ha la sua quota
-    expect(await lim.consuma('cod2', 'bill-extract')).toEqual({ ok: true })
+    expect(await lim.consuma('cod2', 'bill-extract')).toEqual(OK)
   })
 
   it('per codice: 10 altre chiamate, poi quota_ai_code', async () => {
@@ -292,5 +294,46 @@ describe('fail-closed: in produzione senza contatori condivisi l\'AI si spegne',
       await store.incr('k', 1000).catch(() => {})
     } finally { spie.forEach((s) => s.mockRestore()) }
     expect(scritto.join('\n')).not.toMatch(/upstash\.example|token-finto/)
+  })
+})
+
+describe('quota restituita', () => {
+  it('restituisci riporta indietro esattamente i contatori consumati', async () => {
+    const { lim } = crea({ limiti: { totaleCodice: 1, totaleSito: 1 } })
+    const quota = await lim.consuma('c1', 'esg-report')
+    expect((await lim.consuma('c2', 'esg-report')).code).toBe('quota_ai_site')
+    await quota.restituisci()
+    // il codice ha di nuovo la sua chiamata, e il sito la sua
+    expect((await lim.consuma('c1', 'esg-report')).ok).toBe(true)
+  })
+
+  it('una seconda restituzione della stessa quota non restituisce nulla', async () => {
+    const { lim } = crea({ limiti: { totaleCodice: 1 } })
+    const quota = await lim.consuma('c1', 'cer-document')
+    await quota.restituisci()
+    await quota.restituisci()
+    expect((await lim.consuma('c1', 'cer-document')).ok).toBe(true)
+    expect((await lim.consuma('c1', 'cer-document')).code).toBe('quota_code_exhausted')
+  })
+
+  it('dopo la mezzanotte UTC si restituisce la quota del giorno in cui è stata consumata', async () => {
+    const { lim, avanza } = crea({ limiti: { totaleSito: 1 } })
+    const quota = await lim.consuma('c1', 'esg-report')
+    avanza(2 * ORA) // nuovo giorno
+    expect((await lim.consuma('c2', 'esg-report')).ok).toBe(true) // 1 di 1 del nuovo giorno
+    await quota.restituisci()
+    // il nuovo giorno resta pieno: la restituzione è andata al giorno prima
+    expect((await lim.consuma('c3', 'esg-report')).code).toBe('quota_ai_site')
+  })
+
+  it('concorrenza: 10 richieste insieme con lo stesso codice, solo 2 passano; le restituzioni liberano esattamente quei posti', async () => {
+    const { lim } = crea({ limiti: { totaleCodice: 2, totaleSito: 100 } })
+    const esiti = await Promise.all(Array.from({ length: 10 }, () => lim.consuma('c1', 'cer-document')))
+    const passate = esiti.filter((e) => e.ok)
+    expect(passate).toHaveLength(2)
+    expect(esiti.filter((e) => e.code === 'quota_code_exhausted')).toHaveLength(8)
+    // una restituita, e intanto altre 10 richieste: ne passa una sola
+    const [, ...seconde] = await Promise.all([passate[0].restituisci(), ...Array.from({ length: 10 }, () => lim.consuma('c1', 'esg-report'))])
+    expect(seconde.filter((e) => e.ok)).toHaveLength(1)
   })
 })

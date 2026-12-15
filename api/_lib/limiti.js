@@ -70,7 +70,11 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
       return { bloccato: true }
     },
 
-    /** Consuma le quote per una chiamata al modello, o dice quale limite la blocca. */
+    /**
+     * Consuma le quote per una chiamata al modello, o dice quale limite la blocca.
+     * Con { ok: true } arriva restituisci(), da chiamare solo se il modello non è stato
+     * chiamato davvero (vedi api/ai.js).
+     */
     async consuma(id, task) {
       const t = now()
       const g = giorno(t)
@@ -94,7 +98,15 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
           return scadenza === null ? { ok: false, code } : { ok: false, code, retryAfterMs: finoAMezzanotte(t) }
         }
       }
-      return { ok: true }
+      // restituisci: riporta indietro proprio questi contatori (anche dopo la mezzanotte
+      // tocca il giorno del consumo), una volta sola
+      let restituita = false
+      async function restituisci() {
+        if (restituita) return
+        restituita = true
+        await Promise.all(presi.map((k) => store.decr(k)))
+      }
+      return { ok: true, restituisci }
     },
   }
 }
