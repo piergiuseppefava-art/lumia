@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { risolviRotta, percorsoDopoOnboarding, percorsoServizio, percorsoSottoScheda } from './router/rotte'
 import { naviga, usePosizione, useTitoloEFocus } from './router/navigazione'
 import { useStorage } from './hooks/useStorage'
@@ -41,6 +41,9 @@ export default function App() {
   const [inputs, setInputs] = useStorage('eb_inputs', INPUTS_INIZIALI)
   const [history, setHistory] = useStorage('eb_history', [])
   const [savedMsg, setSavedMsg] = useState(false)
+  // Timer che nasconde il messaggio "Salvato": annullato se si salva di nuovo o se l'app si chiude
+  const timerSalvato = useRef(null)
+  useEffect(() => () => clearTimeout(timerSalvato.current), [])
   const [org, store] = useOrganization()
   const t = T[lang]
   const clearHistory = useCallback(() => setHistory([]), [setHistory])
@@ -107,7 +110,8 @@ export default function App() {
     setHistory((prev) => registraNelloStorico(prev, voce))
     store.aggiornaConsumoAnnuo({ tipo: 'salvataggio', kwh: Math.round(consumoAnnuo), fonte: inputs.fonteConsumo?.fonte ?? null })
     setSavedMsg(true)
-    setTimeout(() => setSavedMsg(false), 2000)
+    clearTimeout(timerSalvato.current)
+    timerSalvato.current = setTimeout(() => setSavedMsg(false), 2000)
   }
 
   if (reindirizza) return null

@@ -41,7 +41,9 @@
   gap: 1rem;
 }
 
-.field label {
+/* .etichetta: stesso aspetto, per i valori in sola lettura (non sono campi: niente <label>) */
+.field label,
+.field .etichetta {
   display: flex;
   flex-direction: column;
   gap: 2px;

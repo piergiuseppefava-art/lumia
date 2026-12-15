@@ -3,7 +3,7 @@
  * Flusso 3: storico. L'utente salva il mese, lo ritrova nello storico; salvare di nuovo
  * nello stesso mese aggiorna la voce invece di aggiungerne una; cancellare lo storico.
  */
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { avviaApp, chiudiApp, AZIENDA } from './ambiente.testutil'
 import { FATTORE_PERDITE_BT } from '../domain/energia'
@@ -14,7 +14,7 @@ import { monthLabel, fmt, fmtSign } from '../utils/calc'
 import { T } from '../i18n'
 
 const t = T.it
-afterEach(chiudiApp)
+afterEach(() => { chiudiApp(); vi.restoreAllMocks() })
 
 // Contratto dell'utente (valori suoi, non di esempio): 38.300 kWh, 0,128 €/kWh, 216 €/anno
 const CONTRATTO = {
@@ -87,5 +87,36 @@ describe('flusso 3: storico', () => {
     await utente.click(screen.getByRole('button', { name: t.history.cancella }))
     await utente.click(within(conferma()).getByRole('button', { name: t.history.cancella }))
     expect(screen.getByText(t.history.empty)).toBeTruthy()
+  })
+})
+
+describe('messaggio "Salvato": il timer che lo nasconde', () => {
+  /** Salva il mese e restituisce l'id del timer da 2 secondi che nasconde il messaggio */
+  const salvaERestituisciTimer = async (utente, timer) => {
+    const prima = timer.mock.calls.length
+    await utente.click(screen.getByRole('button', { name: t.calc.salva(monthLabel()) }))
+    const indice = timer.mock.calls.findIndex(([, ms], i) => i >= prima && ms === 2000)
+    expect(indice).toBeGreaterThanOrEqual(0)
+    return timer.mock.results[indice].value
+  }
+
+  it('chiudendo l\'app prima dei 2 secondi il timer viene annullato', async () => {
+    const { utente } = await avviaApp({ percorso: '/consumi/storico', azienda: AZIENDA, inputs: CONTRATTO })
+    await vaiA(utente, t.header.calc)
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+    const annulla = vi.spyOn(globalThis, 'clearTimeout')
+    const id = await salvaERestituisciTimer(utente, timer)
+    chiudiApp()
+    expect(annulla).toHaveBeenCalledWith(id)
+  })
+
+  it('un secondo salvataggio annulla il timer del primo: il messaggio resta 2 secondi dall\'ultimo', async () => {
+    const { utente } = await avviaApp({ percorso: '/consumi/storico', azienda: AZIENDA, inputs: CONTRATTO })
+    await vaiA(utente, t.header.calc)
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+    const annulla = vi.spyOn(globalThis, 'clearTimeout')
+    const primo = await salvaERestituisciTimer(utente, timer)
+    await salvaERestituisciTimer(utente, timer)
+    expect(annulla).toHaveBeenCalledWith(primo)
   })
 })

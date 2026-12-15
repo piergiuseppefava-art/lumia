@@ -1,6 +1,7 @@
 /**
  * Organization Store
- * Stato globale dell'organizzazione loggata.
+ * Stato globale dell'azienda dell'utente, cioè il profilo salvato in questo browser
+ * (non ci sono account né login).
  * Tutti e tre i moduli (Consumi & Offerte, CER Navigator, ESG) leggono da qui.
  *
  * Persistenza e sincronizzazione tra schede: creaValorePersistito (./persistito.js).

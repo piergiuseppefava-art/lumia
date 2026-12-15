@@ -137,3 +137,28 @@ describe('unità di misura nella lingua dell\'interfaccia', () => {
     expect(testo(html)).not.toMatch(/€\/anno|€\/mese|kWh\/anno/)
   })
 })
+
+describe('etichette collegate a ciò che descrivono', () => {
+  const tutteLeModalita = [
+    ['consumo totale', { ...base, prezzoAttuale: 0.128, daInserire: [] }],
+    ['fasce F1/F2/F3', { ...base, prezzoAttuale: 0.128, daInserire: [], fasceAvanzate: true, f1: 20000, f2: 10000, f3: 8300 }],
+  ]
+
+  it.each(tutteLeModalita)('%s: ogni <label> indica il suo campo (for)', (_, inputs) => {
+    const etichette = rendi(inputs).match(/<label[^>]*>/g)
+    expect(etichette.length).toBeGreaterThan(0)
+    expect(etichette.filter((l) => !/\sfor="[^"]+"/.test(l))).toEqual([])
+  })
+
+  // Il valore calcolato (consumo con le fasce) e il PUN non sono campi: niente <label>, ma un
+  // gruppo che prende il nome dal testo sopra, così il lettore di schermo li annuncia insieme
+  it.each([
+    ['consumo annuo (fasce)', tutteLeModalita[1][1], t.calc.consumoAnnuo],
+    ['PUN di riferimento', tutteLeModalita[0][1], t.calc.punRiferimentoLabel],
+  ])('%s: valore in sola lettura in un gruppo con il nome visibile', (_, inputs, nome) => {
+    const html = rendi(inputs)
+    const id = [...html.matchAll(/id="([^"]+)"[^>]*>([^<]*)</g)].find(([, , txt]) => txt === nome)?.[1]
+    expect(id).toBeTruthy()
+    expect(html).toContain(`role="group" aria-labelledby="${id}"`)
+  })
+})

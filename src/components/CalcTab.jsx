@@ -46,8 +46,7 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const [bollettaInAttesa, setBollettaInAttesa] = useState(null)
   // Valori negativi non hanno senso per consumi e prezzi: vengono riportati a 0
   const toNonNegative = (value) => Math.max(0, parseFloat(value) || 0)
-  // Un consumo modificato a mano non viene più dalla bolletta: la fonte mostrata si azzera
-  // Consumo scritto dall'utente: non è più né della bolletta né un esempio
+  // Consumo scritto dall'utente: non è più un esempio né della bolletta, quindi la fonte mostrata si azzera
   const setConsumo = (e) => setInputs((p) => ({ ...senzaEsempio(p, 'consumoAnnuo'), consumoAnnuo: toNonNegative(e.target.value), fonteConsumo: null }))
   // Valori del contratto inseriti a mano: vedi conValoreInserito (campo vuoto = null).
   // Un prezzo inserito a mano è dell'utente: l'avviso "da verificare" e la provenienza si azzerano
@@ -189,8 +188,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
                 </div>
               ))}
             </div>
-            <div className={styles.field}>
-              <label>{t.consumoAnnuo}</label>
+            <div className={styles.field} role="group" aria-labelledby={`${uid}-consumo-totale`}>
+              <span id={`${uid}-consumo-totale`} className={styles.etichetta}>{t.consumoAnnuo}</span>
               <div className={styles.readonlyBox}>{fmt(consumoAnnuo, 0)} kWh</div>
               {esempio('consumoAnnuo') && <div className={styles.esempio} role="note">{t.valoreEsempio}</div>}
               {fonteLabel && <div className={styles.fonteConsumo}>{fonteLabel}</div>}
@@ -245,8 +244,8 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
               <div className={styles.fonteConsumo}>{t.quotaFissaBolletta}</div>
             )}
           </div>
-          <div className={styles.field}>
-            <label>{t.punRiferimentoLabel}</label>
+          <div className={styles.field} role="group" aria-labelledby={`${uid}-pun`}>
+            <span id={`${uid}-pun`} className={styles.etichetta}>{t.punRiferimentoLabel}</span>
             <div className={styles.readonlyBox}>{fmt(PUN_RIFERIMENTO, 4)} €/kWh</div>
             <div className={styles.hint}>{t.punConPerdite(fmt(PUN_RIFERIMENTO * (1 + FATTORE_PERDITE_BT), 4), fmt(FATTORE_PERDITE_BT * 100, 0))}</div>
             <div className={styles.hint}>
