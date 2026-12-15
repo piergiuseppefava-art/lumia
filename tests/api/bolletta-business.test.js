@@ -5,47 +5,21 @@ import { buildBillPrompt } from '../../api/_lib/prompts.js'
 import {
   statoTipoCliente, annualizzaConsumo, inputsDaBolletta, campiDaInserire, conValoreInserito,
 } from '../../src/domain/energia.js'
+import { ESTRAZIONE, ESTRAZIONE_B, ESTRAZIONE_B_SENZA_PREZZO } from '../fixtures/estrazioni-bollette.js'
 
 /**
  * Bolletta business SINTETICA (dati inventati): tests/fixtures/bolletta-business-sintetica.txt.
  * Cliente BT altri usi, IVA 22%, tabella dell'energia reattiva in kvarh, Box dell'offerta,
  * potenza impegnata 30 kW (disponibile 33), consumo annuo per fascia.
  *
- * ESTRAZIONE è il JSON che il modello deve restituire leggendo quella bolletta. Il primo
- * test controlla che ogni numero sia davvero scritto nella bolletta, così fixture e test
- * non possono divergere. La prova del modello sul PDF resta manuale (in locale).
+ * ESTRAZIONE è il JSON che il modello deve restituire leggendo quella bolletta
+ * (tests/fixtures/estrazioni-bollette.js). Il primo test controlla che ogni numero sia
+ * davvero scritto nella bolletta, così fixture e test non possono divergere. La prova del
+ * modello sul PDF resta manuale (in locale).
  */
 const FIXTURE = readFileSync(new URL('../fixtures/bolletta-business-sintetica.txt', import.meta.url), 'utf8')
 const BOLLETTA = FIXTURE.slice(FIXTURE.indexOf('##### BOLLETTA A #####'), FIXTURE.indexOf('##### BOLLETTA B #####'))
 const BOLLETTA_B = FIXTURE.slice(FIXTURE.indexOf('##### BOLLETTA B #####'))
-
-const ESTRAZIONE = {
-  f1: 2180, f2: 1020, f3: 940,
-  energiaReattivaF1: 1090, energiaReattivaF2: 410, energiaReattivaF3: 300,
-  prezzoContratto: 0.135, perditeRete: 0.0138, dispacciamento: 0.012, spesaVendita: 0.1608,
-  quotaFissaVendita: 15, quotaFissaVenditaUnita: 'mese',
-  fornitore: 'Fornitore Fittizio S.p.A.', periodo: 'Ottobre 2026', dataInizio: '2026-10-01', dataFine: '2026-10-31',
-  consumoAnnuo: 48600, consumoAnnuoF1: 25400, consumoAnnuoF2: 12100, consumoAnnuoF3: 11100,
-  consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'altri_usi', potenzaImpegnata: 30,
-}
-
-/** Bolletta B: formato vecchio, senza Box né Scontrino (numeri della bolletta "Voltaria" dell'utente). */
-const ESTRAZIONE_B = {
-  f1: 1850, f2: 820, f3: 650,
-  prezzoContratto: null, perditeRete: null, dispacciamento: null, spesaVendita: null,
-  quotaFissaVendita: 18, quotaFissaVenditaUnita: 'mese',
-  fornitore: 'Fornitore Fittizio Due S.r.l.', periodo: 'Novembre 2026', dataInizio: '2026-11-01', dataFine: '2026-11-30',
-  consumoAnnuo: 38300, consumoAnnuoF1: null, consumoAnnuoF2: null, consumoAnnuoF3: null,
-  consumoAnnuoTipo: 'ultimi_12_mesi', tipoCliente: 'altri_usi', potenzaImpegnata: 16.5,
-  // Dettaglio della spesa per la materia energia: unica fonte del prezzo in questa bolletta
-  righeEnergia: [{ kwh: 1850, euro: 247.90 }, { kwh: 820, euro: 105.37 }, { kwh: 650, euro: 71.63 }],
-  righeEnergiaPerditeIncluse: true,
-  materiaEnergiaEuro: 490.04, quotaFissaPeriodoEuro: 18, dispacciamentoEuro: 47.14,
-}
-/** La stessa bolletta B se il modello non trovasse nemmeno le righe di dettaglio. */
-const ESTRAZIONE_B_SENZA_PREZZO = {
-  ...ESTRAZIONE_B, righeEnergia: null, righeEnergiaPerditeIncluse: null, materiaEnergiaEuro: null, quotaFissaPeriodoEuro: null, dispacciamentoEuro: null,
-}
 
 const it2 = (n, decimali = 0) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimali, maximumFractionDigits: decimali, useGrouping: 'always' }).format(n)
 
