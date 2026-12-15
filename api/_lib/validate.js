@@ -8,6 +8,10 @@
 
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
+import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../../src/utils/limiti-bolletta.js'
+import {
+  giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta,
+} from '../../src/domain/energia.js'
 
 export class ValidationError extends Error {
   constructor(message) {
@@ -16,9 +20,7 @@ export class ValidationError extends Error {
   }
 }
 
-export const BILL_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
-// Vercel accetta body fino a 4,5 MB: ~3 MB di file diventano ~4 MB in base64
-export const MAX_BILL_BYTES = 3 * 1024 * 1024
+export { BILL_MEDIA_TYPES, MAX_BILL_BYTES }
 const MAX_BILL_BASE64_CHARS = Math.ceil(MAX_BILL_BYTES / 3) * 4
 
 export const CER_DOC_TYPES = ['statuto', 'regolamento', 'letteraDistributore', 'checklistGSE']
@@ -162,9 +164,65 @@ export function validateBillExtraction(raw) {
   const f1 = kwh(raw.f1)
   const f2 = kwh(raw.f2)
   const f3 = kwh(raw.f3)
-  const pc = typeof raw.pc === 'number' && Number.isFinite(raw.pc) && raw.pc > 0 && raw.pc < 5 ? raw.pc : null
-  if (f1 === null || f2 === null || f3 === null || pc === null) return null
+  // Righe di prezzo in €/kWh: oltre 2 €/kWh è un errore di lettura (es. € al posto di €/kWh)
+  const euroKwh = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 2 ? v : null)
+  if (f1 === null || f2 === null || f3 === null) return null
   if (f1 + f2 + f3 === 0) return null
+  // Bollette business: c'è anche l'energia reattiva, in kvarh, con la stessa tabella per fasce.
+  // Il modello la riporta a parte solo per questo controllo: se una fascia dei consumi coincide
+  // con la reattiva, ha letto la tabella sbagliata e i consumi non sono affidabili.
+  const reattiva = [raw.energiaReattivaF1, raw.energiaReattivaF2, raw.energiaReattivaF3].map(kwh)
+  if ([f1, f2, f3].some((attiva, i) => reattiva[i] !== null && reattiva[i] > 0 && attiva === reattiva[i])) return null
   const text = (v) => (typeof v === 'string' ? cleanText(v.slice(0, 200), { field: 'testo', max: 200 }).slice(0, 80) : '')
-  return { f1, f2, f3, pc, fornitore: text(raw.fornitore), periodo: text(raw.periodo) }
+
+  // Periodo fatturato: le due date valgono solo insieme e solo se formano un periodo plausibile
+  const periodoValido = giorniPeriodo(raw.dataInizio, raw.dataFine) !== null
+
+  // Prezzo da confrontare (regola A): calcolato qui dalle righe estratte, mai letto come "prezzo medio"
+  const righePrezzo = {
+    prezzoContratto: euroKwh(raw.prezzoContratto),
+    perditeRete: euroKwh(raw.perditeRete),
+    dispacciamento: euroKwh(raw.dispacciamento),
+    spesaVendita: euroKwh(raw.spesaVendita),
+  }
+  // Righe di dettaglio della materia energia (bollette senza Box né Scontrino): kWh e € per riga
+  const euro = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e7 ? v : null)
+  const righe = Array.isArray(raw.righeEnergia) && raw.righeEnergia.length > 0 && raw.righeEnergia.length <= 6
+    ? raw.righeEnergia.map((r) => (isPlainObject(r) && kwh(r.kwh) > 0 && euro(r.euro) !== null ? { kwh: r.kwh, euro: r.euro } : null))
+    : null
+  const prezzo = prezzoEnergiaDaBolletta({
+    ...righePrezzo,
+    righeEnergia: righe && !righe.includes(null) ? righe : null,
+    righeEnergiaPerditeIncluse: raw.righeEnergiaPerditeIncluse === true,
+    materiaEnergiaEuro: euro(raw.materiaEnergiaEuro),
+    quotaFissaPeriodoEuro: euro(raw.quotaFissaPeriodoEuro),
+    dispacciamentoEuro: euro(raw.dispacciamentoEuro),
+  })
+  const quotaFissaAnnua = quotaFissaAnnuaDaBolletta(
+    typeof raw.quotaFissaVendita === 'number' && raw.quotaFissaVendita < 10_000 ? raw.quotaFissaVendita : null,
+    raw.quotaFissaVenditaUnita,
+  )
+
+  return {
+    f1, f2, f3,
+    ...righePrezzo,
+    pc: prezzo.prezzo,
+    pcFonte: prezzo.fonte,
+    pcCoerente: prezzo.coerente,
+    quotaFissaAnnua,
+    fornitore: text(raw.fornitore),
+    periodo: text(raw.periodo),
+    dataInizio: periodoValido ? raw.dataInizio : null,
+    dataFine: periodoValido ? raw.dataFine : null,
+    // Consumo annuo stampato in bolletta: la scelta se usarlo spetta a annualizzaConsumo
+    consumoAnnuo: kwh(raw.consumoAnnuo),
+    consumoAnnuoF1: kwh(raw.consumoAnnuoF1),
+    consumoAnnuoF2: kwh(raw.consumoAnnuoF2),
+    consumoAnnuoF3: kwh(raw.consumoAnnuoF3),
+    consumoAnnuoTipo: TIPI_CONSUMO_ANNUO.includes(raw.consumoAnnuoTipo) ? raw.consumoAnnuoTipo : null,
+    tipoCliente: TIPI_CLIENTE.includes(raw.tipoCliente) ? raw.tipoCliente : null,
+    // Potenza impegnata in kW: serve a escludere le offerte riservate ad altre potenze
+    potenzaImpegnata: typeof raw.potenzaImpegnata === 'number' && Number.isFinite(raw.potenzaImpegnata)
+      && raw.potenzaImpegnata > 0 && raw.potenzaImpegnata <= 1000 ? raw.potenzaImpegnata : null,
+  }
 }

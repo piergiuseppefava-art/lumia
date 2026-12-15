@@ -27,3 +27,7 @@ dist-ssr
 !.env.example
 .claude/
 .vercel
+
+# Playwright (npm run e2e)
+playwright-report/
+test-results/

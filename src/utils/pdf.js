@@ -21,7 +21,11 @@ export function safeFilename(name, ext) {
   return `${base || 'documento'}.${ext}`
 }
 
-export async function generatePDF({ title, headerLines = [], content, filename }) {
+/**
+ * footer: testo ripetuto a piè di ogni pagina (es. "DOCUMENTO INCOMPLETO"), così
+ * l'avviso resta visibile anche se le pagine vengono stampate o inoltrate separatamente.
+ */
+export async function generatePDF({ title, headerLines = [], content, filename, footer = null }) {
   const { jsPDF } = await import('jspdf')
   const pdf = new jsPDF()
   let y = 20
@@ -58,6 +62,15 @@ export async function generatePDF({ title, headerLines = [], content, filename }
     pdf.text(line, 15, y)
     y += 5
   })
+
+  if (footer) {
+    const totale = pdf.getNumberOfPages()
+    pdf.setFontSize(9)
+    for (let n = 1; n <= totale; n++) {
+      pdf.setPage(n)
+      pdf.text(sanitizeForPDF(footer), 15, 290)
+    }
+  }
 
   pdf.save(filename)
 }

@@ -1,43 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { calcCostoOfferta, calcCostoRiferimentoPun, calcCostoAttuale, fmt, fmtSign } from './calc.js'
-import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte.js'
+import { calcCostoRiferimentoPun, fmt, fmtSign, etichettaMese, dataIt } from './calc.js'
 
-const offertaFissa = OFFERTE.find((o) => o.id === 'sorgenia-next-ebusiness')
-const offertaIndicizzata = OFFERTE.find((o) => o.id === 'hera-prezzo-netto-impresa')
-
-describe('calcCostoOfferta', () => {
-  it('calcola il costo di un\'offerta fissa (Sorgenia Next E-Business)', () => {
-    // 50000 * 0.1540 + 180 = 7880
-    expect(calcCostoOfferta(50000, offertaFissa, PUN_RIFERIMENTO)).toBeCloseTo(7880, 5)
-  })
-
-  it('calcola il costo di un\'offerta indicizzata (Hera Prezzo Netto Impresa)', () => {
-    // 50000 * (0.1195 + 0.0030) + 168 = 6293
-    expect(calcCostoOfferta(50000, offertaIndicizzata, PUN_RIFERIMENTO)).toBeCloseTo(6293, 5)
-  })
-
-  it('scala correttamente con un consumo diverso (15000 kWh)', () => {
-    // 15000 * 0.1540 + 180 = 2490
-    expect(calcCostoOfferta(15000, offertaFissa, PUN_RIFERIMENTO)).toBeCloseTo(2490, 5)
-  })
-
-  it('con consumo 0 restituisce solo la quota fissa annua', () => {
-    expect(calcCostoOfferta(0, offertaFissa, PUN_RIFERIMENTO)).toBe(offertaFissa.quotaFissaAnnua)
-    expect(calcCostoOfferta(0, offertaIndicizzata, PUN_RIFERIMENTO)).toBe(offertaIndicizzata.quotaFissaAnnua)
-  })
-})
-
-describe('calcCostoAttuale', () => {
-  it('calcola il costo del contratto attuale con quota fissa', () => {
-    // 50000 * 0.18 + 150 = 9150
-    expect(calcCostoAttuale(50000, 0.18, 150)).toBeCloseTo(9150, 5)
-  })
-})
+// PUN fisso per i test: i risultati non dipendono dal valore di riferimento dell'app
+const PUN = 0.1195
 
 describe('calcCostoRiferimentoPun', () => {
   it('calcola il costo di riferimento al solo PUN', () => {
     // 50000 * 0.1195 = 5975
-    expect(calcCostoRiferimentoPun(50000, PUN_RIFERIMENTO)).toBeCloseTo(5975, 5)
+    expect(calcCostoRiferimentoPun(50000, PUN)).toBeCloseTo(5975, 5)
   })
 })
 
@@ -55,5 +25,16 @@ describe('fmt', () => {
   it('fmtSign aggiunge il segno ai valori positivi', () => {
     expect(fmtSign(1087.5)).toBe('+1.087,50')
     expect(fmtSign(-12)).toBe('-12,00')
+  })
+})
+
+describe('etichettaMese', () => {
+  it('scrive il mese del PUN per esteso, in italiano e in inglese', () => {
+    expect(etichettaMese('2026-10')).toBe('ottobre 2026')
+    expect(etichettaMese('2026-10', 'en-GB')).toBe('October 2026')
+  })
+
+  it('dataIt: da AAAA-MM-GG a GG/MM/AAAA', () => {
+    expect(dataIt('2026-12-14')).toBe('14/12/2026')
   })
 })

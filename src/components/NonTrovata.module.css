@@ -1,0 +1,14 @@
+.wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+.titolo { font-family: 'Syne', sans-serif; font-size: 2rem; margin: 0; }
+.testo { color: var(--text2); margin: 0; max-width: 32rem; line-height: 1.5; }
+.link { display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; }
+.link a { color: var(--green); font-weight: 600; }

@@ -2,7 +2,8 @@ import { useState, useEffect, useId, useRef } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { isValidPartitaIva } from '../utils/validation'
 import { SETTORI_ATECO, FASCE_DIPENDENTI } from '../data/azienda-options'
-import { buildBackup, parseBackup, MAX_BACKUP_BYTES } from '../utils/backup'
+import { buildBackup, parseBackup, backupPiuRecente, MAX_BACKUP_BYTES } from '../utils/backup'
+import { statoArchivio, CHIAVE_VERSIONE, VERSIONE_DATI } from '../store/archivio'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import ConfirmModal from './ConfirmModal'
 import styles from './ProfileModal.module.css'
@@ -73,6 +74,11 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
     e.target.value = ''
     if (!file) return
     setImportError(null)
+    // In sola lettura i dati salvati non si sovrascrivono, nemmeno con un backup
+    if (statoArchivio.get().solaLettura) {
+      setImportError(t.importSolaLettura)
+      return
+    }
     if (file.size > MAX_BACKUP_BYTES) {
       setImportError(t.importError)
       return
@@ -80,7 +86,7 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
     file.text().then((text) => {
       const data = parseBackup(text)
       if (!data) {
-        setImportError(t.importError)
+        setImportError(backupPiuRecente(text) ? t.importErrorVersione : t.importError)
         return
       }
       setPendingImport(data)
@@ -91,9 +97,11 @@ export default function ProfileModal({ isOpen, onClose, onResetAll, t }) {
   function executeImport() {
     if (!pendingImport) return
     // pendingImport contiene solo dati già validati e normalizzati da parseBackup
+    // già aggiornati alla versione corrente da parseBackup: si scrive anche la versione
     for (const [key, value] of Object.entries(pendingImport)) {
       if (value !== null) localStorage.setItem(key, JSON.stringify(value))
     }
+    localStorage.setItem(CHIAVE_VERSIONE, String(VERSIONE_DATI))
     window.location.reload()
   }
 

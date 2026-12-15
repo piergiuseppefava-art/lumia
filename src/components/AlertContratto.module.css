@@ -87,6 +87,9 @@
   width: 110px;
 }
 
+/* Spazio a destra per l'unità "€/anno", posizionata dentro il campo */
+.sogliaInput input { padding-right: 52px; }
+
 .sogliaUnit {
   position: absolute;
   right: 8px;

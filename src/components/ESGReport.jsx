@@ -3,22 +3,25 @@ import { useOrganization } from '../store/organization.store'
 import { generateEsgReport } from '../services/ai'
 import { getColorByClass } from '../data/esg-indicators'
 import { generatePDF, safeFilename } from '../utils/pdf'
+import { creaReportSalvato, reportSuperato, intestazioneReportPdf } from '../domain/esg-report'
 import MarkdownView from './MarkdownView'
 import styles from './ESGReport.module.css'
 
-export default function ESGReport({ onBack, score, risposte, organizzazione, t }) {
+export default function ESGReport({ onBack, score, risposte, organizzazione, t, lang }) {
   const [, store] = useOrganization()
   const [stato, setStato] = useState('idle')
   const [errore, setErrore] = useState(null)
 
   const reportEsistente = organizzazione.esg?.ultimoReport
+  // Risposte o metodo di calcolo cambiati dopo la generazione: il testo non descrive più lo score attuale
+  const superato = reportEsistente ? reportSuperato(reportEsistente, risposte) : false
 
   async function handleGenerate() {
     setStato('generating')
     setErrore(null)
     try {
-      const content = await generateEsgReport(organizzazione, risposte)
-      store.setESGReport(content)
+      const generato = await generateEsgReport(organizzazione, risposte, { lang })
+      store.setESGReport(creaReportSalvato(generato, risposte))
     } catch (e) {
       setErrore(e.message)
     } finally {
@@ -30,10 +33,8 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
     if (!reportEsistente) return
     await generatePDF({
       title: `Report ESG — ${organizzazione.nome}`,
-      headerLines: [
-        `Score: ${score.total}/100 — Classe ${score.classe}`,
-        `Generato: ${new Date(reportEsistente.generatedAt).toLocaleDateString('it-IT')}`,
-      ],
+      headerLines: intestazioneReportPdf(reportEsistente, risposte, t),
+      footer: reportEsistente.incompleto ? t.incompleteFooter : null,
       content: reportEsistente.content,
       filename: safeFilename(`Report_ESG_${organizzazione.nome}`, 'pdf'),
     })
@@ -102,6 +103,10 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t }
             </button>
           </div>
           {errore && <div className={styles.error} role="alert">{errore}</div>}
+          {reportEsistente.incompleto && <div className={styles.error} role="alert">{t.incompleteWarning}</div>}
+          {superato && (
+            <div className={styles.error} role="alert">{t.reportSuperato(reportEsistente.score, score)}</div>
+          )}
 
           <div className={styles.reportContent}>
             <MarkdownView content={reportEsistente.content} />

@@ -1,33 +1,77 @@
 import { useId, useMemo, useState } from 'react'
-import { OFFERTE, PUN_RIFERIMENTO } from '../data/offerte'
-import { calcCostoOfferta, calcCostoAttuale, fmt } from '../utils/calc'
+import { PUN_RIFERIMENTO } from '../data/riferimenti'
+import { fmt } from '../utils/calc'
+import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
+import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
+import { campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {
   const sogliaId = useId()
   const [soglia, setSoglia] = useState(200)
   const [chiuso, setChiuso] = useState(false)
+  const { catalogo } = useCatalogoOfferte()
 
+  // Migliore tra TUTTE le offerte valide per l'utente (scadenza, consumo, potenza), senza filtri
   const analisi = useMemo(() => {
-    const { consumoAnnuo, prezzoAttuale, quotaFissaAttuale } = inputs
-    const results = OFFERTE.map(o => {
-      const annual = calcCostoOfferta(consumoAnnuo, o, PUN_RIFERIMENTO)
-      return { ...o, annual }
-    }).sort((a, b) => a.annual - b.annual)
-
-    const migliore = results[0]
-    const attuale = {
-      annual: calcCostoAttuale(consumoAnnuo, prezzoAttuale, quotaFissaAttuale),
-    }
-
-    const risparmioAnno = attuale.annual - migliore.annual
-    const conviene = risparmioAnno >= soglia
-
-    return { migliore, attuale, risparmioAnno, conviene }
-  }, [inputs, soglia])
+    if (!catalogo) return null
+    const { consumoAnnuo, potenzaImpegnata } = inputs
+    const { migliore } = classificaOfferte(catalogo.offerte, {
+      consumoAnnuo, potenzaImpegnata, oggi: oggiIso(), pun: PUN_RIFERIMENTO,
+    })
+    const confronto = confrontoContrattoAttuale(inputs, migliore)
+    if (!confronto) return null
+    return { migliore, risparmioAnno: confronto.risparmioAnno, conviene: confronto.risparmioAnno >= soglia }
+  }, [catalogo, inputs, soglia])
 
   if (chiuso) return null
 
+  // Le offerte del catalogo sono business: a un cliente domestico non si consiglia di passare a una di esse
+  if (!confrontoOfferteApplicabile(inputs.tipoCliente)) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.title}>{t.domesticoTitle}</div>
+            <div className={styles.sub}>{t.domesticoDesc}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Un valore non letto dall'ultima bolletta: nessun verdetto, si dice cosa inserire
+  const mancanti = campiDaInserire(inputs, 'confrontoOfferte')
+  if (mancanti.length > 0) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.sub}>{t.daInserire(mancanti.map((c) => t.nomiCampi[c]).join(', '))}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Valori di esempio: nessun verdetto su un contratto che non è quello dell'azienda
+  const esempi = campiDiEsempio(inputs, 'confrontoOfferte')
+  if (esempi.length > 0) {
+    return (
+      <div className={`${styles.wrap} ${styles.ok}`} role="note">
+        <div className={styles.left}>
+          <div className={styles.icon}>ℹ</div>
+          <div className={styles.content}>
+            <div className={styles.sub}>{t.esempio(esempi.map((c) => t.nomiCampi[c]).join(', '))}</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!analisi) return null
   const { migliore, risparmioAnno, conviene } = analisi
 
   return (
@@ -39,8 +83,11 @@ export default function AlertContratto({ inputs, t }) {
             <div className={styles.content}>
               <div className={styles.title}>{t.notOptimal}</div>
               <div className={styles.sub}>
-                {t.notOptimalDesc(migliore.nome, fmt(risparmioAnno), fmt(soglia, 0))}
+                {t.notOptimalDesc(etichettaOfferta(migliore, t.spreadNonIndicato), fmt(risparmioAnno), fmt(soglia, 0))}
               </div>
+              {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
+                <div className={styles.sub}>{t.tipoNonVerificato}</div>
+              )}
             </div>
           </>
         ) : (
@@ -49,6 +96,9 @@ export default function AlertContratto({ inputs, t }) {
             <div className={styles.content}>
               <div className={styles.title} style={{ color: 'var(--green)' }}>{t.optimal}</div>
               <div className={styles.sub}>{t.optimalDesc(fmt(soglia, 0))}</div>
+              {statoTipoCliente(inputs.tipoCliente) === 'non_verificato' && (
+                <div className={styles.sub}>{t.tipoNonVerificato}</div>
+              )}
             </div>
           </>
         )}

@@ -2,7 +2,7 @@ import { useState, useRef } from 'react'
 import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
 import styles from './BollettaUpload.module.css'
 
-export default function BollettaUpload({ onDatiEstratti, t }) {
+export default function BollettaUpload({ onDatiEstratti, t, lang }) {
   const [stato, setStato] = useState('idle')
   const [errore, setErrore] = useState(null)
   const [datiEstratti, setDatiEstratti] = useState(null)
@@ -20,7 +20,7 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
 
     try {
       // Il server valida già i valori estratti: qui arrivano solo numeri coerenti
-      const dati = await extractBill(file)
+      const dati = await extractBill(file, { lang })
       setDatiEstratti(dati)
       onDatiEstratti(dati)
       setStato('successo')
@@ -97,7 +97,8 @@ export default function BollettaUpload({ onDatiEstratti, t }) {
               <span>F1: <strong>{datiEstratti.f1} kWh</strong></span>
               <span>F2: <strong>{datiEstratti.f2} kWh</strong></span>
               <span>F3: <strong>{datiEstratti.f3} kWh</strong></span>
-              <span>€/kWh: <strong>{datiEstratti.pc}</strong></span>
+              {datiEstratti.pc != null && <span>{t.prezzoEstratto}: <strong>{datiEstratti.pc.toFixed(4)} €/kWh</strong></span>}
+              {datiEstratti.spesaVendita != null && <span>{t.spesaVendita}: <strong>{datiEstratti.spesaVendita} €/kWh</strong></span>}
             </div>
             <div className={styles.sub} style={{ textDecoration: 'underline', marginTop: 8 }}>
               {t.another}

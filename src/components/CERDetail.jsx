@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { generateCerDocument } from '../services/ai'
 import { generatePDF, safeFilename } from '../utils/pdf'
+import { documentoCompleto, contaDocumentiCompleti, puoPassareInAttivazione } from '../domain/cer'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import MarkdownView from './MarkdownView'
 import ConfirmModal from './ConfirmModal'
@@ -55,7 +56,7 @@ function DocumentPreview({ title, content, onClose, onDownload, t }) {
   )
 }
 
-export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) {
+export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, lang }) {
   const [, store] = useOrganization()
   const [generating, setGenerating] = useState(null)
   const [errors, setErrors] = useState({})
@@ -63,15 +64,16 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
   const [confirmActivate, setConfirmActivate] = useState(false)
 
   const closePreview = useCallback(() => setPreviewDoc(null), [])
-  const docsCompleted = Object.values(cer.documentiGenerati).filter(Boolean).length
-  const allDocsGenerated = docsCompleted === 4
+  // Un documento interrotto dal limite di lunghezza non conta: va rigenerato
+  const docsCompleted = contaDocumentiCompleti(cer)
+  const allDocsGenerated = puoPassareInAttivazione(cer)
 
   async function handleGenerate(docKey) {
     setGenerating(docKey)
     setErrors(prev => ({ ...prev, [docKey]: null }))
     try {
-      const content = await generateCerDocument(docKey, cer, organizzazione)
-      store.saveCERDocument(cer.id, docKey, content)
+      const { text, incompleto } = await generateCerDocument(docKey, cer, organizzazione, { lang })
+      store.saveCERDocument(cer.id, docKey, text, { incompleto })
     } catch (e) {
       setErrors(prev => ({ ...prev, [docKey]: e.message }))
     } finally {
@@ -84,6 +86,8 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
     if (!doc) return
     await generatePDF({
       title: t.docs[docKey],
+      headerLines: documentoCompleto(doc) ? [] : [t.incompletePdf],
+      footer: documentoCompleto(doc) ? null : t.incompleteFooter,
       content: doc.content,
       filename: safeFilename(`${cer.nome}_${docKey}`, 'pdf'),
     })
@@ -137,13 +141,14 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
             <p className={styles.advanceChecklistTitle}>{t.advance.checklistTitle}</p>
             <div className={styles.advanceChecklist}>
               {DOCUMENTI.map(doc => {
-                const generated = !!cer.documentiGenerati[doc.key]
+                const saved = cer.documentiGenerati[doc.key]
+                const generated = documentoCompleto(saved)
                 return (
                   <div key={doc.key} className={styles.checkItem}>
                     <span className={generated ? styles.checkDone : styles.checkMissing}>
-                      {generated ? '✓' : '✗'}
+                      {generated ? '✓' : saved ? '⚠' : '✗'}
                     </span>
-                    <span>{t.docs[doc.key]}</span>
+                    <span>{t.docs[doc.key]}{saved && !generated ? ` — ${t.incompleteShort}` : ''}</span>
                   </div>
                 )
               })}
@@ -213,23 +218,28 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t }) 
         <div className={styles.docsList}>
           {DOCUMENTI.map(doc => {
             const generated = cer.documentiGenerati[doc.key]
+            const incompleto = generated && !documentoCompleto(generated)
             const isGenerating = generating === doc.key
             const hasError = errors[doc.key]
 
+            // Il nome del documento dà il nome al gruppo: "Genera con AI" di quale documento
+            const idNome = `cer-doc-${doc.key}`
             return (
-              <div key={doc.key} className={styles.docCard}>
+              <div key={doc.key} className={styles.docCard} role="group" aria-labelledby={idNome}>
                 <div className={styles.docHeader}>
                   <div className={styles.docIcon}>{doc.icon}</div>
                   <div className={styles.docInfo}>
-                    <div className={styles.docName}>{t.docs[doc.key]}</div>
+                    <div id={idNome} className={styles.docName}>{t.docs[doc.key]}</div>
                     <div className={styles.docDesc}>{t.docsDesc[doc.key]}</div>
                   </div>
                   <div className={styles.docStatus}>
-                    {generated && <span className={styles.docDone}>✓</span>}
+                    {generated && !incompleto && <span className={styles.docDone}>✓</span>}
+                    {incompleto && <span className={styles.docIncomplete}>⚠ {t.incompleteShort}</span>}
                   </div>
                 </div>
 
                 {hasError && <div className={styles.docError} role="alert">{hasError}</div>}
+                {incompleto && <div className={styles.docError} role="alert">{t.incompleteWarning}</div>}
 
                 <div className={styles.docActions}>
                   {!generated && !isGenerating && (

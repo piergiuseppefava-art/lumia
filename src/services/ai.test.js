@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AiError, generateEsgReport } from './ai.js'
+import { AiError, generateCerDocument, generateEsgReport } from './ai.js'
+import { T } from '../i18n'
 
 const org = { nome: 'Acme', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 5 }
 
@@ -31,5 +32,55 @@ describe('client AI: mappatura degli errori', () => {
   it('segnala un errore di rete', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))
     await expect(generateEsgReport(org, { E04: true })).rejects.toMatchObject({ code: 'network', status: 0 })
+  })
+})
+
+describe('client AI: documenti interrotti per lunghezza', () => {
+  const cer = { nome: 'CER', formaGiuridica: 'associazione', indirizzoSede: 'Via 1', cap: '20100', provincia: 'MI', cabinaPrimaria: 'CP', potenzaTotaleKw: 10, tipologiaImpianto: 'fotovoltaico', numeroMembri: 3 }
+
+  it('un documento CER troncato arriva al chiamante marcato come incompleto', async () => {
+    mockFetch(200, JSON.stringify({ text: '# Statuto\nArt. 1', truncated: true }))
+    await expect(generateCerDocument('statuto', cer, org)).resolves.toEqual({ text: '# Statuto\nArt. 1', incompleto: true })
+  })
+
+  it('un documento CER completo non è marcato incompleto', async () => {
+    mockFetch(200, JSON.stringify({ text: '# Statuto', truncated: false }))
+    await expect(generateCerDocument('statuto', cer, org)).resolves.toEqual({ text: '# Statuto', incompleto: false })
+  })
+
+  it('un report ESG troncato arriva marcato incompleto, con lo score calcolato dal server', async () => {
+    const score = { E: 50, S: 40, G: 30, total: 40, classe: 'D', scoringVersion: 2 }
+    mockFetch(200, JSON.stringify({ text: '# Report', truncated: true, score }))
+    await expect(generateEsgReport(org, { E04: true })).resolves.toEqual({ text: '# Report', incompleto: true, score })
+  })
+
+  it('se il server non indica il troncamento (campo assente) il documento vale come completo', async () => {
+    mockFetch(200, JSON.stringify({ text: '# Statuto' }))
+    await expect(generateCerDocument('statuto', cer, org)).resolves.toMatchObject({ incompleto: false })
+  })
+})
+
+describe('client AI: lingua dei messaggi di errore', () => {
+  it('usa la lingua passata dal chiamante, non quella letta dal DOM', async () => {
+    vi.stubGlobal('document', { documentElement: { lang: 'it' } })
+    mockFetch(429, JSON.stringify({ error: { code: 'rate_limited' } }))
+    const errore = await generateEsgReport(org, { E01: 10 }, { lang: 'en' }).catch((e) => e)
+    expect(errore.code).toBe('rate_limited')
+    expect(errore.message).toBe(T.en.aiErrors.rate_limited)
+  })
+
+  it('senza lingua indicata: italiano', async () => {
+    mockFetch(429, JSON.stringify({ error: { code: 'rate_limited' } }))
+    const errore = await generateCerDocument('statuto', { nome: 'CER' }, org).catch((e) => e)
+    expect(errore.message).toBe(T.it.aiErrors.rate_limited)
+  })
+})
+
+describe('limiti del file della bolletta', () => {
+  it('client e server usano le stesse costanti, da un solo modulo', async () => {
+    const server = await import('../../api/_lib/validate.js')
+    const client = await import('./ai.js')
+    expect(client.MAX_BILL_BYTES).toBe(server.MAX_BILL_BYTES)
+    expect(client.BILL_MEDIA_TYPES).toBe(server.BILL_MEDIA_TYPES) // stesso array, non una copia
   })
 })

@@ -1,0 +1,128 @@
+=====================================================================
+DATI INVENTATI - BOLLETTE SINTETICHE PER I TEST DI LUMIA
+Nessun riferimento a persone, aziende, contratti o punti di prelievo reali.
+Fornitori, clienti, P.IVA e POD sono fittizi; i numeri sono scelti per i test.
+Due bollette: A (con Box dell'offerta e Scontrino) e B (formato vecchio,
+senza Box né Scontrino, prezzo solo nelle righe di dettaglio).
+=====================================================================
+
+##### BOLLETTA A #####
+
+FORNITORE FITTIZIO S.p.A.
+Bolletta n. 0000/2026 del 05/11/2026
+
+Intestatario: OFFICINA INVENTATA S.r.l.
+Partita IVA: 00000000000
+Indirizzo di fornitura: Via dell'Esempio 1, 00000 Città Inventata (XX)
+Codice POD: IT000E00000000
+
+Tipologia cliente: BT ALTRI USI
+Potenza impegnata: 30,0 kW
+Potenza disponibile: 33,0 kW
+Tensione di alimentazione: bassa tensione, trifase
+
+Periodo di fatturazione: Ottobre 2026 (dal 01/10/2026 al 31/10/2026)
+
+---------------------------------------------------------------------
+SINTESI DEGLI IMPORTI
+---------------------------------------------------------------------
+Spesa per la materia energia                          680,71 €
+Spesa per il trasporto e la gestione del contatore    214,35 €
+Spesa per oneri di sistema                            102,80 €
+Corrispettivo energia reattiva                         19,41 €
+Imposte (accisa)                                        51,75 €
+Totale imponibile                                   1.069,02 €
+IVA 22% su 1.069,02 €                                  235,18 €
+TOTALE DA PAGARE                                    1.304,20 €
+
+Prezzo medio energia attiva (comprensivo di rete e oneri): 0,2410 €/kWh
+
+---------------------------------------------------------------------
+BOX DELL'OFFERTA
+---------------------------------------------------------------------
+Offerta: PREZZO FISSO IMPRESA 12 (codice offerta FFX0000000000)
+Prezzo dell'energia (fisso, monorario, per 12 mesi):      0,1350 €/kWh
+Corrispettivo per le perdite di rete:                      0,0138 €/kWh
+Corrispettivo di dispacciamento:                           0,0120 €/kWh
+Quota fissa di commercializzazione:                        15,00 €/mese
+
+---------------------------------------------------------------------
+SCONTRINO DELL'ENERGIA
+---------------------------------------------------------------------
+Spesa per la vendita di energia elettrica:                 0,1608 €/kWh
+Spesa per la rete e gli oneri di sistema:                  0,0766 €/kWh
+
+---------------------------------------------------------------------
+LETTURE E CONSUMI DEL PERIODO
+---------------------------------------------------------------------
+ENERGIA ATTIVA (kWh)
+Fascia     Lettura precedente   Lettura attuale   Consumo
+F1               120.400           122.580         2.180 kWh
+F2                61.200            62.220         1.020 kWh
+F3                55.800            56.740           940 kWh
+Totale                                             4.140 kWh
+
+ENERGIA REATTIVA (kvarh)
+Fascia     Lettura precedente   Lettura attuale   Consumo
+F1                58.910            60.000         1.090 kvarh
+F2                27.590            28.000           410 kvarh
+F3                23.700            24.000           300 kvarh
+Totale                                             1.800 kvarh
+
+Energia reattiva eccedente il 33% dell'energia attiva (soggetta a corrispettivo):
+F1  370,60 kvarh     F2  73,40 kvarh     F3 non soggetta
+
+---------------------------------------------------------------------
+CONSUMO ANNUO
+---------------------------------------------------------------------
+Consumo annuo (ultimi 12 mesi, da novembre 2025 a ottobre 2026): 48.600 kWh
+di cui F1 25.400 kWh, F2 12.100 kWh, F3 11.100 kWh
+
+##### BOLLETTA B #####
+
+Stessi numeri della bolletta sintetica "Voltaria" provata dall'utente il
+14/12/2026, con un nome di fornitore di fantasia. Formato vecchio: niente Box
+dell'offerta, niente Scontrino dell'energia.
+
+FORNITORE FITTIZIO DUE S.r.l.
+Fattura n. 0000/B/2026 del 04/12/2026
+
+Intestatario: LABORATORIO INVENTATO S.n.c.
+Partita IVA: 00000000000
+Codice POD: IT000E00000001
+
+Tipologia cliente: BTA ALTRI USI
+Potenza impegnata: 16,5 kW
+Potenza disponibile: 18,2 kW
+
+Periodo di fatturazione: Novembre 2026 (dal 01/11/2026 al 30/11/2026)
+
+---------------------------------------------------------------------
+RIEPILOGO
+---------------------------------------------------------------------
+Spesa per la materia energia                          490,04 €
+Spesa per il trasporto e la gestione del contatore    132,40 €
+Spesa per oneri di sistema                             66,30 €
+Imposte (accisa)                                        33,23 €
+Totale imponibile                                     721,97 €
+IVA 22% su 721,97 €                                    158,83 €
+TOTALE DA PAGARE                                      880,80 €
+
+Costo medio della bolletta (IVA inclusa): 0,2653 €/kWh
+
+---------------------------------------------------------------------
+DETTAGLIO SPESA PER LA MATERIA ENERGIA
+---------------------------------------------------------------------
+Quota energia F1 (perdite incluse)   1.850 kWh x 0,134000 €/kWh   247,90 €
+Quota energia F2 (perdite incluse)     820 kWh x 0,128500 €/kWh   105,37 €
+Quota energia F3 (perdite incluse)     650 kWh x 0,110200 €/kWh    71,63 €
+Quota fissa di vendita               1 mese x 18,00 €/mese        18,00 €
+Dispacciamento                       3.320 kWh x 0,014199 €/kWh   47,14 €
+Totale materia energia                                           490,04 €
+
+---------------------------------------------------------------------
+CONSUMI DEL PERIODO (energia attiva)
+---------------------------------------------------------------------
+F1 1.850 kWh    F2 820 kWh    F3 650 kWh    Totale 3.320 kWh
+
+Consumo annuo (ultimi 12 mesi): 38.300 kWh

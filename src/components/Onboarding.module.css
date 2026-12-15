@@ -31,6 +31,13 @@
   animation: fadeIn 0.4s ease both;
 }
 
+/* Su schermi stretti meno margine attorno alla scheda: a 360 px, con 2rem + 2.5rem per lato,
+   restavano 214 px e "Benvenuto" (234 px a 28 px) usciva dal riquadro */
+@media (max-width: 480px) {
+  .wrap { padding: 1rem; }
+  .card { padding: 1.5rem; }
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }

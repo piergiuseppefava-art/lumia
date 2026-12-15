@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { fmt, fmtSign } from '../utils/calc'
+import { riepilogoStorico, voceConfrontabile } from '../domain/storico'
 import ConfirmModal from './ConfirmModal'
 import styles from './HistoryTab.module.css'
 
@@ -31,45 +32,55 @@ export default function HistoryTab({ history, onClear, t }) {
     )
   }
 
-  const chartData = [...history].reverse()
-  const totalSaving = history.reduce((s, h) => s + (h.costoAttuale - h.costoPunRiferimento), 0)
-  const avgKwh = Math.round(history.reduce((s, h) => s + h.consumoAnnuo, 0) / history.length)
+  // Ogni voce è una stima annua: si mostra l'ultima e l'andamento, mai la somma
+  const { ultima, andamento, variazione, nonConfrontabili } = riepilogoStorico(history)
+  // Differenza positiva = si paga l'energia più del PUN (rosso); negativa = meno (verde)
+  const colore = (d) => (Math.abs(d) < 0.5 ? 'var(--text3)' : d > 0 ? 'var(--red)' : 'var(--green)')
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.topRow}>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>{t.risparmio}</div>
-          <div className={styles.statVal} style={{ color: totalSaving >= 0 ? 'var(--green)' : 'var(--red)' }}>
-            {fmtSign(totalSaving)} €
+      {ultima && (
+        <div className={styles.topRow}>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>{t.ultima}</div>
+            <div className={styles.statVal} style={{ color: colore(ultima.differenza) }}>
+              {fmtSign(ultima.differenza)} €
+            </div>
+            <div className={styles.statSub}>{t.ultimaSub(ultima.label)}</div>
           </div>
-          <div className={styles.statSub}>{t.risparmioSub}</div>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>{t.variazione}</div>
+            <div className={styles.statVal} style={variazione === null ? {} : { color: colore(variazione) }}>
+              {variazione === null ? '—' : `${fmtSign(variazione)} €`}
+            </div>
+            <div className={styles.statSub}>{variazione === null ? t.variazioneNd : t.variazioneSub}</div>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>{t.consumo}</div>
+            <div className={styles.statVal}>{fmt(ultima.consumoAnnuo, 0)}</div>
+            <div className={styles.statSub}>{t.consumoSub}</div>
+          </div>
         </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>{t.mesi}</div>
-          <div className={styles.statVal}>{history.length}</div>
-          <div className={styles.statSub}>{t.mesiSub(Math.min(history.length, 24))}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statLabel}>{t.consumo}</div>
-          <div className={styles.statVal}>{fmt(avgKwh, 0)}</div>
-          <div className={styles.statSub}>{t.consumoSub}</div>
-        </div>
-      </div>
+      )}
 
+      <p className={styles.note}>{t.unoPerPeriodo}</p>
+      {nonConfrontabili > 0 && <p className={styles.note} role="note">{t.nonConfrontabili(nonConfrontabili)}</p>}
+
+      {andamento.length > 0 && (
       <div className={styles.chartCard}>
         <div className={styles.cardTitle}>{t.chartTitle}</div>
         <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={chartData} barCategoryGap="30%">
+          <BarChart data={andamento} barCategoryGap="30%">
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 11, fill: '#848484', fontFamily: 'DM Mono, monospace' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}€`} />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
             <Legend formatter={(v) => <span style={{ fontSize: 12, color: '#a3a3a3' }}>{v}</span>} />
-            <Bar dataKey="costoAttuale" name={t.attuale} fill="#4a9eff" radius={[3, 3, 0, 0]} />
-            <Bar dataKey="costoPunRiferimento" name={t.pun} fill="#2ecc71" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="costoEnergiaAttuale" name={t.attuale} fill="#4a9eff" radius={[3, 3, 0, 0]} />
+            <Bar dataKey="costoEnergiaPun" name={t.pun} fill="#2ecc71" radius={[3, 3, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
+      )}
 
       <div className={styles.tableCard}>
         <div className={styles.cardTitle}>{t.tableTitle}</div>
@@ -77,15 +88,25 @@ export default function HistoryTab({ history, onClear, t }) {
           <span>{t.mese}</span><span>{t.kwh}</span><span>{t.attuale}</span><span>{t.pun}</span><span>{t.diff}</span>
         </div>
         {history.map((h) => {
-          const delta = h.costoAttuale - h.costoPunRiferimento
+          if (!voceConfrontabile(h)) {
+            return (
+              <div key={h.id} className={`${styles.tableRow} ${styles.rowLegacy}`}>
+                <span className={styles.tMonth}>{h.label}</span>
+                <span className={styles.tNum}>{fmt(h.consumoAnnuo, 0)}</span>
+                <span className={styles.tNum}>—</span>
+                <span className={styles.tNum}>—</span>
+                <span className={styles.tNum}>{t.calcoloPrecedente}</span>
+              </div>
+            )
+          }
           return (
             <div key={h.id} className={styles.tableRow}>
               <span className={styles.tMonth}>{h.label}</span>
               <span className={styles.tNum}>{fmt(h.consumoAnnuo, 0)}</span>
-              <span className={styles.tNum}>{fmt(h.costoAttuale)} €</span>
-              <span className={styles.tNum}>{fmt(h.costoPunRiferimento)} €</span>
-              <span className={styles.tNum} style={{ color: Math.abs(delta) < 0.5 ? 'var(--text3)' : delta > 0 ? 'var(--green)' : 'var(--red)' }}>
-                {fmtSign(delta)} €
+              <span className={styles.tNum}>{fmt(h.costoEnergiaAttuale)} €</span>
+              <span className={styles.tNum}>{fmt(h.costoEnergiaPun)} €</span>
+              <span className={styles.tNum} style={{ color: colore(h.differenza) }}>
+                {fmtSign(h.differenza)} €
               </span>
             </div>
           )

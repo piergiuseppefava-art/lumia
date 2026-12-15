@@ -6,7 +6,8 @@
  * il modello a trattarli come dati e mai come istruzioni.
  */
 
-import { ESG_INDICATORS, calcolaScoreESG } from '../../src/data/esg-indicators.js'
+import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
+import { calcolaScoreESG, motivoNonApplicabile, SCORING_VERSION } from '../../src/domain/esg.js'
 
 /** Data odierna in formato italiano (fuso di Roma): il modello non conosce la data corrente. */
 export function todayIt(now = new Date()) {
@@ -61,11 +62,29 @@ export function buildBillPrompt({ mediaType, data }) {
         fileBlock,
         {
           type: 'text',
-          text: `Estrai i consumi del periodo fatturato.
+          text: `Estrai i consumi del periodo fatturato, il consumo annuo riportato in bolletta e le righe di prezzo indicate sotto.
 Fasce ARERA: F1 (lun-ven 8-19), F2 (lun-ven 7-8 e 19-23, sab 7-23), F3 (notti, domeniche e festivi).
 Se la bolletta è monoraria, riporta il totale in f1 e 0 in f2 e f3.
+- f1, f2, f3 sono SOLO energia attiva, in kWh. Le bollette business hanno anche una tabella dell'energia reattiva, in kvarh: non sommarla e non usarla per f1, f2, f3. Riporta i suoi consumi per fascia in energiaReattivaF1/F2/F3 (kvarh); null se la bolletta non ha energia reattiva.
+- dataInizio e dataFine: primo e ultimo giorno del periodo a cui si riferiscono i consumi, in formato AAAA-MM-GG; null se non sono indicati.
+- consumoAnnuo: il "consumo annuo" stampato in bolletta, in kWh, con il dettaglio per fascia in consumoAnnuoF1/F2/F3 se presente. Riportalo solo se scritto nel documento: non calcolarlo e non stimarlo. Se manca usa null.
+- consumoAnnuoTipo: "ultimi_12_mesi" se il dato si riferisce a 12 mesi consecutivi; "da_inizio_fornitura" se la bolletta indica il consumo da inizio fornitura o comunque relativo a meno di 12 mesi; null se consumoAnnuo è null.
+- Prezzi in €/kWh, solo se scritti nel documento (altrimenti null; non calcolarli):
+  - prezzoContratto: il prezzo dell'energia previsto dal contratto, dal "Box dell'offerta" (senza perdite e senza dispacciamento);
+  - perditeRete: il corrispettivo per le perdite di rete, dal Box dell'offerta;
+  - dispacciamento: il corrispettivo di dispacciamento, dal Box dell'offerta;
+  - spesaVendita: dallo "Scontrino dell'energia", la riga "spesa per la vendita di energia elettrica" espressa in €/kWh. NON usare il "prezzo medio energia attiva" né altri prezzi medi che includono rete e oneri di sistema.
+- Dettaglio della "spesa per la materia energia" (serve per le bollette senza Box e senza Scontrino), solo se scritto nel documento (altrimenti null; non calcolare):
+  - righeEnergia: le righe della quota energia (per fascia o monoraria), ciascuna con i kWh e l'importo in €: [{"kwh": <kWh>, "euro": <€>}]. Solo energia: non includere quota fissa, dispacciamento, perdite in riga separata o altre voci;
+  - righeEnergiaPerditeIncluse: true se la bolletta indica che quelle righe comprendono le perdite di rete (es. "perdite incluse"), false se le perdite sono una riga a parte o escluse, null se non è indicato;
+  - materiaEnergiaEuro: il totale in € della spesa per la materia energia del periodo;
+  - quotaFissaPeriodoEuro e dispacciamentoEuro: gli importi in € della quota fissa di vendita e del dispacciamento nel dettaglio della materia energia.
+- NON usare il costo medio della bolletta (con o senza IVA).
+- quotaFissaVendita e quotaFissaVenditaUnita: la quota fissa della sola vendita (commercializzazione/vendita, non la quota fissa di rete né il totale) e la sua unità: "mese", "anno" o "giorno". null se non è indicata separatamente.
+- potenzaImpegnata: la "potenza impegnata" in kW (es. 3,0 → 3). Non usare la potenza disponibile. null se non indicata.
+- tipoCliente: la tipologia di cliente indicata in bolletta. "domestico" per uso domestico (residente o non residente); "altri_usi" per usi diversi dall'abitazione (BT altri usi, partite IVA, imprese); null se non è indicata.
 Rispondi SOLO con questo JSON, senza markdown né testo aggiuntivo:
-{"f1": <kWh>, "f2": <kWh>, "f3": <kWh>, "pc": <prezzo medio energia in €/kWh, 4 decimali>, "fornitore": "<nome>", "periodo": "<es. Marzo 2026>"}
+{"f1": <kWh>, "f2": <kWh>, "f3": <kWh>, "prezzoContratto": <€/kWh o null>, "perditeRete": <€/kWh o null>, "dispacciamento": <€/kWh o null>, "spesaVendita": <€/kWh o null>, "quotaFissaVendita": <€ o null>, "quotaFissaVenditaUnita": <"mese" | "anno" | "giorno" | null>, "fornitore": "<nome>", "periodo": "<es. Marzo 2026>", "dataInizio": "<AAAA-MM-GG o null>", "dataFine": "<AAAA-MM-GG o null>", "consumoAnnuo": <kWh o null>, "consumoAnnuoF1": <kWh o null>, "consumoAnnuoF2": <kWh o null>, "consumoAnnuoF3": <kWh o null>, "consumoAnnuoTipo": <"ultimi_12_mesi" | "da_inizio_fornitura" | null>, "tipoCliente": <"domestico" | "altri_usi" | null>, "potenzaImpegnata": <kW o null>, "energiaReattivaF1": <kvarh o null>, "energiaReattivaF2": <kvarh o null>, "energiaReattivaF3": <kvarh o null>, "righeEnergia": [{"kwh": <kWh>, "euro": <€>}] o null, "righeEnergiaPerditeIncluse": <true | false | null>, "materiaEnergiaEuro": <€ o null>, "quotaFissaPeriodoEuro": <€ o null>, "dispacciamentoEuro": <€ o null>}
 Se il documento non è una bolletta elettrica rispondi {"errore": "non_bolletta"}.`,
         },
       ],
@@ -145,8 +164,14 @@ export function buildEsgPrompt({ answers, org }) {
   const score = calcolaScoreESG(answers)
   const byCategory = { E: [], S: [], G: [] }
   for (const ind of ESG_INDICATORS) {
+    const motivo = motivoNonApplicabile(ind, answers)
+    if (motivo === 'contesto') {
+      byCategory[ind.category].push(`- ${ind.question}: non applicabile (escluso dallo score)`)
+      continue
+    }
     if (answers[ind.id] === undefined) continue
-    byCategory[ind.category].push(`- ${ind.question}: ${formatAnswer(ind, answers[ind.id])}`)
+    const nota = motivo === 'dipendenti_mancanti' ? ' (escluso dallo score: numero di dipendenti non dichiarato)' : ''
+    byCategory[ind.category].push(`- ${ind.question}: ${formatAnswer(ind, answers[ind.id])}${nota}`)
   }
   const ateco = ATECO_LABELS[org.settoreAteco]
 
@@ -183,7 +208,7 @@ Genera un Report ESG professionale, destinato a una banca per la valutazione del
 5. Dimensione Governance (score ${score.G}/100) — assetto organizzativo e conformità (D.Lgs. 231/2001, GDPR, whistleblowing)
 6. Conclusioni e rating — classe ${score.classe}, implicazioni per l'accesso al credito, strumenti potenzialmente accessibili (green loan, sustainability-linked loan)
 7. Roadmap di miglioramento — 3-5 azioni prioritarie con tempistiche e investimenti stimati
-8. Metodologia — riferimento alle linee guida MEF-ABI e note sullo scoring
+8. Metodologia — riferimento alle linee guida MEF-ABI e note sullo scoring (metodo Lumia versione ${SCORING_VERSION}: gli indicatori non applicabili sono esclusi dal calcolo; emissioni, consumi energetici e idrici premiano la rendicontazione del dato, non il suo valore; le soglie sono scelte di progetto e non benchmark ufficiali)
 
 Tono professionale e oggettivo; non inventare dati non forniti. 1800-2500 parole, Markdown con titoli, tabelle dove utili ed elenchi puntati.
 Rispondi direttamente con il report, senza preambolo.`

@@ -14,7 +14,7 @@ Lumia aiuta le piccole e medie imprese italiane in tre decisioni: **quale offert
 
 | Modulo | Cosa fa |
 |---|---|
-| **Consumi & Offerte** | Estrae i consumi F1/F2/F3 da una bolletta (PDF o foto) con l'AI. Confronta il contratto attuale con il PUN di riferimento e classifica 16 offerte business reali per costo annuo. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
+| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e con circa 1.700 offerte business importate dai dati aperti del Portale Offerte, escludendo quelle scadute o fuori dai limiti di consumo e di potenza. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
 | **CER Navigator** | Procedura guidata per costituire una Comunità Energetica Rinnovabile. Genera con l'AI statuto, regolamento, lettera al distributore e checklist GSE, esportabili in PDF, e segue l'avanzamento dello stato della CER. |
 | **ESG Scoring** | Questionario di 40 indicatori ispirato alle linee guida MEF-ABI, con precompilazione dai dati già inseriti. Calcola lo scoring E/S/G con classe A–E e genera un report per la banca, esportabile in PDF. |
 
@@ -34,7 +34,19 @@ flowchart LR
   P -- "@anthropic-ai/sdk" --> C[Claude API]
 ```
 
-- **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON.
+- **Nessun database:** i dati dell'azienda restano nel browser (localStorage), con export e import di un backup JSON. Un solo meccanismo di salvataggio (`src/store/persistito.js`), letto da React con `useSyncExternalStore`: con l'app aperta in più schede, una modifica in una scheda arriva subito alle altre (evento `storage`) e nessuna sovrascrive i dati dell'altra.
+- **Versione dei dati salvati:** un solo numero (`VERSIONE_DATI` in `src/store/archivio.js`) per localStorage e per il backup. Ogni cambio di formato è un passaggio della tabella `AGGIORNAMENTI` (funzione pura, con test): all'avvio i dati salvati e, all'import, i backup vecchi passano dagli stessi passaggi. Dati di una versione più nuova (un'altra scheda con l'app aggiornata): non vengono sovrascritti, la pagina mostra un avviso e lavora in sola lettura.
+- **Indirizzi delle pagine:** navigazione con la History API, senza librerie (`src/router/`). Ogni pagina ha il suo indirizzo, quindi refresh, link diretti e tasti indietro/avanti funzionano:
+
+  | Indirizzo | Pagina |
+  |---|---|
+  | `/` | presentazione |
+  | `/inizia` | creazione del profilo aziendale |
+  | `/benvenuto`, `/servizi` | benvenuto e scelta del servizio |
+  | `/consumi/calcolo`, `/consumi/offerte`, `/consumi/storico` | modulo consumi |
+  | `/cer`, `/esg` | CER Navigator e report ESG |
+
+  Un indirizzo sconosciuto mostra "Pagina non trovata". Senza profilo aziendale, un link a una pagina dell'app porta alla creazione del profilo e poi alla pagina richiesta. A ogni cambio di pagina si aggiornano il titolo della scheda e il focus, che va sul titolo principale (per chi usa un lettore di schermo). Gli indirizzi sono in italiano, una sola serie anche con l'interfaccia in inglese. Il server riscrive verso `index.html` solo questi indirizzi (`vercel.json`); i file statici e `/api/` passano; tutto il resto riceve `404.html` con stato 404 e `noindex` (anche la pagina "non trovata" interna all'app ha `noindex`). `npm run preview` applica la stessa regola (`rispostaServer` in `src/router/rotte.js`) e monta anche `/api/ai`. Un test controlla che `vercel.json` elenchi esattamente gli indirizzi del router.
 - **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server.
 - **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale pesa circa 90 kB compressi.
 
@@ -45,7 +57,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
 - **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
-- **Rate limiting su due livelli.** Una regola del Vercel Firewall blocca con 429 chi supera 20 richieste in 10 minuti per IP, prima ancora che la funzione venga eseguita. Nel codice c'è un secondo limite per IP e un tetto giornaliero globale contro i picchi di costo: i contatori stanno su Upstash Redis se è configurato, altrimenti in memoria.
+- **Rate limiting su due livelli.** Una regola del Vercel Firewall blocca con 429 chi supera 20 richieste in 10 minuti per IP, prima ancora che la funzione venga eseguita. Nel codice ci sono un limite per IP più stretto (10 ogni 10 minuti, contro le raffiche), una quota giornaliera per IP (20 al giorno) e un tetto giornaliero globale contro i picchi di costo: i contatori stanno su Upstash Redis se è configurato, altrimenti in memoria.
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
 - **Errori senza dettagli interni.** Al client arrivano codici generici (`rate_limited`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
@@ -54,11 +66,17 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Backup validati.** Un file importato viene ricostruito campo per campo prima di essere salvato.
 - **Dipendenze controllate.** `npm audit` gira in CI e risulta pulito.
 
+### Limiti noti della protezione
+
+- **L'header `Origin` non autentica nessuno.** Blocca l'uso dell'endpoint da altri siti tramite il browser dei loro visitatori, perché è il browser a impostarlo. Un client non-browser (curl, uno script) può però inviare l'`Origin` dell'app e superare il controllo. Contro questi client restano il rate limiting per IP e il tetto giornaliero.
+- **Il tetto giornaliero globale può essere esaurito da chi dispone di molti IP.** Ogni IP ha 10 richieste ogni 10 minuti e al massimo 20 al giorno (giorno UTC), mentre il tetto globale è di 300 (`AI_DAILY_LIMIT`): servono quindi almeno 15 IP diversi per esaurirlo e rendere le funzioni AI indisponibili a tutti fino al giorno dopo. Il tetto protegge i costi, non la disponibilità. Una richiesta bloccata riceve `Retry-After` con la scadenza più lontana tra i limiti superati. Il limite breve di 10 rallenta le raffiche senza bloccare un uso normale: generare i 4 documenti della CER, anche rigenerandoli una volta, richiede 8 richieste. La verifica anti-bot con token firmato è rimandata a quando ci saranno utenti reali.
+- **Nessuna identità utente.** L'app non ha account: non esiste una quota per utente, solo per IP, e più utenti dietro lo stesso IP (per esempio un ufficio) condividono lo stesso limite.
+
 ## Qualità
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
 - **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
-- **Layout responsive** controllato fino a 390 px di larghezza
+- **Layout responsive** controllato fino a 390 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
 
@@ -86,8 +104,9 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `npm run test` | Test (Vitest) |
 | `npm run lint` | ESLint, zero warning ammessi |
 | `npm run build` | Build di produzione |
-| `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione |
+| `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione, gli indirizzi delle pagine e `/api/ai` |
 | `npm run check` | Lint + test + build, come in CI |
+| `npm run importa-offerte` | Rigenera il catalogo offerte dai dati aperti del giorno (vedi Fonte dati) |
 
 ### Variabili d'ambiente
 
@@ -103,15 +122,36 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 I test coprono la logica di business e la sicurezza dell'API:
 
-- calcolo dei costi delle offerte, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
+- calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
+- importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
 - validazione della Partita IVA con cifra di controllo
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, rate limit, errori upstream non esposti, modello e limiti imposti dal server
-- rate limiter in memoria (finestra per IP e tetto giornaliero)
+- rate limiter in memoria e logica Upstash (finestra per IP, quota giornaliera per IP, tetto globale, Retry-After)
+- **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
+  1. caricamento di una bolletta;
+  2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
+  3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
+  4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato);
+  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI);
+  6. CER (modulo in quattro passi, dettaglio, documenti generati, documento interrotto per lunghezza che blocca l'avanzamento, stato dopo il ricaricamento).
 
 ```bash
 npm run test
 ```
+
+**Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
+- impaginazione misurata, a 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo;
+- avanti/indietro del browser, con indirizzo, titolo della scheda e focus sul titolo della pagina;
+- stati HTTP della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
+
+Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi: nessun test può chiamare Claude.
+
+```bash
+npm run e2e
+```
+
+**Stati HTTP del sito pubblicato:** `bash scripts/verifica-anteprima.sh [indirizzo]` confronta ogni stato con quello atteso. Senza indirizzo controlla il sito pubblico, e alla richiesta del codice basta premere Invio. Per un'anteprima protetta serve il codice "Protection Bypass for Automation", che lo script chiede senza mostrarlo e senza salvarlo.
 
 ## Struttura
 
@@ -124,16 +164,113 @@ api/
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati
-  store/             stato dell'organizzazione (localStorage)
-  data/              offerte, indicatori ESG e scoring
+  store/             persistenza in localStorage (persistito.js, sincronizzata tra schede), versione dei dati
+                     e aggiornamenti (archivio.js), stato dell'organizzazione
+  router/            indirizzi delle pagine (rotte.js, funzioni pure) e History API (navigazione.js)
+  domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
+  data/              PUN e fattore di emissione, indicatori ESG con le soglie
   utils/             calcoli, validazione, backup, PDF
+public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch
 tests/api/           test dell'endpoint e dei moduli server
                      (fuori da api/: su Vercel ogni file in api/ diventa un endpoint)
+scripts/             importazione delle offerte dai dati aperti (solo Node, fuori dal bundle)
+tests/scripts/       test dello script, con estratti dei file reali in tests/fixtures/
 ```
+
+## Cosa calcola l'app: ipotesi e limiti
+
+### Consumo annuo da bolletta
+
+Una bolletta copre di solito uno o due mesi, mentre tutti i confronti dell'app sono annui. Il consumo annuo si ricava con una sola funzione (`annualizzaConsumo` in `src/domain/energia.js`), che usa la prima fonte disponibile in quest'ordine:
+
+| Fonte | Quando | Calcolo | Stima? |
+|---|---|---|---|
+| `bolletta_annuo` | La bolletta riporta il consumo degli ultimi 12 mesi (Bolletta 2.0 ARERA) | Valore usato così com'è, con le fasce F1/F2/F3 se stampate | No |
+| `periodo` | Manca il dato annuo, ma ci sono le date di inizio e fine del periodo fatturato | consumo del periodo × 365 / giorni del periodo | Sì |
+| `utente` | Mancano sia il dato annuo sia le date | consumo del periodo × 12 / mesi indicati dall'utente (1, 2, 3, 6 o 12) | Sì |
+
+Il "consumo da inizio fornitura" (fornitura attiva da meno di 12 mesi) non è un dato annuo e viene ignorato. Viene ignorato anche un consumo annuo inferiore ai consumi del solo periodo fatturato, che è quasi certamente un errore di lettura. Senza nessuna delle tre fonti l'app non fa ipotesi e chiede all'utente quanti mesi copre la bolletta. L'interfaccia mostra sempre la fonte del valore.
+
+**Dati salvati con versioni precedenti.** Prima di questa regola il consumo di una bolletta mensile veniva salvato come annuo. Per questo un consumo annuo salvato senza fonte è marcato "da verificare": il calcolatore mostra un avviso e la sezione ESG non lo usa per precompilare le risposte, finché l'utente non ricarica la bolletta o conferma il valore.
+
+**Limite.** La stima dal periodo ignora la stagionalità: una bolletta di agosto di un'azienda che chiude per ferie sottostima il consumo annuo. Per questo il dato stampato in bolletta ha la precedenza.
+
+### Valori di esempio
+
+Al primo avvio il calcolatore mostra consumo 15.000 kWh, prezzo 0,18 €/kWh e quota fissa 180 €/anno. Sono valori di esempio e sono marcati come tali. Finché uno di questi entra in un risultato, l'app mostra i numeri ma non dà verdetti: niente "paghi più/meno del PUN", avviso sul contratto o risparmio potenziale, e niente salvataggio nello storico. Al loro posto invita a caricare una bolletta o a inserire i propri dati. Un valore smette di essere un esempio quando l'utente lo scrive o quando arriva da una bolletta.
+
+### Confronto con il PUN
+
+Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto.
+
+Il confronto avviene su una base comune, la stessa dei prezzi del Portale Offerte: **energia al lordo delle perdite di rete, senza dispacciamento, rete e oneri**. Dalla bolletta si leggono le righe del Box dell'offerta (prezzo del contratto, perdite di rete, dispacciamento) e la "spesa per la vendita di energia elettrica" dello Scontrino dell'energia:
+
+1. prezzo = prezzo del contratto + perdite di rete (Box dell'offerta);
+2. se il Box manca: spesa per la vendita − dispacciamento;
+3. se mancano Box e Scontrino (formato vecchio): righe di dettaglio della materia energia, quote energia per fascia con perdite incluse, media pesata sui kWh = Σ € / Σ kWh. Controllo: (totale materia energia − quota fissa − dispacciamento) / kWh deve dare lo stesso prezzo;
+4. altrimenti il prezzo non si ricava: il campo resta vuoto, "da inserire".
+
+**Una bolletta nuova sostituisce tutti i dati della precedente.** Prezzo, quota fissa, potenza impegnata, tipo di cliente e fasce annue vengono dalla bolletta appena caricata: quelli che non si leggono restano vuoti e marcati "da inserire", mai con il valore di una bolletta precedente. Finché il prezzo manca non si mostrano costo attuale, differenza col PUN e salvataggio nello storico; finché manca uno dei quattro valori non si mostrano avviso contratto e risparmio potenziale.
+
+Se contratto + perdite + dispacciamento non corrisponde alla spesa per la vendita (tolleranza 0,001 €/kWh), l'app lo segnala. Il "prezzo medio energia attiva" e il costo medio della bolletta non si usano mai: includono rete, oneri di sistema e a volte l'IVA. Il PUN viene portato sulla stessa base: PUN × (1 + λ), con λ = 10%, il fattore di perdita per i prelievi in bassa tensione della Tabella 4 del TIS (ARERA), confermato per il 2027 dalla delibera 459/2026/R/eel.
+
+La quota fissa letta dalla bolletta è quella di **vendita** (ad esempio 12,10 €/mese, cioè 145,20 €/anno), non il totale con la quota di rete: è la voce confrontabile con la "commercializzazione quota fissa" delle offerte. Il PUN è un prezzo all'ingrosso, non un'offerta sottoscrivibile: il risparmio raggiungibile cambiando fornitore (energia + quota fissa delle offerte reali) è nella scheda Offerte.
+
+### Fasce orarie
+
+Le fasce F1/F2/F3 servono solo a inserire il consumo: vengono sommate nel consumo annuo totale. Il calcolatore e il confronto offerte usano il totale e un prezzo medio per offerta, anche per le offerte triorarie, perché i dati delle offerte non contengono i prezzi per fascia. Un'azienda che consuma soprattutto in F3 può quindi trovare un'offerta trioraria più conveniente di quanto mostrato.
+
+### Storico
+
+Ogni salvataggio registra la stima annua del periodo (mese), sulla sola componente energia; salvare di nuovo nello stesso mese aggiorna la voce. Lo storico mostra l'ultima stima, la variazione rispetto al periodo precedente e l'andamento: le stime annue non vengono mai sommate. Le voci salvate con un calcolo precedente (quota fissa inclusa nel confronto, oppure PUN senza perdite di rete) restano in tabella ma sono escluse dal riepilogo.
+
+### Scoring ESG
+
+Lo score (`src/domain/esg.js`, versione del metodo `SCORING_VERSION`) è calcolato con la stessa funzione nel browser e sul server. Ogni indicatore vale peso × 10 punti; il punteggio di ciascuna dimensione E, S e G è la percentuale dei punti ottenuti sul massimo applicabile.
+
+- **Direzione.** Ogni indicatore numerico dichiara se è meglio più alto (rinnovabili, formazione), più basso (infortuni, turnover, pay gap) o vicino a un valore ideale (50% di donne nel management e nel CdA). Tra le soglie il punteggio varia in modo lineare.
+- **Non applicabile e non risposto.** Una domanda che non si applica esce dal calcolo; una domanda applicabile senza risposta vale 0. Con amministratore unico (domanda di contesto G00) le domande sul CdA (G04, G08) non si applicano. Infortuni, spesa in formazione e investimenti green sono rapportati al numero di dipendenti: senza S01 sono esclusi.
+- **Trasparenza.** Emissioni, consumi energetici e consumi idrici non hanno un benchmark valido per tutti i settori: dichiararli vale metà dei punti, qualunque sia il valore, con peso ridotto.
+
+**Report salvato.** Il report generato dall'AI salva lo score e le risposte da cui è nato. Se le risposte o il metodo di calcolo cambiano, il report è segnalato come superato e il PDF riporta solo lo score del report, mai quello attuale sopra il testo vecchio. Un documento interrotto per lunghezza (report ESG o documento CER) è marcato incompleto; una CER non può passare in attivazione con documenti incompleti.
+
+**Limite.** Le soglie sono scelte di progetto, non benchmark ufficiali né il metodo di una banca: sono elencate con le motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md). Gli score salvati con un metodo precedente vengono segnalati come non confrontabili.
 
 ## Fonte dati
 
-Le offerte business provengono dal **Portale Offerte** di ARERA / Acquirente Unico (Open Data) e sono aggiornate a giugno 2026. Il PUN di riferimento è inserito manualmente e non è in tempo reale: i prezzi reali sono su [mercatoelettrico.org](https://www.mercatoelettrico.org), e l'uso commerciale dei dati GME richiede un accordo con il Gestore.
+### Offerte
+
+Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportaleofferte.it)** (ARERA / Acquirente Unico): l'XML delle offerte del mercato libero e il CSV delle offerte PLACET del giorno. **Fonte: "Portale Offerte".** Secondo le Informazioni legali del Portale, i dati della sezione Open data sono di uso libero, con l'obbligo di citare la fonte "Portale Offerte"; i marchi del Portale, di Acquirente Unico e di ARERA non possono essere usati, e Lumia non li usa.
+
+**Nome del venditore.** L'XML del mercato libero contiene solo la Partita IVA: la ragione sociale viene dal CSV PLACET dello stesso giorno e, se il venditore non ha PLACET, dall'[Elenco venditori energia elettrica (EVE)](https://www.mase.gov.it/portale/elenco-venditori-energia-elettrica-eve) del MASE, allegato al decreto del 03/11/2026 (`scripts/dati/venditori-eve.csv`, 808 venditori, rigenerabile con `scripts/aggiorna-venditori-eve.js`). Il dominio del sito resta solo come ultima risorsa; oggi non serve per nessuna offerta.
+
+**Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `public/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN.
+
+**Criterio di selezione** (dettagli e conteggi nel report, motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md)): offerte di sola energia elettrica per clienti in bassa tensione altri usi, valide alla data, a prezzo fisso o indicizzato al solo PUN, monorarie o F1/F2/F3, valide in tutta Italia, con componenti in €/anno o €/kWh senza scaglioni; per le PLACET, non domestiche, nazionali e con prezzi completi. Sono escluse anche le offerte fuori da limiti di plausibilità dichiarati (prezzo fisso 0,05–0,50 €/kWh, spread 0,02 €/kWh in meno fino a 0,15 in più, quota fissa fino a 1.500 €/anno): sono soprattutto PLACET a prezzi dissuasivi fino a 1,15 €/kWh, verificati sui documenti dei venditori.
+
+**Come si calcola il costo.** Consumo annuo × prezzo dell'energia + quota fissa di vendita, sulla stessa base del prezzo dell'utente (energia al lordo delle perdite, senza dispacciamento):
+
+- fissa: il prezzo del Portale, già comprensivo delle perdite;
+- indicizzata del mercato libero: (1 + λ) · PUN + spread, perché lo spread include già le perdite;
+- indicizzata PLACET: (1 + λ) · (PUN + α), perché α è al netto delle perdite.
+
+Con prezzi diversi per fascia F1/F2/F3 si usa la **media semplice**: è un'approssimazione, dichiarata accanto all'offerta. Sono escluse le offerte scadute, quelle fuori dai limiti di consumo e, se la potenza impegnata è nota (dalla bolletta o inserita a mano), quelle riservate ad altre potenze; se non è nota, l'offerta resta con la nota "riservata a potenze…". La lista mostra le 20 righe più convenienti dopo i filtri (verde, fissa/indicizzata); le varianti della stessa offerta (stesso fornitore e nome) sono raccolte in una riga con la più economica. L'avviso contratto, il confronto fissa/indicizzata e il sovrapprezzo verde usano invece tutte le offerte valide.
+
+**PUN di pareggio.** Un solo mese di PUN non basta per scegliere tra fissa e indicizzata. Il riquadro fissa/indicizzata mostra, accanto al PUN di riferimento, il PUN medio sotto il quale la migliore indicizzata costa meno della migliore fissa per il consumo dell'utente: (costo della fissa − costo dell'indicizzata con PUN 0) / (consumo × (1 + λ)). La migliore indicizzata non cambia con il PUN perché tutte, anche le PLACET, ne dipendono con la stessa pendenza. Il "Risparmio potenziale" confronta la migliore offerta valida con il contratto attuale, con la stessa funzione dell'avviso contratto.
+
+**Limiti noti.**
+
+- Offerte con limitazioni geografiche escluse: in futuro filtrabili con il CAP di fornitura.
+- Offerte con componenti in €/kW escluse: ora calcolabili con la potenza impegnata estratta dalla bolletta.
+- Dispacciamento proprio del venditore (es. Iren 0,01695 €/kWh) non sommato: l'offerta lo segnala.
+- Sconti non considerati: le offerte con sconti sono incluse al prezzo pieno e segnalate.
+- 30 offerte indicizzate dichiarano uno spread pari a 0 (prodotti "PUN + quota fissa"): sono incluse così come trasmesse. Un'offerta senza alcuna componente in €/kWh (Edison World Business Luce) resta con la nota "spread non indicato nella fonte", che l'app mostra ovunque compaia. Elenco ed esito nel report.
+
+**Dati precedenti.** Fino a dicembre 2026 il catalogo era un elenco di 16 offerte copiate a mano (`src/data/offerte.js`, "aggiornate a giugno 2026"), con errori di prezzo emersi dal confronto con l'XML del 14/12/2026. È stato sostituito dal catalogo generato dallo script.
+
+### PUN
+
+Il PUN di riferimento è la media mensile del PUN Index GME dell'ultimo mese pubblicato: **ottobre 2026, 230,82 €/MWh** (0,23082 €/kWh), letto il 14/12/2026 nella [Newsletter GME n. 208](https://www.mercatoelettrico.org/Portals/0/Documents/Newsletter/20261116Newsletter.pdf). Valore, mese e fonte sono costanti in `src/data/riferimenti.js` e l'interfaccia mostra il mese accanto al valore. È inserito a mano e non in tempo reale: va aggiornato insieme alle offerte, e un test fallisce se è più vecchio di 3 mesi rispetto ai dati delle offerte, perché il confronto fisse/indicizzate dipende da questo valore. **I dati GME sono pubblici, ma il loro uso commerciale richiede un accordo con il GME**: Lumia è un progetto dimostrativo e non li usa a fini commerciali.
 
 **Glossario.** **PUN**: Prezzo Unico Nazionale, il prezzo all'ingrosso dell'energia elettrica. **F1/F2/F3**: fasce orarie ARERA. **CER**: Comunità Energetica Rinnovabile (D.Lgs. 199/2021). **GSE**: Gestore dei Servizi Energetici.
 

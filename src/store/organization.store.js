@@ -2,9 +2,13 @@
  * Organization Store
  * Stato globale dell'organizzazione loggata.
  * Tutti e tre i moduli (Consumi & Offerte, CER Navigator, ESG) leggono da qui.
+ *
+ * Persistenza e sincronizzazione tra schede: creaValorePersistito (./persistito.js).
+ * I componenti lo leggono con useOrganization (useSyncExternalStore).
  */
 
-import { useEffect, useState } from 'react'
+import { aggiornaConsumoDichiarato } from '../domain/energia'
+import { creaValorePersistito, useValorePersistito } from './persistito'
 
 const STORAGE_KEY = 'eb_organization'
 
@@ -20,6 +24,8 @@ const DEFAULT_ORG = {
   bollette: [],
   contrattoAttuale: null,
   consumoAnnuoDichiarato: null,
+  fonteConsumoAnnuo: null,     // 'bolletta_annuo' | 'periodo' | 'utente' | 'manuale'
+  consumoDaVerificare: false,  // true per i valori salvati prima che esistesse la fonte
 
   // Modulo CER Navigator
   cerAssociate: [],
@@ -28,7 +34,7 @@ const DEFAULT_ORG = {
   esg: {
     risposte: {},          // { indicatorId: value }
     score: null,           // { E: 75, S: 60, G: 80, total: 72, classe: 'B' }
-    ultimoReport: null,    // { content, generatedAt }
+    ultimoReport: null,    // vedi creaReportSalvato (src/domain/esg-report.js): testo, score e risposte usati
     storico: [],           // [{ score, date }]
   },
 
@@ -37,52 +43,31 @@ const DEFAULT_ORG = {
   updatedAt: null,
 }
 
+/**
+ * Completa le sezioni mancanti con i valori iniziali. Gli aggiornamenti di formato tra
+ * versioni sono in archivio.js (AGGIORNAMENTI), eseguiti all'avvio prima di leggere i dati.
+ */
+function completaOrganizzazione(parsed) {
+  return {
+    ...structuredClone(DEFAULT_ORG),
+    ...parsed,
+    esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
+  }
+}
+
 class OrganizationStore {
-  constructor() {
-    this.listeners = new Set()
-    this.state = this._load()
+  constructor(opzioni) {
+    this.persistito = creaValorePersistito(STORAGE_KEY, { iniziale: DEFAULT_ORG, leggi: completaOrganizzazione, ...opzioni })
+    // Funzioni stabili: useSyncExternalStore le riceve così come sono
+    this.subscribe = this.persistito.subscribe
+    this.get = this.persistito.get
   }
 
-  _load() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (!stored) return structuredClone(DEFAULT_ORG)
-      const parsed = JSON.parse(stored)
-      // Migrazione: i salvataggi più vecchi non hanno tutte le sezioni
-      return {
-        ...structuredClone(DEFAULT_ORG),
-        ...parsed,
-        esg: { ...structuredClone(DEFAULT_ORG.esg), ...(parsed.esg ?? {}) },
-      }
-    } catch {
-      return structuredClone(DEFAULT_ORG)
-    }
-  }
-
-  _save() {
-    this.state = { ...this.state, updatedAt: new Date().toISOString() }
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state))
-    } catch (err) {
-      console.warn('[store] impossibile salvare su localStorage', err)
-    }
-    this._notify()
-  }
-
-  _notify() {
-    this.listeners.forEach(fn => fn(this.state))
-  }
-
-  subscribe(fn) {
-    this.listeners.add(fn)
-    return () => this.listeners.delete(fn)
-  }
-
-  get() { return this.state }
+  /** Stato corrente: sempre l'ultimo salvato, anche se scritto da un'altra scheda. */
+  get state() { return this.persistito.get() }
 
   update(patch) {
-    this.state = { ...this.state, ...patch }
-    this._save()
+    this.persistito.set({ ...this.state, ...patch, updatedAt: new Date().toISOString() })
   }
 
   setIdentita({ nome, partitaIva, settoreAteco, numeroDipendenti }) {
@@ -100,8 +85,9 @@ class OrganizationStore {
     })
   }
 
-  setConsumoAnnuoDichiarato(kwh) {
-    this.update({ consumoAnnuoDichiarato: kwh })
+  /** evento: vedi aggiornaConsumoDichiarato in src/domain/energia.js */
+  aggiornaConsumoAnnuo(evento) {
+    this.update(aggiornaConsumoDichiarato(this.state, evento))
   }
 
   // CER NAVIGATOR
@@ -146,11 +132,12 @@ class OrganizationStore {
     })
   }
 
-  saveCERDocument(cerId, docType, content) {
+  saveCERDocument(cerId, docType, content, { incompleto = false } = {}) {
+    const doc = { content, generatedAt: new Date().toISOString(), incompleto }
     this.update({
       cerAssociate: this.state.cerAssociate.map(c =>
         c.id === cerId
-          ? { ...c, documentiGenerati: { ...c.documentiGenerati, [docType]: { content, generatedAt: new Date().toISOString() } } }
+          ? { ...c, documentiGenerati: { ...c.documentiGenerati, [docType]: doc } }
           : c
       ),
     })
@@ -186,11 +173,12 @@ class OrganizationStore {
     })
   }
 
-  setESGReport(content) {
+  /** report: creato con creaReportSalvato, così porta con sé score e risposte da cui è nato */
+  setESGReport(report) {
     this.update({
       esg: {
         ...this.state.esg,
-        ultimoReport: { content, generatedAt: new Date().toISOString() },
+        ultimoReport: report,
       },
     })
   }
@@ -202,13 +190,7 @@ class OrganizationStore {
   }
 
   reset() {
-    this.state = structuredClone(DEFAULT_ORG)
-    try {
-      localStorage.removeItem(STORAGE_KEY)
-    } catch {
-      // storage non disponibile: lo stato in memoria è comunque azzerato
-    }
-    this._notify()
+    this.persistito.rimuovi()
   }
 
   _generateId() {
@@ -216,12 +198,15 @@ class OrganizationStore {
   }
 }
 
-const store = new OrganizationStore()
+/** Uno store; `storage` e `finestra` si sostituiscono solo nei test. */
+export function creaOrganizationStore(opzioni = {}) {
+  return new OrganizationStore(opzioni)
+}
+
+const store = creaOrganizationStore()
 
 export function useOrganization() {
-  const [state, setState] = useState(store.get())
-  useEffect(() => store.subscribe(setState), [])
-  return [state, store]
+  return [useValorePersistito(store), store]
 }
 
 export default store
