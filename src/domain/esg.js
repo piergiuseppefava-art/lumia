@@ -6,7 +6,7 @@
  * accanto alla domanda; qui c'è solo il modo di applicarle.
  */
 
-import { ESG_INDICATORS } from '../data/esg-indicators.js'
+import { ESG_INDICATORS, DOMANDA_DI_CONTESTO } from '../data/esg-indicators.js'
 
 /**
  * Versione del metodo di calcolo. Va incrementata ogni volta che cambiano
@@ -110,16 +110,23 @@ export function calcolaScoreESG(risposte) {
   return { E, S, G, total, classe, scoringVersion: SCORING_VERSION }
 }
 
-/** Domande da compilare: esclude quelle che non si applicano all'organizzazione. */
-export function contaDomande(risposte) {
-  return ESG_INDICATORS.filter((ind) => motivoNonApplicabile(ind, risposte) !== 'contesto').length
+/**
+ * Indicatori da compilare: esclude quelli che non si applicano all'organizzazione e la
+ * domanda di contesto G00 (organo amministrativo), che non è un indicatore: decide solo
+ * quali altre domande si applicano. Così il conteggio è sui 40 indicatori dichiarati in home.
+ * S01 (dipendenti) invece è un indicatore, anche se non dà punti.
+ */
+function daContare(ind, risposte) {
+  return ind.id !== DOMANDA_DI_CONTESTO && motivoNonApplicabile(ind, risposte) !== 'contesto'
 }
 
-/** Risposte date alle domande da compilare. */
+export function contaDomande(risposte) {
+  return ESG_INDICATORS.filter((ind) => daContare(ind, risposte)).length
+}
+
+/** Risposte date agli indicatori da compilare. */
 export function contaRisposte(risposte) {
-  return ESG_INDICATORS.filter(
-    (ind) => isRisposta(risposte[ind.id]) && motivoNonApplicabile(ind, risposte) !== 'contesto',
-  ).length
+  return ESG_INDICATORS.filter((ind) => isRisposta(risposte[ind.id]) && daContare(ind, risposte)).length
 }
 
 /** Uno score è confrontabile con quelli attuali solo se calcolato con lo stesso metodo. */

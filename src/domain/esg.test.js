@@ -173,7 +173,15 @@ describe('conteggio delle risposte', () => {
 
   it('con amministratore unico le domande sul CdA non contano tra quelle da compilare', () => {
     expect(contaDomande({ G00: 'amministratore unico' })).toBe(contaDomande({}) - 2)
-    expect(contaRisposte({ G00: 'amministratore unico', G04: 30 })).toBe(1)
+    // G00 è la domanda di contesto e non conta (vedi sotto); G04 sul CdA non si applica
+    expect(contaRisposte({ G00: 'amministratore unico', G04: 30 })).toBe(0)
+  })
+
+  it('si contano i 40 indicatori, non la domanda di contesto sull\'organo amministrativo', () => {
+    // la home dice "40 indicatori ESG": lo schermo deve contare gli stessi
+    expect(contaDomande({})).toBe(40)
+    expect(contaRisposte({ G00: 'consiglio di amministrazione' })).toBe(0)
+    expect(contaDomande({ G00: 'consiglio di amministrazione' })).toBe(40)
   })
 })
 

@@ -26,6 +26,9 @@
  * Le soglie sono scelte di progetto, non benchmark ufficiali: vedi docs/DECISIONI.md.
  */
 
+/** La domanda di contesto: non è uno dei 40 indicatori, decide solo quali altre domande si applicano. */
+export const DOMANDA_DI_CONTESTO = 'G00'
+
 export const ESG_INDICATORS = [
   // ============================================
   // ENVIRONMENTAL (15 indicatori)
