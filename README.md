@@ -73,6 +73,21 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Il tetto giornaliero globale può essere esaurito da chi dispone di molti IP.** Ogni IP ha 10 richieste ogni 10 minuti e al massimo 20 al giorno (giorno UTC), mentre il tetto globale è di 300 (`AI_DAILY_LIMIT`): servono quindi almeno 15 IP diversi per esaurirlo e rendere le funzioni AI indisponibili a tutti fino al giorno dopo. Il tetto protegge i costi, non la disponibilità. Una richiesta bloccata riceve `Retry-After` con la scadenza più lontana tra i limiti superati. Il limite breve di 10 rallenta le raffiche senza bloccare un uso normale: generare i 4 documenti della CER, anche rigenerandoli una volta, richiede 8 richieste. La verifica anti-bot con token firmato è rimandata a quando ci saranno utenti reali.
 - **Nessuna identità utente.** L'app non ha account: non esiste una quota per utente, solo per IP, e più utenti dietro lo stesso IP (per esempio un ufficio) condividono lo stesso limite.
 
+### Log delle chiamate AI
+
+Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i metadati della chiamata. La bolletta, i dati dell'azienda, il testo generato e l'indirizzo IP non compaiono mai: un test lo verifica con dati riconoscibili (`tests/api/ai.test.js`).
+
+```json
+{"evento":"ai","task":"bill-extract","esito":"ok","stato":200,"durataMs":8421,"modello":"claude-sonnet-4-6","tokenInput":1834,"tokenOutput":412,"stopReason":"tool_use"}
+```
+
+- `task`: `bill-extract`, `cer-document` o `esg-report`; `null` se la richiesta non ne indica uno valido.
+- `esito`: `ok` oppure il codice d'errore restituito al client (`rate_limited`, `unreadable_bill`, `bill_truncated`, `refused`, `upstream_error`…); `eccezione` se la funzione si è interrotta per un errore imprevisto.
+- `stato`: lo stato HTTP della risposta. `durataMs`: tempo totale della richiesta, compresa l'attesa del modello.
+- `tokenInput`, `tokenOutput`: token fatturati da Anthropic, `null` se la richiesta non è arrivata al modello. `stopReason`: perché il modello si è fermato (`max_tokens` indica una risposta troncata).
+
+**Dove leggerli.** Nella dashboard di Vercel: progetto → **Logs**, filtro sulla funzione `/api/ai`, ricerca `"evento":"ai"`. Da terminale: `vercel logs <indirizzo del deployment>`. Contando le righe per `esito` si vede quanto spesso una bolletta non viene letta. Sommando `tokenInput` e `tokenOutput` si stima il costo per task. Nel browser non c'è nessuna analisi d'uso.
+
 ## Qualità
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100

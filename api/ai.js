@@ -39,7 +39,9 @@ function clientIp(req) {
   return String(header).split(',')[0].trim() || req.socket?.remoteAddress || 'unknown'
 }
 
-function send(res, status, body, extraHeaders = {}) {
+function send(res, traccia, status, body, extraHeaders = {}) {
+  traccia.stato = status
+  traccia.esito = body.error?.code ?? 'ok'
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -49,8 +51,27 @@ function send(res, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body))
 }
 
-function fail(res, status, code, message, extraHeaders) {
-  send(res, status, { error: { code, message } }, extraHeaders)
+function fail(res, traccia, status, code, message, extraHeaders) {
+  send(res, traccia, status, { error: { code, message } }, extraHeaders)
+}
+
+/**
+ * Una riga JSON per ogni richiesta a /api/ai, letta nei log di Vercel (vedi README).
+ * Solo metadati della chiamata: mai il contenuto della richiesta o della risposta
+ * (bolletta, dati dell'azienda, testo generato) e mai l'indirizzo IP.
+ */
+function registraChiamata(traccia, durataMs) {
+  console.log(JSON.stringify({
+    evento: 'ai',
+    task: traccia.task,
+    esito: traccia.esito ?? 'eccezione', // codice d'errore restituito al client, o 'ok'
+    stato: traccia.stato ?? 500,
+    durataMs,
+    modello: traccia.modello,
+    tokenInput: traccia.uso?.input_tokens ?? null,
+    tokenOutput: traccia.uso?.output_tokens ?? null,
+    stopReason: traccia.stopReason,
+  }))
 }
 
 function textOf(message) {
@@ -89,7 +110,6 @@ const TASKS = {
     respond(message) {
       // Una risposta interrotta dal limite di lunghezza può sembrare completa: non si usa
       if (message.stop_reason === 'max_tokens') {
-        console.warn('[ai] estrazione bolletta interrotta da max_tokens')
         return { status: 502, error: { code: 'bill_truncated', message: 'La lettura della bolletta si è interrotta prima della fine' } }
       }
       const chiamata = message.content.find((block) => block.type === 'tool_use' && block.name === BILL_TOOL.name)
@@ -115,8 +135,18 @@ const TASKS = {
 
 export function createAiHandler({ getClient, getLimiter, env = process.env }) {
   return async function handler(req, res) {
+    const inizio = Date.now()
+    const traccia = { task: null, modello: null, uso: null, stopReason: null, stato: null, esito: null }
+    try {
+      await gestisci(req, res, traccia)
+    } finally {
+      registraChiamata(traccia, Date.now() - inizio)
+    }
+  }
+
+  async function gestisci(req, res, traccia) {
     if (req.method !== 'POST') {
-      return fail(res, 405, 'method_not_allowed', 'Metodo non consentito', { Allow: 'POST' })
+      return fail(res, traccia, 405, 'method_not_allowed', 'Metodo non consentito', { Allow: 'POST' })
     }
 
     // Controllo dell'origine: impedisce a ALTRI SITI di usare l'endpoint dal browser dei
@@ -130,35 +160,37 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
     // Vedi README, "Limiti noti della protezione".
     const origin = req.headers.origin
     if (!origin || !allowedOrigins(env).has(origin)) {
-      return fail(res, 403, 'forbidden_origin', 'Origine non autorizzata')
+      return fail(res, traccia, 403, 'forbidden_origin', 'Origine non autorizzata')
     }
     if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) {
-      return fail(res, 415, 'unsupported_media_type', 'Content-Type deve essere application/json')
+      return fail(res, traccia, 415, 'unsupported_media_type', 'Content-Type deve essere application/json')
     }
 
     const body = typeof req.body === 'string' ? parseJsonObject(req.body) : req.body
     const task = TASKS[body?.task]
-    if (!task) return fail(res, 400, 'invalid_request', 'Task non valido')
+    if (!task) return fail(res, traccia, 400, 'invalid_request', 'Task non valido')
+    traccia.task = body.task // solo dopo il controllo: nel log finiscono solo i nomi dei task noti
 
     let input
     try {
       input = task.validate(body.payload)
     } catch (err) {
-      if (err instanceof ValidationError) return fail(res, 400, 'invalid_request', err.message)
+      if (err instanceof ValidationError) return fail(res, traccia, 400, 'invalid_request', err.message)
       throw err
     }
 
     const rate = await getLimiter().check(clientIp(req))
     if (!rate.ok) {
       const retryAfter = Math.max(1, Math.ceil(rate.retryAfterMs / 1000))
-      return fail(res, 429, 'rate_limited', 'Troppe richieste, riprova più tardi', { 'Retry-After': String(retryAfter) })
+      return fail(res, traccia, 429, 'rate_limited', 'Troppe richieste, riprova più tardi', { 'Retry-After': String(retryAfter) })
     }
 
     const client = getClient()
-    if (!client) return fail(res, 503, 'not_configured', 'Servizio AI non configurato')
+    if (!client) return fail(res, traccia, 503, 'not_configured', 'Servizio AI non configurato')
 
     const prompt = task.build(input)
     const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
+    traccia.modello = model
     try {
       const message = await client.messages
         .stream({
@@ -169,25 +201,27 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
           ...(prompt.tools && { tools: prompt.tools, tool_choice: task.toolChoice(model) }),
         })
         .finalMessage()
+      traccia.uso = message.usage ?? null
+      traccia.stopReason = message.stop_reason ?? null
 
       if (message.stop_reason === 'refusal') {
-        return fail(res, 422, 'refused', 'La richiesta non può essere elaborata')
+        return fail(res, traccia, 422, 'refused', 'La richiesta non può essere elaborata')
       }
       const result = task.respond(message, prompt)
-      if (result.error) return fail(res, result.status, result.error.code, result.error.message)
-      return send(res, result.status, result.body)
+      if (result.error) return fail(res, traccia, result.status, result.error.code, result.error.message)
+      return send(res, traccia, result.status, result.body)
     } catch (err) {
       // I dettagli restano nei log del server: al client arriva solo un codice generico
       if (err instanceof Anthropic.RateLimitError) {
         console.warn('[ai] rate limit upstream')
-        return fail(res, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
+        return fail(res, traccia, 503, 'upstream_busy', 'Servizio AI momentaneamente sovraccarico')
       }
       if (err instanceof Anthropic.APIError) {
         console.error('[ai] errore API', err.status, err.message)
       } else {
         console.error('[ai] errore inatteso', err)
       }
-      return fail(res, 502, 'upstream_error', 'Il servizio AI non ha risposto correttamente')
+      return fail(res, traccia, 502, 'upstream_error', 'Il servizio AI non ha risposto correttamente')
     }
   }
 }

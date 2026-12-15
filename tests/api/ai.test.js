@@ -220,10 +220,8 @@ describe('bill-extract: formato della risposta garantito dallo strumento', () =>
   it('risposta troncata (max_tokens): errore chiaro, nessun dato parziale', async () => {
     // Un input troncato può sembrare un oggetto valido: qui mancano le righe di prezzo
     const { handler } = makeHandler({ message: toolMessage(bollettaOk, 'max_tokens') })
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const res = mockRes()
     await handler(mockReq({ body: BILL }), res)
-    warn.mockRestore()
     expect(res.status).toBe(502)
     expect(res.body.error.code).toBe('bill_truncated')
     expect(res.body.data).toBeUndefined()
@@ -268,5 +266,63 @@ describe('bill-extract: formato della risposta garantito dallo strumento', () =>
       expect(richiesta.tools).toBeUndefined()
       expect(richiesta.tool_choice).toBeUndefined()
     }
+  })
+})
+
+describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente', () => {
+  // Righe JSON scritte dal server con console.log durante la richiesta
+  async function conLog(fn) {
+    const righe = []
+    const spia = vi.spyOn(console, 'log').mockImplementation((riga) => righe.push(riga))
+    const silenzio = [vi.spyOn(console, 'error').mockImplementation(() => {}), vi.spyOn(console, 'warn').mockImplementation(() => {})]
+    try { await fn() } finally { spia.mockRestore(); silenzio.forEach((s) => s.mockRestore()) }
+    return righe.map((r) => JSON.parse(r)).filter((r) => r.evento === 'ai')
+  }
+  const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'U0VHUkVUTw==' } }
+  const conUso = (message) => ({ ...message, usage: { input_tokens: 1834, output_tokens: 412 } })
+
+  it('bolletta letta: task, esito, stato, durata, modello e token', async () => {
+    const message = conUso(toolMessage({ f1: 1234, f2: 567, f3: 89, fornitore: 'Fornitore Riservato Srl', periodo: 'Marzo 2026' }))
+    const { handler } = makeHandler({ message })
+    const [riga, ...altre] = await conLog(() => handler(mockReq({ body: BILL }), mockRes()))
+    expect(altre).toEqual([])
+    expect(riga).toMatchObject({
+      evento: 'ai', task: 'bill-extract', esito: 'ok', stato: 200,
+      modello: 'claude-sonnet-4-6', tokenInput: 1834, tokenOutput: 412, stopReason: 'tool_use',
+    })
+    expect(riga.durataMs).toBeGreaterThanOrEqual(0)
+  })
+
+  it('nel log non c\'è niente della bolletta né dell\'azienda', async () => {
+    const message = conUso(toolMessage({ f1: 1234, f2: 567, f3: 89, fornitore: 'Fornitore Riservato Srl', periodo: 'Marzo 2026' }))
+    const bolletta = await conLog(() => makeHandler({ message }).handler(mockReq({ body: BILL }), mockRes()))
+    const esg = await conLog(() => makeHandler({ message: conUso(textMessage('Report di Acme Srl')) })
+      .handler(mockReq({ body: { task: 'esg-report', payload: { org: validOrg, answers: { G12: false } } } }), mockRes()))
+    expect([bolletta.length, esg.length]).toEqual([1, 1])
+    const scritto = JSON.stringify([...bolletta, ...esg])
+    for (const dato of ['U0VHUkVUTw', 'Fornitore Riservato', '1234', 'Acme', validOrg.partitaIva, 'Report di', '203.0.113.7']) {
+      expect(scritto).not.toContain(dato)
+    }
+    // solo questi campi, per costruzione
+    for (const riga of [...bolletta, ...esg]) {
+      expect(Object.keys(riga).sort()).toEqual(['durataMs', 'esito', 'evento', 'modello', 'stato', 'stopReason', 'task', 'tokenInput', 'tokenOutput'])
+    }
+  })
+
+  it('anche le richieste che non arrivano al modello hanno la loro riga, con l\'esito', async () => {
+    const limitato = { check: async () => ({ ok: false, retryAfterMs: 1000 }) }
+    const [r1] = await conLog(() => makeHandler({ limiter: limitato }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'rate_limited', stato: 429, tokenInput: null, tokenOutput: null })
+    const [r2] = await conLog(() => makeHandler().handler(mockReq({ body: { task: 'altro' } }), mockRes()))
+    expect(r2).toMatchObject({ task: null, esito: 'invalid_request', stato: 400 })
+  })
+
+  it('errore del modello e risposta troncata: esito con il codice dell\'errore', async () => {
+    const client = { messages: { stream: () => ({ finalMessage: async () => { throw new Error('dettaglio interno') } }) } }
+    const [r1] = await conLog(() => makeHandler({ client }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'upstream_error', stato: 502 })
+    const troncata = conUso(toolMessage({ f1: 1 }, 'max_tokens'))
+    const [r2] = await conLog(() => makeHandler({ message: troncata }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(r2).toMatchObject({ esito: 'bill_truncated', stato: 502, stopReason: 'max_tokens', tokenOutput: 412 })
   })
 })
