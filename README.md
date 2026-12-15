@@ -2,19 +2,73 @@
 
 ![CI](https://github.com/piergiuseppefava-art/lumia/actions/workflows/ci.yml/badge.svg)
 
-**Demo live:** [lumia-energy.vercel.app](https://lumia-energy.vercel.app)
+**Demo:** [lumia-energy.vercel.app](https://lumia-energy.vercel.app) · [English below](#in-english)
 
-Lumia aiuta le piccole e medie imprese italiane in tre decisioni: **quale offerta luce scegliere**, **come costituire una Comunità Energetica Rinnovabile** e **come misurare il proprio profilo ESG** per l'accesso al credito. L'interfaccia è unica e bilingue (IT/EN).
+## In breve
 
-> *A web app that helps Italian SMEs compare business electricity offers, set up a Renewable Energy Community and generate an AI-assisted ESG report for banks.*
+Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e prezzo, Lumia li confronta con il PUN e con le offerte business del Portale Offerte (catalogo del 14/12/2026) e mostra quanto potresti risparmiare. Aiuta anche a costituire una Comunità Energetica Rinnovabile e a misurare il profilo ESG da presentare in banca.
 
-![Anteprima di Lumia](public/og-image.png)
+![Dalla bolletta alle offerte](docs/img/demo.gif)
+
+*Dalla bolletta alle offerte. Risposta dell'AI simulata, dati inventati.*
+
+| Offerte | Calcolatore, telefono | Profilo ESG |
+|---|---|---|
+| ![Classifica delle offerte](docs/img/offerte-desktop.jpg) | ![Risultati del calcolatore sul telefono](docs/img/calcolatore-telefono.jpg) | ![Profilo ESG](docs/img/esg-desktop.jpg) |
+
+**Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
+
+**Punti tecnici**
+- **Risposta dell'AI in formato garantito.** La bolletta si legge con uno strumento (tool use) con schema, e il server valida ogni campo prima che arrivi al browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [test](tests/api/ai.test.js).
+- **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, limiti per IP e giornalieri, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
+- **Test sui flussi veri.** L'app viene guidata con clic e digitazione, con l'AI simulata dietro il vero handler del server ([`src/flussi/`](src/flussi)). In più l'impaginazione è misurata nel browser a quattro larghezze e in due lingue ([`e2e/`](e2e)).
+- **Accessibilità e prestazioni misurate** il 15/12/2026 con Lighthouse e axe, con il metodo per ripeterle ([Qualità](#qualità)).
+- **Dati aperti con fonte e data.** Offerte dal Portale Offerte (ARERA / Acquirente Unico) e PUN dal GME, citati in pagina, aggiornati con un comando ([Fonte dati](#fonte-dati)).
+
+**Limiti noti**
+- Versione dimostrativa: Lumia non è un consulente energetico.
+- La lettura della bolletta è sperimentale: i dati estratti vanno verificati sulla bolletta.
+- Le offerte si aggiornano a mano, perché il Portale Offerte non consente il download dai server di GitHub.
+- I documenti della CER e il report ESG generati dall'AI sono solo in italiano.
+- Non ci sono account: i dati restano nel browser.
+- Gli indicatori ESG sono ispirati al documento del MEF, ma la corrispondenza uno a uno non è verificata.
+
+### Come è stato sviluppato
+
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (76 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+
+## In English
+
+### At a glance
+
+Upload your company's electricity bill (PDF or photo). The AI reads consumption and price, and Lumia compares them with the PUN wholesale price and with the business offers on the Italian Portale Offerte (catalogue of 14/12/2026), showing how much you could save. It also helps set up a Renewable Energy Community and measure the company's ESG profile for the bank.
+
+**Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
+
+**Technical highlights**
+- **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
+- **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, per-IP and daily limits, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
+- **Tests on real user flows.** The app is driven by clicks and typing, with the AI simulated behind the real server handler ([`src/flussi/`](src/flussi)). On top of that, the layout is measured in the browser at four widths and in two languages ([`e2e/`](e2e)).
+- **Accessibility and performance measured** on 15/12/2026 with Lighthouse and axe, with the method to repeat them ([Qualità](#qualità)).
+- **Open data with source and date.** Offers from Portale Offerte (ARERA / Acquirente Unico) and the PUN from GME, cited on the page and updated with one command ([Fonte dati](#fonte-dati)).
+
+**Known limits**
+- Demo version: Lumia is not an energy advisor.
+- Bill reading is experimental: check the extracted data against the bill.
+- Offers are updated by hand, because Portale Offerte does not allow downloads from GitHub's servers.
+- The AI-generated CER documents and ESG report are in Italian only.
+- There are no accounts: data stays in the browser.
+- The ESG indicators are inspired by the MEF document, but the one-to-one match has not been verified.
+
+### How it was built
+
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (76 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
 | Modulo | Cosa fa |
 |---|---|
-| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e con circa 1.700 offerte business importate dai dati aperti del Portale Offerte, escludendo quelle scadute o fuori dai limiti di consumo e di potenza. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
+| **Consumi & Offerte** | Estrae dalla bolletta (PDF o foto), con l'AI, i consumi F1/F2/F3 del periodo e il consumo annuo, se riportato. Confronta il contratto attuale con il PUN di riferimento e con le offerte business del Portale Offerte (catalogo del 14/12/2026), importate dai dati aperti, escludendo quelle scadute o fuori dai limiti di consumo e di potenza. Calcola il sovrapprezzo dell'energia verde e le emissioni Scope 2 e tiene uno storico dei periodi salvati. |
 | **CER Navigator** | Procedura guidata per costituire una Comunità Energetica Rinnovabile. Genera con l'AI statuto, regolamento, lettera al distributore e checklist GSE, esportabili in PDF, e segue l'avanzamento dello stato della CER. |
 | **ESG Scoring** | Questionario di 40 indicatori ispirato al Documento per il dialogo di sostenibilità tra PMI e banche del MEF (corrispondenza uno a uno non verificata), con precompilazione dai dati già inseriti. Calcola lo scoring E/S/G con classe A–E e genera un report per la banca, esportabile in PDF. |
 
@@ -146,7 +200,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**520 test** in 44 file (Vitest), più **168 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**522 test** in 45 file (Vitest), più **168 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -274,7 +328,7 @@ Le offerte vengono dai **dati aperti del [Portale Offerte](https://www.ilportale
 
 **Dati attuali: 14/12/2026.** `npm run importa-offerte` scarica i due file, applica i filtri e scrive `public/data/offerte.json` e il report [`docs/import-offerte.md`](docs/import-offerte.md). I file sorgente non sono nel repository: il catalogo e il report registrano URL, data di download e SHA-256 di ciascuno, così si può verificare da quale file viene ogni numero. L'interfaccia mostra la data delle offerte accanto al mese del PUN e, se il catalogo ha più di 14 giorni, un avviso con la data.
 
-**Aggiornamento.** Le offerte si aggiornano dal proprio computer con `npm run aggiorna-offerte`. Il comando importa le offerte del giorno, esegue lint, test, build e test nel browser, crea il ramo `dati/offerte-AAAA-MM-GG` e indica come aprire la pull request; al primo errore si ferma e ne dice la causa. Non è automatico perché il Portale Offerte non consente il download dai server di GitHub (HTTP 403). Ogni lunedì il workflow [`controlla-dati.yml`](.github/workflows/controlla-dati.yml) apre la issue "Offerte da aggiornare" se il catalogo ha più di 14 giorni.
+**Aggiornamento.** Le offerte si aggiornano dal proprio computer con `npm run aggiorna-offerte`. Il comando importa le offerte del giorno, esegue lint, test, build e test nel browser, crea il ramo `dati/offerte-AAAA-MM-GG` e indica come aprire la pull request; al primo errore si ferma e ne dice la causa. Non è automatico perché il Portale Offerte non consente il download dai server di GitHub (HTTP 403). Ogni lunedì il workflow [`controlla-dati.yml`](.github/workflows/controlla-dati.yml) apre la issue "Offerte da aggiornare" se il catalogo ha più di 14 giorni. Dopo l'importazione va aggiornata a mano la data del catalogo nel riassunto in cima (italiano e inglese): se resta quella vecchia, `tests/readme.test.js` ferma i test.
 
 **Criterio di selezione** (dettagli e conteggi nel report, motivazioni in [`docs/DECISIONI.md`](docs/DECISIONI.md)): offerte di sola energia elettrica per clienti in bassa tensione altri usi, valide alla data, a prezzo fisso o indicizzato al solo PUN, monorarie o F1/F2/F3, valide in tutta Italia, con componenti in €/anno o €/kWh senza scaglioni; per le PLACET, non domestiche, nazionali e con prezzi completi. Sono escluse anche le offerte fuori da limiti di plausibilità dichiarati (prezzo fisso 0,05–0,50 €/kWh, spread 0,02 €/kWh in meno fino a 0,15 in più, quota fissa fino a 1.500 €/anno): sono soprattutto PLACET a prezzi dissuasivi fino a 1,15 €/kWh, verificati sui documenti dei venditori.
 
