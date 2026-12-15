@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (89 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (90 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (89 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (90 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -126,7 +126,7 @@ flowchart LR
   | `/cer`, `/esg` | CER Navigator e report ESG |
 
   Un indirizzo sconosciuto mostra "Pagina non trovata". Senza profilo aziendale, un link a una pagina dell'app porta alla creazione del profilo e poi alla pagina richiesta. A ogni cambio di pagina si aggiornano il titolo della scheda e il focus, che va sul titolo principale (per chi usa un lettore di schermo). Gli indirizzi sono in italiano, una sola serie anche con l'interfaccia in inglese. Il server riscrive verso `index.html` solo questi indirizzi (`vercel.json`); i file statici e `/api/` passano; tutto il resto riceve `404.html` con stato 404 e `noindex` (anche la pagina "non trovata" interna all'app ha `noindex`). `npm run preview` applica la stessa regola (`rispostaServer` in `src/router/rotte.js`) e monta anche `/api/ai`. Un test controlla che `vercel.json` elenchi esattamente gli indirizzi del router.
-- **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server: 2.048 token per la bolletta e per la lettera al distributore, al massimo 4.000 per report ESG e altri documenti CER. I prompt chiedono una lunghezza massima (per esempio "tra 1000 e 1300 parole") che sta nel limite.
+- **Un solo endpoint AI (`/api/ai`):** il client invia il nome del task (`bill-extract`, `cer-document`, `esg-report`) e dati strutturati. Prompt, modello e limiti di token sono decisi solo dal server: 2.048 token per la bolletta e per la lettera al distributore, al massimo 4.000 per report ESG e altri documenti CER. Il modello si sceglie per task: la bolletta resta su `claude-sonnet-4-6` finché Haiku non è verificato sulle bollette di prova; documenti CER e report ESG usano `claude-haiku-5-5`, l'Haiku più recente dell'SDK, con effort basso perché il suo ragionamento conta nel limite di token. I prompt chiedono una lunghezza massima (per esempio "tra 1000 e 1300 parole") che sta nel limite.
   Per la bolletta il modello risponde chiamando lo strumento `registra_bolletta`, con uno schema dei 28 campi (`api/_lib/prompts.js`): i dati arrivano come oggetto JSON e non vanno cercati nel testo. Una risposta interrotta dal limite di token dà un errore esplicito e non viene usata; i valori li controlla comunque `validateBillExtraction`.
 - **Code splitting:** i moduli secondari (grafici, Markdown, PDF) vengono caricati solo quando servono. Il bundle iniziale (il JavaScript caricato all'avvio) pesa circa 102 kB compressi con gzip; un test lo misura su una build vera (`tests/readme.test.js`).
 
@@ -245,7 +245,8 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
 | `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 5, bollette comprese nel totale) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | sì in produzione (per l'AI) | Contatori dei limiti condivisi tra le istanze. In produzione, senza, l'AI è spenta (503 `ai_disabled`); in locale i contatori stanno in memoria |
-| `ANTHROPIC_MODEL` | no | Modello Claude (default `claude-sonnet-4-6`) |
+| `ANTHROPIC_MODEL_BOLLETTA` | no | Modello per la lettura della bolletta (default `claude-sonnet-4-6`; vale anche `ANTHROPIC_MODEL`, il nome di prima) |
+| `ANTHROPIC_MODEL_DOCUMENTI` | no | Modello per documenti CER e report ESG (default `claude-haiku-5-5`, con effort basso) |
 | `ALLOWED_ORIGINS` | no | Origini aggiuntive autorizzate, separate da virgola |
 
 ## Test

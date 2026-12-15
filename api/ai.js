@@ -27,7 +27,28 @@ import { BILL_TOOL, buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_l
  * Risposta errore: { error: { code, message } }
  */
 
-const DEFAULT_MODEL = 'claude-sonnet-4-6'
+// Bolletta: il modello di prima, finché Haiku non è verificato sulle bollette di prova
+// (tests/fixtures). Documenti CER e report ESG: l'Haiku più recente dell'SDK, che costa meno
+const MODELLO_BOLLETTA = 'claude-sonnet-4-6'
+export const MODELLO_DOCUMENTI = 'claude-haiku-5-5'
+
+/** Il modello di un task: ANTHROPIC_MODEL_BOLLETTA (o ANTHROPIC_MODEL, la variabile di prima) e ANTHROPIC_MODEL_DOCUMENTI. */
+export function modelloPer(task, env = process.env) {
+  return task === 'bill-extract'
+    ? env.ANTHROPIC_MODEL_BOLLETTA || env.ANTHROPIC_MODEL || MODELLO_BOLLETTA
+    : env.ANTHROPIC_MODEL_DOCUMENTI || MODELLO_DOCUMENTI
+}
+
+// Modelli che accettano output_config.effort (gli altri, come Haiku 4.5, rispondono 400)
+const MODELLI_CON_EFFORT = /^claude-(haiku-5-5|sonnet-4-6|sonnet-5(-5)?|opus-4-[5-8]|opus-5(-5)?|fable-5(-[12])?|mythos-5(-[12])?)$/
+
+/**
+ * Documenti: effort basso. Su Haiku 5.5 il ragionamento è attivo di serie e i suoi token
+ * contano nel limite di 4.000: con effort basso ragiona poco o niente e il limite resta al testo.
+ */
+function opzioniDocumenti(model) {
+  return MODELLI_CON_EFFORT.test(model) ? { output_config: { effort: 'low' } } : {}
+}
 const PRODUCTION_ORIGIN = 'https://lumia-energy.vercel.app'
 const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:4173', 'http://localhost:3000']
 
@@ -141,11 +162,13 @@ const TASKS = {
   'cer-document': {
     validate: validateCerPayload,
     build: buildCerPrompt,
+    opzioni: opzioniDocumenti,
     respond: (message) => ({ status: 200, body: { text: textOf(message), truncated: message.stop_reason === 'max_tokens' } }),
   },
   'esg-report': {
     validate: validateEsgPayload,
     build: buildEsgPrompt,
+    opzioni: opzioniDocumenti,
     respond: (message, prompt) => ({
       status: 200,
       body: { text: textOf(message), score: prompt.score, truncated: message.stop_reason === 'max_tokens' },
@@ -233,7 +256,7 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
     }
 
     const prompt = task.build(input)
-    const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
+    const model = modelloPer(body.task, env)
     traccia.modello = model
     try {
       const message = await client.messages
@@ -243,6 +266,7 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
           system: prompt.system,
           messages: prompt.messages,
           ...(prompt.tools && { tools: prompt.tools, tool_choice: task.toolChoice(model) }),
+          ...task.opzioni?.(model),
         })
         .finalMessage()
       traccia.uso = message.usage ?? null

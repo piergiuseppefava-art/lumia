@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { inspect } from 'node:util'
 import Anthropic from '@anthropic-ai/sdk'
-import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic } from '../../api/ai.js'
+import { createAiHandler, allowedOrigins, toolChoiceBolletta, nuovoClientAnthropic, modelloPer, MODELLO_DOCUMENTI } from '../../api/ai.js'
 import { buildBillPrompt, buildCerPrompt, buildEsgPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
 import { createLimiti, createMemoryStore, limitiDaEnv, LimitiNonDisponibili } from '../../api/_lib/limiti.js'
 
@@ -175,7 +175,7 @@ describe('POST /api/ai — task', () => {
     expect(res.status).toBe(200)
     expect(res.body).toEqual({ text: '# Statuto', truncated: false })
     const params = stream.mock.calls[0][0]
-    expect(params.model).toBe('claude-sonnet-4-6')
+    expect(params.model).toBe('claude-haiku-5-5')
     expect(params.max_tokens).toBeLessThanOrEqual(4000)
     expect(params.messages[0].content).toContain('CER Valle Verde')
   })
@@ -375,6 +375,55 @@ describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente'
     const troncata = conUso(toolMessage({ f1: 1 }, 'max_tokens'))
     const [r2] = await conLog(() => makeHandler({ message: troncata }).handler(mockReq({ body: BILL }), mockRes()))
     expect(r2).toMatchObject({ esito: 'bill_truncated', stato: 502, stopReason: 'max_tokens', tokenOutput: 412 })
+  })
+})
+
+describe('modello per task', () => {
+  const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'U0VHUkVUTw==' } }
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+  const ESG = { task: 'esg-report', payload: { org: validOrg, answers: { G12: false } } }
+
+  async function parametri(body, env = PROD_ENV) {
+    const { handler, stream } = makeHandler({ env, message: body === BILL ? toolMessage({ f1: 100, f2: 50, f3: 25 }) : textMessage('ok') })
+    const spia = vi.spyOn(console, 'log').mockImplementation(() => {})
+    try { await handler(mockReq({ body }), mockRes()) } finally { spia.mockRestore() }
+    return stream.mock.calls[0][0]
+  }
+
+  it('predefiniti: la bolletta resta su claude-sonnet-4-6, documenti CER e report ESG su Haiku', async () => {
+    expect((await parametri(BILL)).model).toBe('claude-sonnet-4-6')
+    expect((await parametri(CER)).model).toBe('claude-haiku-5-5')
+    expect((await parametri(ESG)).model).toBe('claude-haiku-5-5')
+  })
+
+  it('il modello dei documenti è l\'Haiku più recente tra quelli che l\'SDK conosce', () => {
+    const tipi = readFileSync(new URL('../../node_modules/@anthropic-ai/sdk/resources/messages/messages.d.ts', import.meta.url), 'utf8')
+    const haiku = [...new Set(tipi.match(/'claude-haiku-\d+-\d+'/g))].map((m) => m.slice(1, -1))
+    const versione = (id) => id.match(/(\d+)-(\d+)$/).slice(1).map(Number)
+    haiku.sort((a, b) => versione(a)[0] - versione(b)[0] || versione(a)[1] - versione(b)[1])
+    expect(MODELLO_DOCUMENTI).toBe(haiku.at(-1))
+  })
+
+  it('ANTHROPIC_MODEL_BOLLETTA e ANTHROPIC_MODEL_DOCUMENTI scelgono il modello di ogni task', async () => {
+    const env = { ...PROD_ENV, ANTHROPIC_MODEL_BOLLETTA: 'claude-haiku-5-5', ANTHROPIC_MODEL_DOCUMENTI: 'claude-sonnet-4-6' }
+    expect((await parametri(BILL, env)).model).toBe('claude-haiku-5-5')
+    expect((await parametri(CER, env)).model).toBe('claude-sonnet-4-6')
+    expect((await parametri(ESG, env)).model).toBe('claude-sonnet-4-6')
+  })
+
+  it('ANTHROPIC_MODEL (la variabile di prima) vale ancora per la bolletta, non per i documenti', () => {
+    const env = { ANTHROPIC_MODEL: 'claude-opus-4-8' }
+    expect(modelloPer('bill-extract', env)).toBe('claude-opus-4-8')
+    expect(modelloPer('cer-document', env)).toBe('claude-haiku-5-5')
+    expect(modelloPer('bill-extract', { ...env, ANTHROPIC_MODEL_BOLLETTA: 'claude-sonnet-4-6' })).toBe('claude-sonnet-4-6')
+  })
+
+  it('documenti su Haiku 5.5: effort basso, perché il ragionamento conta nei 4.000 token; la bolletta senza', async () => {
+    expect((await parametri(CER)).output_config).toEqual({ effort: 'low' })
+    expect((await parametri(ESG)).output_config).toEqual({ effort: 'low' })
+    expect((await parametri(BILL)).output_config).toBeUndefined()
+    // un modello che non accetta effort (errore 400) non lo riceve
+    expect((await parametri(CER, { ...PROD_ENV, ANTHROPIC_MODEL_DOCUMENTI: 'claude-haiku-4-5' })).output_config).toBeUndefined()
   })
 })
 
