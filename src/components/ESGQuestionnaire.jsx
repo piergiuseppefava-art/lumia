@@ -100,11 +100,14 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
             )
           }
 
+          // La domanda dà il nome al gruppo dei pulsanti e al campo: un lettore di schermo
+          // annuncia "Sì" o il campo numerico insieme alla domanda a cui rispondono
+          const idDomanda = `esg-domanda-${ind.id}`
           return (
-            <div key={ind.id} className={styles.indicatorCard}>
+            <div key={ind.id} className={styles.indicatorCard} role="group" aria-labelledby={idDomanda}>
               <div className={styles.indHeader}>
                 <span className={styles.indCode}>{ind.id}</span>
-                <span className={styles.indQuestion}>{ind.question}</span>
+                <span id={idDomanda} className={styles.indQuestion}>{ind.question}</span>
                 {isAuto && <span className={styles.autoBadge}>{t.autoFilled}</span>}
               </div>
 
@@ -132,6 +135,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                   <div className={styles.numWrap}>
                     <input
                       type="number"
+                      aria-labelledby={idDomanda}
                       value={value ?? ''}
                       onChange={(e) => handleChange(ind.id, e.target.value === '' ? null : parseFloat(e.target.value))}
                       placeholder="0"
@@ -146,6 +150,7 @@ export default function ESGQuestionnaire({ risposte, datiAutomatici, onSave, onC
                   <div className={styles.numWrap}>
                     <input
                       type="number"
+                      aria-labelledby={idDomanda}
                       value={value ?? ''}
                       onChange={(e) => handleChange(ind.id, e.target.value === '' ? null : parseFloat(e.target.value))}
                       placeholder="0"

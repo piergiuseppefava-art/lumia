@@ -132,7 +132,8 @@ I test coprono la logica di business e la sicurezza dell'API:
   1. caricamento di una bolletta;
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
   3. storico (salvataggio, stesso mese aggiornato, variazione, cancellazione con conferma);
-  4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato).
+  4. backup (esportazione, cancella tutto, reimportazione dopo il ricaricamento; file non valido; import annullato);
+  5. ESG (questionario, score, report generato, report superato dopo una risposta cambiata; errore del servizio AI).
 
 ```bash
 npm run test
