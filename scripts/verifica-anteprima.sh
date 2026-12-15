@@ -1,11 +1,12 @@
 #!/bin/bash
-# Verifica degli stati HTTP su un'anteprima Vercel protetta da Deployment Protection.
+# Verifica degli stati HTTP di Lumia: sito pubblico o anteprima Vercel.
 #
 # Uso:  bash scripts/verifica-anteprima.sh [indirizzo]
-#       senza indirizzo usa quello stabile del ramo revisione-tecnica.
+#       senza indirizzo controlla il sito pubblico, https://lumia-energy.vercel.app
 #
-# Il codice "Protection Bypass for Automation" (Vercel → progetto → Settings →
-# Deployment Protection) si scrive quando lo script lo chiede: non compare a schermo,
+# Sito pubblico: alla richiesta del codice basta premere Invio (nessun bypass).
+# Anteprima protetta da Deployment Protection: serve il codice "Protection Bypass for
+# Automation" (Vercel → progetto → Settings → Deployment Protection), che non compare a schermo,
 # non viene salvato su disco e non passa negli argomenti di curl (dove sarebbe visibile
 # nell'elenco dei processi): curl lo riceve dall'input, come file di configurazione.
 # Lo script non contiene nessun segreto. Dopo la verifica il codice si può revocare.
@@ -14,10 +15,9 @@
 # il server le rifiuta prima di ogni chiamata a Claude, quindi nessun costo AI.
 set -uo pipefail
 
-U="${1:-https://lumia-git-revisione-tecnica-pier-f-s-projects.vercel.app}"
+U="${1:-https://lumia-energy.vercel.app}"
 U="${U%/}"
-read -rsp "Codice di bypass (non viene mostrato): " SEGRETO; echo
-[ -n "$SEGRETO" ] || { echo "Nessun codice inserito."; exit 1; }
+read -rsp "Codice di bypass (non viene mostrato; Invio se il sito non è protetto): " SEGRETO; echo
 
 CORPO=$(mktemp)
 trap 'rm -f "$CORPO"; unset SEGRETO' EXIT
@@ -25,7 +25,8 @@ trap 'rm -f "$CORPO"; unset SEGRETO' EXIT
 # richiesta <metodo> <percorso> [argomenti curl in più...] → stampa "stato|tipo|redirect"
 richiesta() {
   local metodo="$1" percorso="$2"; shift 2
-  printf 'header = "x-vercel-protection-bypass: %s"\n' "$SEGRETO" |
+  # senza codice la configurazione è vuota: nessun header di bypass
+  { [ -n "$SEGRETO" ] && printf 'header = "x-vercel-protection-bypass: %s"\n' "$SEGRETO"; } |
     curl -s -K - -X "$metodo" -o "$CORPO" -w '%{http_code}|%{content_type}|%{redirect_url}' "$@" "$U$percorso"
 }
 contenuto() {
@@ -38,7 +39,7 @@ riga() { # <descrizione> <atteso> <ottenuto>
   printf '%-4s %-44s atteso %-14s ottenuto %s\n' "$esito" "$1" "$2" "$3"
 }
 
-echo "Anteprima: $U"
+echo "Indirizzo: $U ($( [ -n "$SEGRETO" ] && echo 'con bypass' || echo 'senza bypass'))"
 echo
 for voce in "/|200 app" "/esg|200 app" "/indirizzo-inesistente|404 404.html" "/data/offerte.json|200 json" "/cer/|308 → /cer" "/api/ai|405"; do
   percorso="${voce%%|*}"; atteso="${voce#*|}"

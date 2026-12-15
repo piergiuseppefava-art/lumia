@@ -151,7 +151,7 @@ Girano in un job separato della CI, senza retry. Il server di prova parte in mod
 npm run e2e
 ```
 
-**Anteprima Vercel protetta:** `bash scripts/verifica-anteprima.sh [indirizzo]` controlla gli stati HTTP con il codice "Protection Bypass for Automation", che lo script chiede senza mostrarlo e senza salvarlo.
+**Stati HTTP del sito pubblicato:** `bash scripts/verifica-anteprima.sh [indirizzo]` confronta ogni stato con quello atteso. Senza indirizzo controlla il sito pubblico, e alla richiesta del codice basta premere Invio. Per un'anteprima protetta serve il codice "Protection Bypass for Automation", che lo script chiede senza mostrarlo e senza salvarlo.
 
 ## Struttura
 
