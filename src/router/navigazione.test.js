@@ -62,31 +62,56 @@ describe('navigazione con la History API', () => {
 })
 
 describe('focus sul titolo della pagina', () => {
-  const titolo = () => {
+  /**
+   * Documento finto: i titoli nell'ordine in cui querySelectorAll li trova. Un titolo con
+   * `rifiuta` imita il browser, che non dà il focus a un elemento nascosto (display: none).
+   */
+  function documentoFinto({ main = [], fuori = [] }) {
+    const documento = {
+      activeElement: null,
+      querySelectorAll: (sel) => (sel === 'main h1' ? main : sel === 'h1' ? [...main, ...fuori] : []),
+    }
+    for (const h of [...main, ...fuori]) h.documento = documento
+    return documento
+  }
+  const titolo = ({ rifiuta = false } = {}) => {
     const attributi = new Map()
-    return {
+    const h = {
       hasAttribute: (k) => attributi.has(k),
       setAttribute: (k, v) => attributi.set(k, v),
       getAttribute: (k) => attributi.get(k),
-      focus: vi.fn(),
+      focus: vi.fn(() => { if (!rifiuta) h.documento.activeElement = h }),
     }
+    return h
   }
 
   it('sposta il focus sul titolo principale, rendendolo focalizzabile senza metterlo nel giro del tab', () => {
     const h1 = titolo()
-    const documento = { querySelector: (sel) => (sel === 'main h1' ? h1 : null) }
+    const documento = documentoFinto({ main: [h1] })
     expect(focusTitolo(documento)).toBe(true)
+    expect(documento.activeElement).toBe(h1)
     expect(h1.getAttribute('tabindex')).toBe('-1')
     expect(h1.focus).toHaveBeenCalledWith({ preventScroll: true })
   })
 
   it('senza main usa il primo titolo della pagina', () => {
     const h1 = titolo()
-    const documento = { querySelector: (sel) => (sel === 'h1' ? h1 : null) }
-    expect(focusTitolo(documento)).toBe(true)
+    expect(focusTitolo(documentoFinto({ fuori: [h1] }))).toBe(true)
   })
 
   it('pagina non ancora caricata (scheda caricata a parte): nessun errore', () => {
-    expect(focusTitolo({ querySelector: () => null })).toBe(false)
+    expect(focusTitolo(documentoFinto({}))).toBe(false)
+  })
+
+  it('titolo nascosto della scheda precedente (React lo tiene mentre la nuova si carica): non conta, si salta', () => {
+    const vecchio = titolo({ rifiuta: true })
+    const nuovo = titolo()
+    const documento = documentoFinto({ main: [vecchio, nuovo] })
+    expect(focusTitolo(documento)).toBe(true)
+    expect(documento.activeElement).toBe(nuovo)
+  })
+
+  it('solo il titolo nascosto: false, così si continua ad aspettare quello della nuova scheda', () => {
+    expect(focusTitolo(documentoFinto({ main: [titolo({ rifiuta: true })] }))).toBe(false)
   })
 })

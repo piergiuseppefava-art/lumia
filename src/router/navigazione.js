@@ -61,11 +61,18 @@ export function metaNoindex(documento = globalThis.document) {
  * subito dove è arrivato. tabindex -1: focalizzabile dal codice, ma non nel giro del tasto Tab.
  */
 export function focusTitolo(documento = globalThis.document) {
-  const titolo = documento?.querySelector('main h1') ?? documento?.querySelector('h1')
-  if (!titolo) return false
-  if (!titolo.hasAttribute('tabindex')) titolo.setAttribute('tabindex', '-1')
-  titolo.focus({ preventScroll: true })
-  return true
+  if (!documento) return false
+  const dentroMain = [...documento.querySelectorAll('main h1')]
+  const candidati = dentroMain.length ? dentroMain : [...documento.querySelectorAll('h1')]
+  // Mentre una scheda caricata a parte arriva, React tiene nella pagina quella precedente,
+  // nascosta (display: none): il browser rifiuta il focus al suo titolo. Conta solo un
+  // titolo che il focus lo riceve davvero; altrimenti false e si aspetta quello nuovo.
+  for (const titolo of candidati) {
+    if (!titolo.hasAttribute('tabindex')) titolo.setAttribute('tabindex', '-1')
+    titolo.focus({ preventScroll: true })
+    if (documento.activeElement === titolo) return true
+  }
+  return false
 }
 
 /**
