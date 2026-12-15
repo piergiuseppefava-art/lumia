@@ -24,8 +24,13 @@ const CONTRATTO = {
 const meseScorso = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d }
 
 const vaiA = async (utente, scheda) => utente.click(screen.getByRole('button', { name: scheda }))
+/**
+ * La scheda Storico si carica a parte (import dinamico): con il computer sotto carico ci mette
+ * più del secondo che findBy aspetta di default, quindi la si attende fino a 5 secondi
+ */
+const ATTESA_SCHEDA = { timeout: 5000 }
 /** La scheda Storico si carica a parte: si attende la tabella */
-const attendiStorico = () => screen.findByText(t.history.tableTitle)
+const attendiStorico = () => screen.findByText(t.history.tableTitle, {}, ATTESA_SCHEDA)
 const righeDellaTabella = () => {
   const tabella = screen.getByText(t.history.tableTitle).parentElement
   return within(tabella).getAllByText(/^\w{3} \d{4}$/).map((cella) => cella.parentElement)
@@ -35,7 +40,7 @@ const testoRiga = (riga) => riga.textContent.replace(/\s+/g, ' ')
 describe('flusso 3: storico', () => {
   it('salvare il mese: compare nello storico con costo attuale, costo a PUN e differenza', async () => {
     const { utente } = await avviaApp({ percorso: '/consumi/storico', azienda: AZIENDA, inputs: CONTRATTO })
-    expect(await screen.findByText(t.history.empty)).toBeTruthy() // la scheda si carica a parte
+    expect(await screen.findByText(t.history.empty, {}, ATTESA_SCHEDA)).toBeTruthy() // la scheda si carica a parte
 
     await vaiA(utente, t.header.calc)
     await utente.click(screen.getByRole('button', { name: t.calc.salva(monthLabel()) }))
