@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { generateCerDocument } from '../services/ai'
+import AccessoAi from './AccessoAi'
 import { generatePDF, safeFilename } from '../utils/pdf'
 import { documentoCompleto, contaDocumentiCompleti, puoPassareInAttivazione } from '../domain/cer'
 import { useFocusTrap } from '../hooks/useFocusTrap'
@@ -214,6 +215,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
       <div className={styles.docsSection}>
         <div className={styles.cardTitle}>{t.docsTitle}</div>
         <h2 className={styles.h2}>{t.docsSubtitle}</h2>
+        <AccessoAi lang={lang} />
 
         <div className={styles.docsList}>
           {DOCUMENTI.map(doc => {

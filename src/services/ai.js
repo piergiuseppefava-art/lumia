@@ -4,10 +4,14 @@
  * Il browser non conosce prompt, modello né chiave API: invia a /api/ai solo
  * il nome del task e i dati strutturati, che il server valida e trasforma
  * in prompt. Vedi api/ai.js.
+ *
+ * Ogni richiesta porta il codice di accesso (header X-Codice-Accesso). Senza codice
+ * non si chiama il server: il sito pubblico funziona in modalità demo.
  */
 
 import { T } from '../i18n'
 import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../utils/limiti-bolletta'
+import { leggiCodiceAccesso } from './codice-accesso'
 
 export { BILL_MEDIA_TYPES, MAX_BILL_BYTES }
 
@@ -29,11 +33,13 @@ function messageFor(code, lang) {
 }
 
 async function callAi(task, payload, lang) {
+  const codice = leggiCodiceAccesso()
+  if (!codice) throw new AiError('access_required', 401, lang)
   let response
   try {
     response = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Codice-Accesso': codice },
       body: JSON.stringify({ task, payload }),
     })
   } catch {
@@ -73,6 +79,8 @@ function orgPayload(org) {
 export async function extractBill(file, { lang = 'it' } = {}) {
   if (!BILL_MEDIA_TYPES.includes(file.type)) throw new AiError('invalid_request', 0, lang)
   if (file.size > MAX_BILL_BYTES) throw new AiError('file_too_large', 0, lang)
+  // Senza codice non serve leggere il file: la richiesta non partirebbe comunque
+  if (!leggiCodiceAccesso()) throw new AiError('access_required', 401, lang)
   const data = await readAsBase64(file)
   const { data: dati } = await callAi('bill-extract', { mediaType: file.type, data }, lang)
   return dati

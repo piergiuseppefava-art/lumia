@@ -5,6 +5,7 @@ import { getColorByClass } from '../data/esg-indicators'
 import { generatePDF, safeFilename } from '../utils/pdf'
 import { creaReportSalvato, reportSuperato, intestazioneReportPdf } from '../domain/esg-report'
 import MarkdownView from './MarkdownView'
+import AccessoAi from './AccessoAi'
 import styles from './ESGReport.module.css'
 
 export default function ESGReport({ onBack, score, risposte, organizzazione, t, lang }) {
@@ -71,6 +72,8 @@ export default function ESGReport({ onBack, score, risposte, organizzazione, t, 
           </div>
         </div>
       </div>
+
+      <AccessoAi lang={lang} />
 
       {!reportEsistente && stato !== 'generating' && (
         <div className={styles.empty}>

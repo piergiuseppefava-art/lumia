@@ -1,0 +1,187 @@
+import { Redis } from '@upstash/redis'
+
+/**
+ * Limiti dell'AI vera, che è accessibile solo con un codice (vedi accesso.js):
+ *
+ *  - tentativi: 5 codici sbagliati in 10 minuti dallo stesso IP bloccano l'IP per 1 ora;
+ *  - per codice, al giorno: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG);
+ *  - per il sito, al giorno: 5 letture di bolletta e 20 chiamate in totale, bollette comprese.
+ *
+ * Il giorno è quello UTC: le quote si azzerano a mezzanotte UTC (l'1 o le 2 in Italia).
+ * Le quote si consumano solo quando la richiesta sta per arrivare al modello: una richiesta
+ * senza codice, con codice sbagliato o non valida non consuma nulla.
+ *
+ * Ogni contatore si incrementa e, se supera il limite, si riporta indietro: anche con
+ * richieste contemporanee il limite non viene mai superato, e una richiesta rifiutata
+ * non toglie posto a chi viene dopo.
+ *
+ * Con Upstash configurato i contatori sono condivisi tra tutte le istanze. Senza Upstash
+ * (sviluppo locale o configurazione mancante) stanno in memoria, per istanza: ogni istanza
+ * della funzione ha i suoi contatori, quindi i tetti del sito valgono per istanza.
+ */
+
+const MINUTO = 60 * 1000
+const GIORNO_MS = 24 * 60 * MINUTO
+
+function intero(valore, predefinito) {
+  const n = Number(valore)
+  return valore !== undefined && valore !== '' && Number.isInteger(n) && n >= 0 ? n : predefinito
+}
+
+export function limitiDaEnv(env = process.env) {
+  return {
+    bolletteCodice: intero(env.AI_LIMITE_BOLLETTE_CODICE, 5),
+    altreCodice: intero(env.AI_LIMITE_ALTRE_CODICE, 10),
+    bolletteSito: intero(env.AI_LIMITE_BOLLETTE_SITO, 5),
+    totaleSito: intero(env.AI_LIMITE_TOTALE_SITO, 20),
+    tentativi: 5,
+    finestraTentativiMs: 10 * MINUTO,
+    bloccoMs: 60 * MINUTO,
+  }
+}
+
+/**
+ * La logica dei limiti, separata dall'archivio dei contatori (memoria o Upstash) per
+ * poterla testare con lo stesso codice in entrambi i casi.
+ */
+export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) {
+  const giorno = (t) => new Date(t).toISOString().slice(0, 10)
+  const finoAMezzanotte = (t) => (Math.floor(t / GIORNO_MS) + 1) * GIORNO_MS - t
+
+  return {
+    /** L'IP è bloccato per troppi codici sbagliati? */
+    async bloccato(ip) {
+      const t = now()
+      const scade = Number(await store.leggi(`lumia:ai:blocco:${ip}`))
+      return scade > t ? { ok: false, retryAfterMs: scade - t } : { ok: true }
+    },
+
+    /** Registra un codice sbagliato; al quinto nella finestra blocca l'IP. */
+    async codiceSbagliato(ip) {
+      const chiave = `lumia:ai:errori:${ip}`
+      const errori = await store.incr(chiave, limiti.finestraTentativiMs)
+      if (errori < limiti.tentativi) return { bloccato: false }
+      await store.imposta(`lumia:ai:blocco:${ip}`, now() + limiti.bloccoMs, limiti.bloccoMs)
+      await store.elimina(chiave)
+      return { bloccato: true }
+    },
+
+    /** Consuma le quote per una chiamata al modello, o dice quale limite la blocca. */
+    async consuma(id, task) {
+      const t = now()
+      const g = giorno(t)
+      const bolletta = task === 'bill-extract'
+      const passi = [
+        bolletta
+          ? [`lumia:ai:${g}:codice:${id}:bollette`, limiti.bolletteCodice, 'quota_bills_code']
+          : [`lumia:ai:${g}:codice:${id}:altre`, limiti.altreCodice, 'quota_ai_code'],
+        ...(bolletta ? [[`lumia:ai:${g}:sito:bollette`, limiti.bolletteSito, 'quota_bills_site']] : []),
+        [`lumia:ai:${g}:sito:totale`, limiti.totaleSito, 'quota_ai_site'],
+      ]
+      const presi = []
+      for (const [chiave, limite, code] of passi) {
+        presi.push(chiave)
+        // scadenza di 2 giorni: la chiave contiene già la data, basta che sparisca dopo
+        if (await store.incr(chiave, 2 * GIORNO_MS) > limite) {
+          await Promise.all(presi.map((k) => store.decr(k)))
+          return { ok: false, code, retryAfterMs: finoAMezzanotte(t) }
+        }
+      }
+      return { ok: true }
+    },
+  }
+}
+
+/**
+ * Contatori in memoria con scadenza. La mappa non cresce senza limite: oltre maxChiavi si
+ * eliminano le chiavi scadute, mai quelle ancora valide (un IP bloccato resta bloccato).
+ */
+export function createMemoryStore({ now = Date.now, maxChiavi = 10_000 } = {}) {
+  const voci = new Map() // chiave → { valore, scade }
+  const viva = (chiave, t) => {
+    const voce = voci.get(chiave)
+    if (voce && voce.scade <= t) { voci.delete(chiave); return undefined }
+    return voce
+  }
+  const pulisci = (t) => { if (voci.size > maxChiavi) for (const [k, v] of voci) if (v.scade <= t) voci.delete(k) }
+
+  return {
+    /** Numero di chiavi in memoria (diagnostica e test). */
+    dimensione: () => voci.size,
+    async incr(chiave, ttlMs) {
+      const t = now()
+      const voce = viva(chiave, t)
+      if (voce) return ++voce.valore
+      voci.set(chiave, { valore: 1, scade: t + ttlMs })
+      pulisci(t)
+      return 1
+    },
+    async decr(chiave) {
+      const voce = viva(chiave, now())
+      if (voce) voce.valore -= 1
+    },
+    async leggi(chiave) {
+      return viva(chiave, now())?.valore ?? null
+    },
+    async imposta(chiave, valore, ttlMs) {
+      const t = now()
+      voci.set(chiave, { valore, scade: t + ttlMs })
+      pulisci(t)
+    },
+    async elimina(chiave) {
+      voci.delete(chiave)
+    },
+  }
+}
+
+/** Gli stessi contatori su Upstash Redis, condivisi tra tutte le istanze. */
+export function storeUpstash(redis) {
+  return {
+    async incr(chiave, ttlMs) {
+      // incremento e scadenza in un solo giro; NX: la scadenza si imposta solo la prima volta
+      const [valore] = await redis.multi().incr(chiave).pexpire(chiave, ttlMs, 'NX').exec()
+      return valore
+    },
+    decr: (chiave) => redis.decr(chiave),
+    leggi: (chiave) => redis.get(chiave),
+    imposta: (chiave, valore, ttlMs) => redis.set(chiave, valore, { px: ttlMs }),
+    elimina: (chiave) => redis.del(chiave),
+  }
+}
+
+/**
+ * Se Upstash non risponde si ripiega sui contatori in memoria invece di lasciare passare
+ * tutto. Nel log va solo il tipo di errore: URL e token non finiscono mai nei log.
+ */
+function conRipiego(primario, ripiego) {
+  const avvolto = {}
+  for (const metodo of Object.keys(ripiego).filter((m) => m !== 'dimensione')) {
+    avvolto[metodo] = async (...args) => {
+      try {
+        return await primario[metodo](...args)
+      } catch (err) {
+        const causa = err?.cause?.code ?? err?.cause?.message ?? err?.name
+        console.error('[limiti] Upstash non raggiungibile:', err?.message, causa ? `(${causa})` : '')
+        return ripiego[metodo](...args)
+      }
+    }
+  }
+  return avvolto
+}
+
+let limitiCondivisi = null
+
+export function getLimiti(env = process.env) {
+  if (!limitiCondivisi) {
+    const memoria = createMemoryStore()
+    const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env
+    let store = memoria
+    if (url && token) {
+      store = conRipiego(storeUpstash(new Redis({ url, token })), memoria)
+    } else if (env.VERCEL_ENV === 'production') {
+      console.warn('[limiti] Upstash non configurato: contatori in memoria, per istanza')
+    }
+    limitiCondivisi = createLimiti({ store, limiti: limitiDaEnv(env) })
+  }
+  return limitiCondivisi
+}

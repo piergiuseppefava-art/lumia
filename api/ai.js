@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
-import { getRateLimiter } from './_lib/rate-limit.js'
+import { getLimiti } from './_lib/limiti.js'
+import { HEADER_CODICE, idCodice, leggiCodici, verificaCodice } from './_lib/accesso.js'
 import {
   ValidationError,
   validateBillExtraction,
@@ -15,6 +16,10 @@ import { BILL_TOOL, buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_l
  * Il client indica solo il task e i dati strutturati; modello, prompt e limiti
  * di token sono decisi qui. In questo modo la chiave Anthropic non può essere
  * usata come proxy generico verso il modello.
+ *
+ * L'AI vera richiede un codice di accesso (header x-codice-accesso), verificato solo
+ * qui prima di chiamare il modello e di consumare le quote. Il sito pubblico, senza
+ * codice, funziona in modalità demo e non chiama questo endpoint.
  *
  * Body: { task: 'bill-extract' | 'cer-document' | 'esg-report', payload: {...} }
  * Risposta OK:     { data } | { text, truncated } | { text, score, truncated }
@@ -51,6 +56,8 @@ function send(res, traccia, status, body, extraHeaders = {}) {
   res.end(JSON.stringify(body))
 }
 
+const retryAfter = ({ retryAfterMs }) => ({ 'Retry-After': String(Math.max(1, Math.ceil(retryAfterMs / 1000))) })
+
 function fail(res, traccia, status, code, message, extraHeaders) {
   send(res, traccia, status, { error: { code, message } }, extraHeaders)
 }
@@ -58,12 +65,14 @@ function fail(res, traccia, status, code, message, extraHeaders) {
 /**
  * Una riga JSON per ogni richiesta a /api/ai, letta nei log di Vercel (vedi README).
  * Solo metadati della chiamata: mai il contenuto della richiesta o della risposta
- * (bolletta, dati dell'azienda, testo generato) e mai l'indirizzo IP.
+ * (bolletta, dati dell'azienda, testo generato), mai l'indirizzo IP e mai il codice di
+ * accesso, di cui si registra solo un'impronta non reversibile.
  */
 function registraChiamata(traccia, durataMs) {
   console.log(JSON.stringify({
     evento: 'ai',
     task: traccia.task,
+    codice: traccia.codice, // impronta del codice valido (8 caratteri), o null
     esito: traccia.esito ?? 'eccezione', // codice d'errore restituito al client, o 'ok'
     stato: traccia.stato ?? 500,
     durataMs,
@@ -133,10 +142,10 @@ const TASKS = {
   },
 }
 
-export function createAiHandler({ getClient, getLimiter, env = process.env }) {
+export function createAiHandler({ getClient, getLimiti, env = process.env }) {
   return async function handler(req, res) {
     const inizio = Date.now()
-    const traccia = { task: null, modello: null, uso: null, stopReason: null, stato: null, esito: null }
+    const traccia = { task: null, codice: null, modello: null, uso: null, stopReason: null, stato: null, esito: null }
     try {
       await gestisci(req, res, traccia)
     } finally {
@@ -151,13 +160,8 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
 
     // Controllo dell'origine: impedisce a ALTRI SITI di usare l'endpoint dal browser dei
     // loro visitatori (il browser imposta Origin e non lascia falsificarlo).
-    //
-    // LIMITE NOTO: non è un'autenticazione. Un client non-browser (curl, script) può
-    // inviare qualunque header Origin, compreso quello dell'app. Contro questi client
-    // restano solo il rate limiting per IP e il tetto giornaliero globale, e il tetto
-    // può essere esaurito da pochi IP: con 20 richieste ogni 10 minuti un solo IP
-    // arriva in teoria a 2.880 richieste al giorno, contro un tetto di 300.
-    // Vedi README, "Limiti noti della protezione".
+    // Non è un'autenticazione: un client non-browser (curl, script) può inviare qualunque
+    // Origin. L'autenticazione è il codice di accesso, verificato più sotto.
     const origin = req.headers.origin
     if (!origin || !allowedOrigins(env).has(origin)) {
       return fail(res, traccia, 403, 'forbidden_origin', 'Origine non autorizzata')
@@ -171,6 +175,24 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
     if (!task) return fail(res, traccia, 400, 'invalid_request', 'Task non valido')
     traccia.task = body.task // solo dopo il controllo: nel log finiscono solo i nomi dei task noti
 
+    // Codice di accesso: tutto prima di chiamare il modello e di consumare le quote
+    const codici = leggiCodici(env)
+    if (codici.length === 0) return fail(res, traccia, 503, 'ai_disabled', 'Funzioni AI non attive su questo sito')
+    const limiti = getLimiti()
+    const ip = clientIp(req)
+    const blocco = await limiti.bloccato(ip)
+    if (!blocco.ok) {
+      return fail(res, traccia, 429, 'too_many_attempts', 'Troppi codici sbagliati, riprova più tardi', retryAfter(blocco))
+    }
+    const candidato = req.headers[HEADER_CODICE]
+    if (!candidato) return fail(res, traccia, 401, 'access_required', 'Serve un codice di accesso')
+    const codice = verificaCodice(candidato, codici)
+    if (!codice) {
+      await limiti.codiceSbagliato(ip)
+      return fail(res, traccia, 401, 'access_invalid', 'Codice di accesso non valido')
+    }
+    traccia.codice = idCodice(codice)
+
     let input
     try {
       input = task.validate(body.payload)
@@ -179,14 +201,12 @@ export function createAiHandler({ getClient, getLimiter, env = process.env }) {
       throw err
     }
 
-    const rate = await getLimiter().check(clientIp(req))
-    if (!rate.ok) {
-      const retryAfter = Math.max(1, Math.ceil(rate.retryAfterMs / 1000))
-      return fail(res, traccia, 429, 'rate_limited', 'Troppe richieste, riprova più tardi', { 'Retry-After': String(retryAfter) })
-    }
-
     const client = getClient()
     if (!client) return fail(res, traccia, 503, 'not_configured', 'Servizio AI non configurato')
+
+    // Quote: si consumano solo qui, quando la richiesta sta per arrivare al modello
+    const quota = await limiti.consuma(traccia.codice, body.task)
+    if (!quota.ok) return fail(res, traccia, 429, quota.code, 'Limite giornaliero raggiunto', retryAfter(quota))
 
     const prompt = task.build(input)
     const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL
@@ -234,5 +254,5 @@ export default createAiHandler({
     anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 120_000 })
     return anthropic
   },
-  getLimiter: getRateLimiter,
+  getLimiti,
 })

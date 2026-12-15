@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
-import { avviaApp, chiudiApp, AZIENDA, fileBolletta } from './ambiente.testutil'
+import { avviaApp, chiudiApp, AZIENDA, CODICE_PROVA, fileBolletta } from './ambiente.testutil'
 import { ESTRAZIONE, ESTRAZIONE_B, ESTRAZIONE_B_SENZA_PREZZO } from '../../tests/fixtures/estrazioni-bollette.js'
 import { T } from '../i18n'
 import { fmt } from '../utils/calc'
@@ -96,5 +96,30 @@ describe('zona di caricamento: il nome accessibile è il testo che si vede', () 
     const dopo = await screen.findByRole('button', { name: new RegExp(t.upload.another.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
     expect(dopo.hasAttribute('aria-label')).toBe(false)
     expect(nome(dopo)).toContain('F1:')
+  })
+})
+
+describe('flusso 1: visitatore senza codice di accesso', () => {
+  it('carica una bolletta: nessuna richiesta all\'AI, l\'invito a inserire il codice', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    await caricaBolletta(utente)
+    expect((await screen.findByRole('alert')).textContent).toBe(t.aiErrors.access_required)
+    expect(server.richieste).toEqual([])
+    expect(screen.getByRole('link', { name: 'LinkedIn' })).toBeTruthy()
+  })
+
+  it('inserisce il codice nel campo: la bolletta viene letta', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: null })
+    server.risposte['bill-extract'].push(ESTRAZIONE_B)
+    await utente.type(campo(t.accesso.etichetta), CODICE_PROVA)
+    await caricaBolletta(utente)
+    expect(await screen.findByText(t.calc.prezzoFonte.righe_dettaglio())).toBeTruthy()
+    expect(server.richieste).toHaveLength(1)
+  })
+
+  it('codice sbagliato: il server lo rifiuta e l\'utente lo vede', async () => {
+    const { utente } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA, codice: 'codice-sbagliato' })
+    await caricaBolletta(utente)
+    expect((await screen.findByRole('alert')).textContent).toBe(t.aiErrors.access_invalid)
   })
 })

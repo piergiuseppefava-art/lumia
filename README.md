@@ -35,7 +35,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (78 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (79 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -62,7 +62,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (78 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (79 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -112,9 +112,11 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
 - **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
-- **Rate limiting nel codice.** Nella funzione ci sono un limite per IP (10 ogni 10 minuti, contro le raffiche), una quota giornaliera per IP (20 al giorno) e un tetto giornaliero globale contro i picchi di costo: i contatori stanno su Upstash Redis se è configurato, altrimenti in memoria.
+- **Codice di accesso.** Il sito pubblico non chiama l'AI per i visitatori: l'AI vera richiede un codice, che chiedo di persona su LinkedIn. Il browser lo invia nell'header `X-Codice-Accesso` e lo tiene solo in `sessionStorage`; il server lo verifica a tempo costante (impronte SHA-256 confrontate con `timingSafeEqual`, sempre con tutti i codici). I codici stanno nella variabile `AI_CODICI_ACCESSO` su Vercel, mai nel repository; senza la variabile l'AI è spenta per tutti (503 `ai_disabled`). Senza codice o con un codice sbagliato la risposta è 401 (`access_required`, `access_invalid`), prima di chiamare il modello e di consumare le quote.
+- **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo.
+- **Quote giornaliere.** Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 20 chiamate in totale, bollette comprese. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
-- **Errori senza dettagli interni.** Al client arrivano codici generici (`rate_limited`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
+- **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. I dettagli finiscono solo nei log del server.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - **Font self-hosted.** Nessuna richiesta a Google Fonts, quindi nessun dato inviato a terzi (GDPR).
 - **Contenuti AI resi in sicurezza.** `react-markdown` non interpreta HTML grezzo e neutralizza gli URL `javascript:`. I link si aprono con `noopener`.
@@ -123,20 +125,22 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 
 ### Limiti noti della protezione
 
-- **L'header `Origin` non autentica nessuno.** Blocca l'uso dell'endpoint da altri siti tramite il browser dei loro visitatori, perché è il browser a impostarlo. Un client non-browser (curl, uno script) può però inviare l'`Origin` dell'app e superare il controllo. Contro questi client restano il rate limiting per IP e il tetto giornaliero.
-- **Il tetto giornaliero globale può essere esaurito da chi dispone di molti IP.** Ogni IP ha 10 richieste ogni 10 minuti e al massimo 20 al giorno (giorno UTC), mentre il tetto globale è di 300 (`AI_DAILY_LIMIT`): servono quindi almeno 15 IP diversi per esaurirlo e rendere le funzioni AI indisponibili a tutti fino al giorno dopo. Il tetto protegge i costi, non la disponibilità. Una richiesta bloccata riceve `Retry-After` con la scadenza più lontana tra i limiti superati. Il limite breve di 10 rallenta le raffiche senza bloccare un uso normale: generare i 4 documenti della CER, anche rigenerandoli una volta, richiede 8 richieste. La verifica anti-bot con token firmato è rimandata a quando ci saranno utenti reali.
-- **Nessuna identità utente.** L'app non ha account: non esiste una quota per utente, solo per IP, e più utenti dietro lo stesso IP (per esempio un ufficio) condividono lo stesso limite.
+- **L'header `Origin` non autentica nessuno.** Blocca l'uso dell'endpoint da altri siti tramite il browser dei loro visitatori, perché è il browser a impostarlo. Un client non-browser (curl, uno script) può però inviare l'`Origin` dell'app e superare il controllo. Contro questi client c'è il codice di accesso.
+- **In produzione i limiti sono in memoria, per istanza.** Upstash Redis non è configurato su Vercel: ogni istanza della funzione ha i suoi contatori, che si azzerano quando l'istanza viene riavviata. Con più istanze attive insieme, i tetti del sito possono essere superati di tante volte quante sono le istanze, e il blocco dopo 5 codici sbagliati vale solo sull'istanza che li ha ricevuti. Il codice resta comunque obbligatorio. Con `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` i contatori diventano condivisi, senza modifiche al codice.
+- **Chi ha un codice può esaurire i tetti del sito.** Con i valori predefiniti, due codici bastano per usare le 20 chiamate del giorno. I tetti proteggono i costi, non la disponibilità. I codici si danno a persone conosciute; per revocarne uno lo si toglie da `AI_CODICI_ACCESSO` e si rifà il deploy.
+- **Il codice non è un account.** Chi lo conosce lo può usare, da qualunque dispositivo: per questo ogni codice ha le sue quote. Più persone dietro lo stesso IP (per esempio un ufficio) condividono il conteggio dei codici sbagliati.
 
 ### Log delle chiamate AI
 
-Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i metadati della chiamata. La bolletta, i dati dell'azienda, il testo generato e l'indirizzo IP non compaiono mai: un test lo verifica con dati riconoscibili (`tests/api/ai.test.js`).
+Ogni richiesta a `/api/ai` scrive nei log del server una sola riga JSON con i metadati della chiamata. La bolletta, i dati dell'azienda, il testo generato, l'indirizzo IP e il codice di accesso non compaiono mai: due test lo verificano con dati riconoscibili (`tests/api/ai.test.js`).
 
 ```json
-{"evento":"ai","task":"bill-extract","esito":"ok","stato":200,"durataMs":8421,"modello":"claude-sonnet-4-6","tokenInput":1834,"tokenOutput":412,"stopReason":"tool_use"}
+{"evento":"ai","task":"bill-extract","codice":"3f9a1c2e","esito":"ok","stato":200,"durataMs":8421,"modello":"claude-sonnet-4-6","tokenInput":1834,"tokenOutput":412,"stopReason":"tool_use"}
 ```
 
 - `task`: `bill-extract`, `cer-document` o `esg-report`; `null` se la richiesta non ne indica uno valido.
-- `esito`: `ok` oppure il codice d'errore restituito al client (`rate_limited`, `unreadable_bill`, `bill_truncated`, `refused`, `upstream_error`…); `eccezione` se la funzione si è interrotta per un errore imprevisto.
+- `codice`: i primi 8 caratteri dell'impronta SHA-256 del codice di accesso usato, per distinguere i codici senza poter risalire al codice; `null` se il codice manca o è sbagliato.
+- `esito`: `ok` oppure il codice d'errore restituito al client (`access_invalid`, `quota_ai_site`, `unreadable_bill`, `bill_truncated`, `refused`, `upstream_error`…); `eccezione` se la funzione si è interrotta per un errore imprevisto.
 - `stato`: lo stato HTTP della risposta. `durataMs`: tempo totale della richiesta, compresa l'attesa del modello.
 - `tokenInput`, `tokenOutput`: token fatturati da Anthropic, `null` se la richiesta non è arrivata al modello. `stopReason`: perché il modello si è fermato (`max_tokens` indica una risposta troncata).
 
@@ -161,7 +165,7 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 
 - **React 19 + Vite 8**: UI e build
 - **Claude API** tramite `@anthropic-ai/sdk`, in una funzione serverless Vercel
-- **Upstash Redis**: rate limiting distribuito
+- **Upstash Redis** (facoltativo): contatori dei limiti condivisi tra le istanze
 - **Recharts**: grafici dello storico
 - **jsPDF**: export PDF di documenti e report
 - **react-markdown**: rendering dei contenuti generati
@@ -193,9 +197,11 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | Variabile | Obbligatoria | Descrizione |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | sì (per l'AI) | Chiave API Claude |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Contatori del rate limit condivisi tra le istanze (altrimenti in memoria) |
+| `AI_CODICI_ACCESSO` | sì (per l'AI) | Codici di accesso all'AI vera, separati da virgola. Senza, l'AI è spenta per tutti |
+| `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
+| `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 20, bollette comprese nel totale) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Contatori dei limiti condivisi tra le istanze (altrimenti in memoria, per istanza) |
 | `ANTHROPIC_MODEL` | no | Modello Claude (default `claude-sonnet-4-6`) |
-| `AI_DAILY_LIMIT` | no | Tetto giornaliero globale di richieste AI (default 300) |
 | `ALLOWED_ORIGINS` | no | Origini aggiuntive autorizzate, separate da virgola |
 
 ## Test
@@ -206,8 +212,9 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
 - validazione della Partita IVA con cifra di controllo
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
-- endpoint `/api/ai`: origine, metodo, content type, task non ammessi, rate limit, errori upstream non esposti, modello e limiti imposti dal server
-- rate limiter in memoria e logica Upstash (finestra per IP, quota giornaliera per IP, tetto globale, Retry-After)
+- endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
+- codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono
+- quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
   1. caricamento di una bolletta;
   2. primo avvio (profilo, pagina richiesta, valori di esempio, dati dell'utente);
@@ -240,7 +247,8 @@ api/
   ai.js              endpoint AI: routing dei task, chiamata a Claude, gestione errori
   _lib/validate.js   validazione dei payload e dell'output del modello
   _lib/prompts.js    costruzione dei prompt (solo server-side)
-  _lib/rate-limit.js rate limiting Upstash + fallback in memoria
+  _lib/accesso.js    codici di accesso: lettura, confronto a tempo costante, impronta per i log
+  _lib/limiti.js     tentativi e quote giornaliere, su Upstash o in memoria
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati

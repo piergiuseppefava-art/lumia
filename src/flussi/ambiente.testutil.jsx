@@ -14,8 +14,11 @@ import { vi } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAiHandler } from '../../api/ai.js'
+import { createLimiti, createMemoryStore } from '../../api/_lib/limiti.js'
 
 export const ORIGINE_APP = 'https://lumia-energy.vercel.app'
+/** Codice di accesso finto, configurato solo nel server simulato dei test. */
+export const CODICE_PROVA = 'codice-flussi-prova'
 
 /** Profilo aziendale già creato (per partire da una pagina dell'app). */
 export const AZIENDA = { id: 'org-prova', nome: 'Officina Rossi S.r.l.', partitaIva: '', settoreAteco: 'C', numeroDipendenti: 12 }
@@ -81,6 +84,7 @@ export const troncata = (testo) => ({ testoTroncato: testo })
 
 function serverSimulato() {
   const risposte = { 'bill-extract': [], 'cer-document': [], 'esg-report': [] }
+  const limiti = createLimiti({ store: createMemoryStore() })
   const richieste = []
   let taskCorrente = null
   const handler = createAiHandler({
@@ -100,8 +104,8 @@ function serverSimulato() {
         }),
       },
     }),
-    getLimiter: () => ({ check: async () => ({ ok: true }) }),
-    env: { VERCEL_ENV: 'production' },
+    getLimiti: () => limiti,
+    env: { VERCEL_ENV: 'production', AI_CODICI_ACCESSO: CODICE_PROVA },
   })
 
   async function fetchSimulato(url, init = {}) {
@@ -120,6 +124,7 @@ function serverSimulato() {
         end(testo) { this.testo = testo ?? '' },
       }
       const headers = { origin: ORIGINE_APP, 'content-type': init.headers?.['Content-Type'] ?? '', 'x-real-ip': '203.0.113.7' }
+      if (init.headers?.['X-Codice-Accesso']) headers['x-codice-accesso'] = init.headers['X-Codice-Accesso']
       await handler({ method: init.method ?? 'GET', headers, body: corpo }, res)
       return new Response(res.testo, { status: res.status, headers: res.intestazioni })
     }
@@ -131,11 +136,15 @@ function serverSimulato() {
 
 /**
  * Apre l'app come un browser nuovo all'indirizzo `percorso`, con i dati già salvati indicati.
+ * `codice`: il codice di accesso già inserito nella sessione (null: visitatore senza codice,
+ * cioè la modalità demo del sito pubblico).
  * Restituisce l'utente (user-event) e il server simulato.
  */
-export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null, lingua = null } = {}) {
+export async function avviaApp({ percorso = '/', azienda = null, inputs = null, storico = null, lingua = null, codice = CODICE_PROVA } = {}) {
   apiDelBrowser()
   localStorage.clear()
+  sessionStorage.clear()
+  if (codice) sessionStorage.setItem('lumia_codice_accesso', codice)
   if (lingua) localStorage.setItem('eb_lang', JSON.stringify(lingua))
   if (azienda) localStorage.setItem('eb_organization', JSON.stringify(azienda))
   if (inputs) localStorage.setItem('eb_inputs', JSON.stringify(inputs))

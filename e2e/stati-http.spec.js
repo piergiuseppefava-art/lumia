@@ -4,7 +4,7 @@
  * vercel.json e le rotte dell'app coincidano lo verifica src/router/server.test.js; qui si
  * verifica cosa risponde davvero un server, richiesta per richiesta.
  *
- * Le richieste a /api/ai si fermano tutte prima di Claude (metodo, origine, tipo, task):
+ * Le richieste a /api/ai si fermano tutte prima di Claude (metodo, origine, tipo, task, codici):
  * in più il server di prova gira senza chiavi (modalità e2e).
  */
 import { test, expect } from '@playwright/test'
@@ -95,5 +95,14 @@ test.describe('/api/ai', () => {
 
   test('corpo non JSON: 415', async ({ request }) => {
     expect((await invia(request, { tipo: 'text/plain' })).status()).toBe(415)
+  })
+
+  test('senza AI_CODICI_ACCESSO l\'AI è spenta: un task valido, anche con un codice, riceve 503 ai_disabled', async ({ request }) => {
+    const corpo = { task: 'esg-report', payload: { org: { nome: 'Prova' }, answers: {} } }
+    for (const headers of [{}, { 'X-Codice-Accesso': 'qualunque-codice' }]) {
+      const r = await request.post('/api/ai', { headers: { Origin: ORIGINE_APP, 'Content-Type': 'application/json', ...headers }, data: JSON.stringify(corpo) })
+      expect(r.status()).toBe(503)
+      expect((await r.json()).error.code).toBe('ai_disabled')
+    }
   })
 })

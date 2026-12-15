@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { extractBill, AiError, BILL_MEDIA_TYPES } from '../services/ai'
+import AccessoAi from './AccessoAi'
 import styles from './BollettaUpload.module.css'
 
 export default function BollettaUpload({ onDatiEstratti, t, lang }) {
@@ -102,6 +103,7 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
         )}
       </div>
       {errore && <div className={styles.errore} role="alert">{errore}</div>}
+      <AccessoAi lang={lang} />
       <div className={styles.disclaimerUpload}>{t.disclaimer}</div>
     </div>
   )

@@ -1,9 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createAiHandler, allowedOrigins, toolChoiceBolletta } from '../../api/ai.js'
 import { buildBillPrompt, buildCerPrompt, BILL_TOOL } from '../../api/_lib/prompts.js'
+import { createLimiti, createMemoryStore, limitiDaEnv } from '../../api/_lib/limiti.js'
 
 const ORIGIN = 'https://lumia-energy.vercel.app'
-const PROD_ENV = { VERCEL_ENV: 'production' }
+// Codici finti, solo per i test: quelli veri stanno nella variabile d'ambiente su Vercel
+const CODICE = 'codice-di-prova-1'
+const ALTRO_CODICE = 'codice-di-prova-2'
+const PROD_ENV = { VERCEL_ENV: 'production', AI_CODICI_ACCESSO: `${CODICE},${ALTRO_CODICE}` }
 
 function mockRes() {
   const res = { status: null, headers: {}, body: null, headersSent: false }
@@ -12,8 +16,9 @@ function mockRes() {
   return res
 }
 
-function mockReq({ method = 'POST', origin = ORIGIN, contentType = 'application/json', body } = {}) {
-  const headers = { 'x-real-ip': '203.0.113.7' }
+function mockReq({ method = 'POST', origin = ORIGIN, contentType = 'application/json', body, codice = CODICE, ip = '203.0.113.7' } = {}) {
+  const headers = { 'x-real-ip': ip }
+  if (codice !== null) headers['x-codice-accesso'] = codice
   if (origin) headers.origin = origin
   if (contentType) headers['content-type'] = contentType
   return { method, headers, body }
@@ -24,7 +29,8 @@ function mockClient(message) {
   return { client: { messages: { stream } }, stream }
 }
 
-const okLimiter = { check: async () => ({ ok: true }) }
+// Limiti veri, su un archivio in memoria nuovo per ogni handler
+const nuoviLimiti = (limiti = {}) => createLimiti({ store: createMemoryStore(), limiti: { ...limitiDaEnv({}), ...limiti } })
 const textMessage = (text, stop_reason = 'end_turn') => ({ content: [{ type: 'text', text }], stop_reason })
 // Risposta dell'estrazione bolletta: i dati arrivano come input dello strumento, già in JSON
 const toolMessage = (input, stop_reason = 'tool_use') => ({
@@ -45,14 +51,14 @@ const validCer = {
 }
 const validOrg = { nome: 'Acme Srl', partitaIva: '06655971007', settoreAteco: 'C', numeroDipendenti: 25 }
 
-function makeHandler({ message = textMessage('ok'), limiter = okLimiter, env = PROD_ENV, client } = {}) {
+function makeHandler({ message = textMessage('ok'), limiti = nuoviLimiti(), env = PROD_ENV, client } = {}) {
   const mocked = mockClient(message)
   const handler = createAiHandler({
     getClient: () => (client === undefined ? mocked.client : client),
-    getLimiter: () => limiter,
+    getLimiti: () => limiti,
     env,
   })
-  return { handler, stream: mocked.stream }
+  return { handler, stream: mocked.stream, limiti }
 }
 
 describe('POST /api/ai — controlli di accesso', () => {
@@ -95,14 +101,6 @@ describe('POST /api/ai — controlli di accesso', () => {
     expect(stream).not.toHaveBeenCalled()
   })
 
-  it('applica il rate limit con Retry-After', async () => {
-    const { handler, stream } = makeHandler({ limiter: { check: async () => ({ ok: false, retryAfterMs: 4500 }) } })
-    const res = mockRes()
-    await handler(mockReq({ body: { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } } }), res)
-    expect(res.status).toBe(429)
-    expect(res.headers['Retry-After']).toBe('5')
-    expect(stream).not.toHaveBeenCalled()
-  })
 
   it('risponde 503 se la chiave API non è configurata', async () => {
     const { handler } = makeHandler({ client: null })
@@ -176,7 +174,7 @@ describe('POST /api/ai — task', () => {
   it('non espone al client i dettagli degli errori upstream', async () => {
     const client = { messages: { stream: () => ({ finalMessage: async () => { throw new Error('segreto interno') } }) } }
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const handler = createAiHandler({ getClient: () => client, getLimiter: () => okLimiter, env: PROD_ENV })
+    const { handler } = makeHandler({ client })
     const res = mockRes()
     await handler(mockReq({ body: { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } } }), res)
     expect(res.status).toBe(502)
@@ -305,14 +303,13 @@ describe('log strutturati: una riga JSON per richiesta, senza dati dell\'utente'
     }
     // solo questi campi, per costruzione
     for (const riga of [...bolletta, ...esg]) {
-      expect(Object.keys(riga).sort()).toEqual(['durataMs', 'esito', 'evento', 'modello', 'stato', 'stopReason', 'task', 'tokenInput', 'tokenOutput'])
+      expect(Object.keys(riga).sort()).toEqual(['codice', 'durataMs', 'esito', 'evento', 'modello', 'stato', 'stopReason', 'task', 'tokenInput', 'tokenOutput'])
     }
   })
 
   it('anche le richieste che non arrivano al modello hanno la loro riga, con l\'esito', async () => {
-    const limitato = { check: async () => ({ ok: false, retryAfterMs: 1000 }) }
-    const [r1] = await conLog(() => makeHandler({ limiter: limitato }).handler(mockReq({ body: BILL }), mockRes()))
-    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'rate_limited', stato: 429, tokenInput: null, tokenOutput: null })
+    const [r1] = await conLog(() => makeHandler({ limiti: nuoviLimiti({ bolletteCodice: 0 }) }).handler(mockReq({ body: BILL }), mockRes()))
+    expect(r1).toMatchObject({ task: 'bill-extract', esito: 'quota_bills_code', stato: 429, tokenInput: null, tokenOutput: null })
     const [r2] = await conLog(() => makeHandler().handler(mockReq({ body: { task: 'altro' } }), mockRes()))
     expect(r2).toMatchObject({ task: null, esito: 'invalid_request', stato: 400 })
   })
@@ -336,5 +333,118 @@ describe('documenti CER: limite di lunghezza', () => {
   })
   it('la lettera al distributore, breve, resta a 2.048', () => {
     expect(buildCerPrompt({ docType: 'letteraDistributore', cer: validCer, org: validOrg }).maxTokens).toBe(2048)
+  })
+})
+
+describe('codice di accesso: l\'AI vera solo su richiesta', () => {
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+  const BILL = { task: 'bill-extract', payload: { mediaType: 'application/pdf', data: 'U0VHUkVUTw==' } }
+  const silenzia = () => {
+    const spie = ['log', 'warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    return () => spie.forEach((s) => s.mockRestore())
+  }
+
+  async function chiama(handler, opzioni) {
+    const res = mockRes()
+    const ripristina = silenzia()
+    try { await handler(mockReq(opzioni), res) } finally { ripristina() }
+    return res
+  }
+
+  it('senza AI_CODICI_ACCESSO l\'AI è spenta per tutti: 503 ai_disabled, nessuna chiamata al modello', async () => {
+    const { handler, stream } = makeHandler({ env: { VERCEL_ENV: 'production' } })
+    const res = await chiama(handler, { body: CER })
+    expect([res.status, res.body.error.code]).toEqual([503, 'ai_disabled'])
+    expect(stream).not.toHaveBeenCalled()
+  })
+
+  it('senza codice: 401 access_required, nessuna chiamata al modello, nessuna quota consumata, nessun tentativo contato', async () => {
+    const { handler, stream, limiti } = makeHandler()
+    const consuma = vi.spyOn(limiti, 'consuma')
+    for (let i = 0; i < 6; i++) {
+      const res = await chiama(handler, { body: CER, codice: null })
+      expect([res.status, res.body.error.code]).toEqual([401, 'access_required'])
+    }
+    expect(stream).not.toHaveBeenCalled()
+    expect(consuma).not.toHaveBeenCalled()
+    expect((await chiama(handler, { body: CER })).status).toBe(200) // nessun blocco dopo 6 richieste senza codice
+  })
+
+  it('codice sbagliato: 401 access_invalid, nessuna chiamata al modello, il tentativo viene contato', async () => {
+    const { handler, stream, limiti } = makeHandler()
+    const consuma = vi.spyOn(limiti, 'consuma')
+    const sbagliato = vi.spyOn(limiti, 'codiceSbagliato')
+    const res = await chiama(handler, { body: CER, codice: 'codice-di-prova-9' })
+    expect([res.status, res.body.error.code]).toEqual([401, 'access_invalid'])
+    expect(sbagliato).toHaveBeenCalledWith('203.0.113.7')
+    expect(stream).not.toHaveBeenCalled()
+    expect(consuma).not.toHaveBeenCalled()
+  })
+
+  it('dopo 5 codici sbagliati lo stesso IP è bloccato per 1 ora (429), anche con il codice giusto', async () => {
+    const { handler, stream } = makeHandler()
+    for (let i = 0; i < 5; i++) expect((await chiama(handler, { body: CER, codice: `sbagliato-${i}` })).status).toBe(401)
+    const res = await chiama(handler, { body: CER })
+    expect([res.status, res.body.error.code]).toEqual([429, 'too_many_attempts'])
+    expect(res.headers['Retry-After']).toBe('3600')
+    expect(stream).not.toHaveBeenCalled()
+    // un altro IP non è bloccato
+    expect((await chiama(handler, { body: CER, ip: '198.51.100.4' })).status).toBe(200)
+  })
+
+  it('codice valido: la richiesta arriva al modello; entrambi i codici configurati funzionano', async () => {
+    const { handler, stream } = makeHandler()
+    expect((await chiama(handler, { body: CER })).status).toBe(200)
+    expect((await chiama(handler, { body: CER, codice: ALTRO_CODICE })).status).toBe(200)
+    expect(stream).toHaveBeenCalledTimes(2)
+  })
+
+  it('quote: ogni superamento ha il suo codice d\'errore e un Retry-After fino alla mezzanotte UTC', async () => {
+    const message = toolMessage({ f1: 100, f2: 50, f3: 25 })
+    const casi = [
+      [{ bolletteCodice: 1 }, BILL, 'quota_bills_code'],
+      [{ altreCodice: 1 }, CER, 'quota_ai_code'],
+      [{ bolletteSito: 1 }, BILL, 'quota_bills_site'],
+      [{ totaleSito: 1 }, CER, 'quota_ai_site'],
+    ]
+    for (const [limite, body, codice] of casi) {
+      const { handler, stream } = makeHandler({ message, limiti: nuoviLimiti(limite) })
+      expect((await chiama(handler, { body })).status).toBe(200)
+      // quota del codice: stesso codice; quota del sito: un altro codice, che ha ancora la sua
+      const res = await chiama(handler, { body, codice: codice.endsWith('_site') ? ALTRO_CODICE : CODICE })
+      expect([res.status, res.body.error.code]).toEqual([429, codice])
+      const secondi = Number(res.headers['Retry-After'])
+      expect(secondi).toBeGreaterThan(0)
+      expect(secondi).toBeLessThanOrEqual(24 * 60 * 60)
+      expect(stream).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('una richiesta non valida o senza chiave API non consuma quote', async () => {
+    const { handler, limiti } = makeHandler({ client: null })
+    const consuma = vi.spyOn(limiti, 'consuma')
+    expect((await chiama(handler, { body: { task: 'cer-document', payload: {} } })).status).toBe(400)
+    expect((await chiama(handler, { body: CER })).status).toBe(503)
+    expect(consuma).not.toHaveBeenCalled()
+  })
+
+  it('nei log c\'è solo un\'impronta del codice, mai il codice', async () => {
+    const scritto = []
+    const spie = ['log', 'warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation((...a) => scritto.push(a.map(String).join(' '))))
+    try {
+      const { handler } = makeHandler()
+      await handler(mockReq({ body: CER }), mockRes())
+      await handler(mockReq({ body: CER, codice: ALTRO_CODICE }), mockRes())
+      await handler(mockReq({ body: CER, codice: 'codice-sbagliato-segreto' }), mockRes())
+      await handler(mockReq({ body: CER, codice: null }), mockRes())
+    } finally { spie.forEach((s) => s.mockRestore()) }
+    const righe = scritto.map((r) => JSON.parse(r))
+    expect(righe.map((r) => r.esito)).toEqual(['ok', 'ok', 'access_invalid', 'access_required'])
+    expect(righe[0].codice).toMatch(/^[0-9a-f]{8}$/)
+    expect(righe[1].codice).toMatch(/^[0-9a-f]{8}$/)
+    expect(righe[0].codice).not.toBe(righe[1].codice)
+    expect([righe[2].codice, righe[3].codice]).toEqual([null, null])
+    const tutto = scritto.join('\n')
+    for (const segreto of [CODICE, ALTRO_CODICE, 'codice-sbagliato-segreto', 'codice-di-prova']) expect(tutto).not.toContain(segreto)
   })
 })
