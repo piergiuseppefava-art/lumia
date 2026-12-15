@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (93 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (94 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (93 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (94 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -351,7 +351,7 @@ Al primo avvio il calcolatore mostra consumo 15.000 kWh, prezzo 0,18 €/kWh e q
 
 ### Confronto con il PUN
 
-Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto.
+Il calcolatore confronta il prezzo dell'energia del contratto attuale con il PUN di riferimento, solo sulla componente energia (consumo × prezzo) di entrambi i lati: il PUN non ha quota fissa, che viene mostrata a parte ed esclusa dal confronto. Sotto i 70 € all'anno di differenza (`SOGLIA_VERDETTO_PUN_EURO` in `src/domain/energia.js`) il costo è in linea con il PUN e non si dà un verdetto; da 70 € in su si dice se il contratto costa più o meno del PUN (`verdettoPun`, con test).
 
 Il confronto avviene su una base comune, la stessa dei prezzi del Portale Offerte: **energia al lordo delle perdite di rete, senza dispacciamento, rete e oneri**. Dalla bolletta si leggono le righe del Box dell'offerta (prezzo del contratto, perdite di rete, dispacciamento) e la "spesa per la vendita di energia elettrica" dello Scontrino dell'energia:
 

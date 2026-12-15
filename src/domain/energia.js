@@ -138,6 +138,22 @@ export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale
   }
 }
 
+/**
+ * Scostamento minimo dal PUN, in € all'anno sulla sola componente energia, per dire
+ * "paghi più (o meno) del PUN": sotto questa cifra il costo è in linea con il PUN.
+ */
+export const SOGLIA_VERDETTO_PUN_EURO = 70
+
+/**
+ * Verdetto del confronto con il PUN, dalla differenza annua (confrontoConPun().differenza):
+ * 'sopra' (costa più del PUN), 'sotto' (costa meno) o 'in_linea' (entro la soglia, o
+ * differenza che non è un numero finito).
+ */
+export function verdettoPun(delta) {
+  if (!Number.isFinite(delta) || Math.abs(delta) < SOGLIA_VERDETTO_PUN_EURO) return 'in_linea'
+  return delta > 0 ? 'sopra' : 'sotto'
+}
+
 /** Tipologia di cliente in bolletta: 'domestico' oppure 'altri_usi' (BT altri usi, cioè business). */
 export const TIPI_CLIENTE = ['domestico', 'altri_usi']
 

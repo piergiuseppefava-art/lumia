@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { FATTORE_PERDITE_BT, MESI_INDICABILI, annualizzaConsumo, confrontoConPun, confrontoOfferteApplicabile, giorniPeriodo, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente } from './energia.js'
+import { FATTORE_PERDITE_BT, MESI_INDICABILI, annualizzaConsumo, confrontoConPun, confrontoOfferteApplicabile, giorniPeriodo, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta, statoTipoCliente, SOGLIA_VERDETTO_PUN_EURO, verdettoPun } from './energia.js'
 
 // Bolletta tipo di una PMI: un mese di consumi, nessun dato annuo stampato
 const bollettaMarzo = {
@@ -253,3 +253,24 @@ describe('stato del tipo di cliente', () => {
   })
 })
 
+
+describe('verdettoPun: quanto deve scostarsi dal PUN il costo annuo per dare un verdetto', () => {
+  it('la soglia è una costante nominata: 70 € all\'anno', () => {
+    expect(SOGLIA_VERDETTO_PUN_EURO).toBe(70)
+  })
+
+  it('sotto la soglia, in più o in meno, il costo è in linea con il PUN', () => {
+    for (const delta of [0, 1, 69.99, -69.99, -1]) expect(verdettoPun(delta), String(delta)).toBe('in_linea')
+  })
+
+  it('dalla soglia in su: sopra il PUN se costa di più, sotto se costa di meno', () => {
+    expect(verdettoPun(70)).toBe('sopra')
+    expect(verdettoPun(1250)).toBe('sopra')
+    expect(verdettoPun(-70)).toBe('sotto')
+    expect(verdettoPun(-1250)).toBe('sotto')
+  })
+
+  it('una differenza che non è un numero finito non dà verdetti', () => {
+    for (const delta of [NaN, undefined, null, Infinity]) expect(verdettoPun(delta)).toBe('in_linea')
+  })
+})

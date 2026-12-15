@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE } from '../domain/energia'
+import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE, verdettoPun } from '../domain/energia'
 import { CAMPI_ESEMPIO, campiDaInserire, campiDiEsempio, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio } from '../domain/stato-calcolatore'
 import { fmt, fmtSign, monthLabel, prezzoNelCampo } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
@@ -129,8 +129,9 @@ export default function CalcTab({ inputs, setInputs, onSave, onBollettaEstratta,
   const co2MeseKg = co2AnnoKg / 12
 
   // Differenza positiva = l'energia costa più del PUN (rosso), negativa = meno (verde), come nello storico
-  const esito = esempiPun.length > 0 || Math.abs(deltaAnno) < 70 ? styles.esitoNeutro : deltaAnno > 0 ? styles.esitoSu : styles.esitoGiu
-  const statusLabel = Math.abs(deltaAnno) < 70 ? t.tariffeSim : deltaAnno > 0 ? t.risparmio : t.conveniente
+  const verdetto = verdettoPun(deltaAnno)
+  const esito = esempiPun.length > 0 || verdetto === 'in_linea' ? styles.esitoNeutro : verdetto === 'sopra' ? styles.esitoSu : styles.esitoGiu
+  const statusLabel = { in_linea: t.tariffeSim, sopra: t.risparmio, sotto: t.conveniente }[verdetto]
 
   return (
     <div className={styles.wrap}>
