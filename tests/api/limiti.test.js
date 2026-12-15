@@ -17,13 +17,13 @@ function crea({ t0 = SERA, limiti = {} } = {}) {
 }
 
 describe('limitiDaEnv', () => {
-  it('valori predefiniti: 5 bollette e 10 altre chiamate per codice, 5 bollette e 20 chiamate per il sito', () => {
-    expect(limitiDaEnv({})).toMatchObject({ bolletteCodice: 5, altreCodice: 10, bolletteSito: 5, totaleSito: 20, tentativi: 5 })
+  it('valori predefiniti: 5 bollette e 10 altre chiamate per codice, 5 bollette e 5 chiamate in tutto per il sito', () => {
+    expect(limitiDaEnv({})).toMatchObject({ bolletteCodice: 5, altreCodice: 10, bolletteSito: 5, totaleSito: 5, tentativi: 5 })
   })
 
   it('si configurano con variabili d\'ambiente; valori non validi tornano al predefinito', () => {
     const l = limitiDaEnv({ AI_LIMITE_BOLLETTE_CODICE: '2', AI_LIMITE_ALTRE_CODICE: '0', AI_LIMITE_BOLLETTE_SITO: 'tanti', AI_LIMITE_TOTALE_SITO: '-3' })
-    expect(l).toMatchObject({ bolletteCodice: 2, altreCodice: 0, bolletteSito: 5, totaleSito: 20 })
+    expect(l).toMatchObject({ bolletteCodice: 2, altreCodice: 0, bolletteSito: 5, totaleSito: 5 })
   })
 })
 
@@ -74,11 +74,14 @@ describe('quote giornaliere', () => {
     expect(await lim.consuma('c4', 'bill-extract')).toMatchObject({ ok: false, code: 'quota_bills_site' })
   })
 
-  it('per il sito: 20 chiamate in totale, bollette comprese, poi quota_ai_site', async () => {
+  it('per il sito: 5 chiamate al giorno in tutto, bollette, documenti CER e report ESG insieme, poi quota_ai_site', async () => {
     const { lim } = crea()
-    for (let i = 0; i < 5; i++) await lim.consuma(`b${i}`, 'bill-extract')
-    for (let i = 0; i < 15; i++) expect((await lim.consuma(`c${i}`, 'cer-document')).ok).toBe(true)
-    expect(await lim.consuma('nuovo', 'esg-report')).toMatchObject({ ok: false, code: 'quota_ai_site' })
+    for (let i = 0; i < 2; i++) expect((await lim.consuma(`b${i}`, 'bill-extract')).ok).toBe(true)
+    for (let i = 0; i < 2; i++) expect((await lim.consuma(`c${i}`, 'cer-document')).ok).toBe(true)
+    expect((await lim.consuma('e0', 'esg-report')).ok).toBe(true)
+    for (const task of ['bill-extract', 'cer-document', 'esg-report']) {
+      expect(await lim.consuma('nuovo', task)).toMatchObject({ ok: false, code: 'quota_ai_site' })
+    }
   })
 
   it('una richiesta rifiutata non consuma nulla: le quote restano libere per chi viene dopo', async () => {

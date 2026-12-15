@@ -20,7 +20,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
-- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 2 chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette 5 di bolletta e 20 al giorno. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
+- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 2 chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette 5 al giorno. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
 - **Perché.** Ogni chiamata all'AI ha un costo. La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic; le quote giornaliere sono un freno in più ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (85 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (86 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -55,7 +55,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
-- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 2 AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows 5 bill readings and 20 calls a day. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
+- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 2 AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows 5 calls a day. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
 - **Why.** Every AI call costs money. The main protection is the access code, together with the spending limit set in the Anthropic Console; the daily quotas are an extra brake ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (85 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (86 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -140,7 +140,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Codice di accesso.** Il sito pubblico non chiama l'AI per i visitatori: l'AI vera richiede un codice, che chiedo di persona su LinkedIn. Il browser lo invia nell'header `X-Codice-Accesso` e lo tiene solo in `sessionStorage`; il server lo verifica a tempo costante (impronte SHA-256 confrontate con `timingSafeEqual`, sempre con tutti i codici). I codici stanno nella variabile `AI_CODICI_ACCESSO` su Vercel, mai nel repository; senza la variabile l'AI è spenta per tutti (503 `ai_disabled`). Senza codice o con un codice sbagliato la risposta è 401 (`access_required`, `access_invalid`), prima di chiamare il modello e di consumare le quote.
 - **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo.
 - **Quota a vita per codice.** Ogni codice vale 2 chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme), configurabili con `AI_LIMITE_TOTALE_CODICE`. Non si azzera: un codice serve a provare l'AI vera una o due volte. Esaurita la quota la risposta è 429 `quota_code_exhausted`, senza `Retry-After`, e il messaggio invita a continuare con gli esempi o a chiedere un altro codice.
-- **Quote giornaliere.** Con la quota a vita a 2 contano solo se la si alza. Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 20 chiamate in totale, bollette comprese. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
+- **Quote giornaliere.** Con la quota a vita a 2 contano solo se la si alza. Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 5 chiamate in totale, bollette, documenti CER e report ESG insieme. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
 - **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. Nei log del server finiscono stato, tipo dell'errore e id della richiesta ad Anthropic, mai il messaggio dell'errore, che potrebbe riportare parti della richiesta.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
@@ -167,7 +167,7 @@ Cosa fa Anthropic dei dati ricevuti dall'API lo stabiliscono i suoi [termini com
 
 - **L'header `Origin` non autentica nessuno.** Blocca l'uso dell'endpoint da altri siti tramite il browser dei loro visitatori, perché è il browser a impostarlo. Un client non-browser (curl, uno script) può però inviare l'`Origin` dell'app e superare il controllo. Contro questi client c'è il codice di accesso.
 - **In produzione i limiti sono in memoria, per istanza.** Upstash Redis non è configurato su Vercel: ogni istanza della funzione ha i suoi contatori, che si azzerano quando l'istanza viene riavviata. Con più istanze attive insieme, i tetti del sito possono essere superati di tante volte quante sono le istanze, e il blocco dopo 5 codici sbagliati vale solo sull'istanza che li ha ricevuti. Il codice resta comunque obbligatorio. Con `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` i contatori diventano condivisi, senza modifiche al codice.
-- **Chi ha un codice può esaurire i tetti del sito.** Con i valori predefiniti, due codici bastano per usare le 20 chiamate del giorno. I tetti proteggono i costi, non la disponibilità. I codici si danno a persone conosciute; per revocarne uno lo si toglie da `AI_CODICI_ACCESSO` e si rifà il deploy.
+- **Chi ha un codice può esaurire i tetti del sito.** Con i valori predefiniti, tre codici bastano per usare le 5 chiamate del giorno. I tetti proteggono i costi, non la disponibilità. I codici si danno a persone conosciute; per revocarne uno lo si toglie da `AI_CODICI_ACCESSO` e si rifà il deploy.
 - **Il codice non è un account.** Chi lo conosce lo può usare, da qualunque dispositivo: per questo ogni codice ha le sue quote. Più persone dietro lo stesso IP (per esempio un ufficio) condividono il conteggio dei codici sbagliati.
 
 ### Log delle chiamate AI
@@ -241,7 +241,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `AI_CODICI_ACCESSO` | sì (per l'AI) | Codici di accesso all'AI vera, separati da virgola. Senza, l'AI è spenta per tutti |
 | `AI_LIMITE_TOTALE_CODICE` | no | Chiamate all'AI per codice, in tutto e senza azzeramento (default 2) |
 | `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
-| `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 20, bollette comprese nel totale) |
+| `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 5, bollette comprese nel totale) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Contatori dei limiti condivisi tra le istanze (altrimenti in memoria, per istanza) |
 | `ANTHROPIC_MODEL` | no | Modello Claude (default `claude-sonnet-4-6`) |
 | `ALLOWED_ORIGINS` | no | Origini aggiuntive autorizzate, separate da virgola |

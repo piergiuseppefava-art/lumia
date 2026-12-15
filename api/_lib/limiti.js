@@ -7,7 +7,8 @@ import { Redis } from '@upstash/redis'
  *  - per codice, a vita: 2 chiamate in totale (bollette, documenti CER e report ESG insieme),
  *    senza azzeramento: un codice serve a provare l'AI vera una o due volte;
  *  - per codice, al giorno: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG);
- *  - per il sito, al giorno: 5 letture di bolletta e 20 chiamate in totale, bollette comprese.
+ *  - per il sito, al giorno: 5 chiamate in tutto (bollette, documenti CER e report ESG insieme)
+ *    e, tra queste, 5 letture di bolletta.
  *
  * Il giorno è quello UTC: le quote giornaliere si azzerano a mezzanotte UTC (l'1 o le 2 in Italia).
  * Le quote si consumano solo quando la richiesta sta per arrivare al modello: una richiesta
@@ -36,7 +37,7 @@ export function limitiDaEnv(env = process.env) {
     bolletteCodice: intero(env.AI_LIMITE_BOLLETTE_CODICE, 5),
     altreCodice: intero(env.AI_LIMITE_ALTRE_CODICE, 10),
     bolletteSito: intero(env.AI_LIMITE_BOLLETTE_SITO, 5),
-    totaleSito: intero(env.AI_LIMITE_TOTALE_SITO, 20),
+    totaleSito: intero(env.AI_LIMITE_TOTALE_SITO, 5),
     tentativi: 5,
     finestraTentativiMs: 10 * MINUTO,
     bloccoMs: 60 * MINUTO,
