@@ -17,7 +17,8 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm run test && npm run build",
     "e2e": "playwright test",
-    "importa-offerte": "node scripts/importa-offerte.js"
+    "importa-offerte": "node scripts/importa-offerte.js",
+    "aggiorna-offerte": "node scripts/aggiorna-offerte.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

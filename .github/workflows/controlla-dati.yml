@@ -1,0 +1,60 @@
+name: Controlla dati
+
+# Ogni lunedì (e a mano) controlla l'età dei dati aggiornati a mano e tiene aggiornate due issue:
+# - "Offerte da aggiornare": catalogo con più di 14 giorni (come l'avviso nella pagina Offerte);
+# - "PUN da aggiornare": PUN di riferimento con più di 2 mesi rispetto a oggi.
+# Ognuna si apre (o si aggiorna) quando serve e si chiude quando il dato è stato aggiornato.
+# Le offerte non si importano qui: il Portale Offerte rifiuta il download dai server di GitHub
+# (HTTP 403). Si aggiornano dal proprio computer con npm run aggiorna-offerte.
+on:
+  schedule:
+    - cron: '0 5 * * 1' # lunedì alle 05:00 UTC (06:00 o 07:00 a Roma)
+  workflow_dispatch:
+
+permissions:
+  contents: read  # checkout
+  issues: write   # apertura, aggiornamento e chiusura delle due issue
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Nessuna dipendenza da installare: lo script usa solo Node.
+      # shell: bash vuol dire bash -eo pipefail: qualunque comando fallito ferma il passo
+      - name: Età di offerte e PUN, issue
+        shell: bash
+        run: |
+          stato=$(node scripts/controlla-dati.js --cartella "$RUNNER_TEMP")
+          echo "$stato"
+
+          # issue <titolo> <etichetta> <da aggiornare: true|false> <testo> <commento di chiusura>
+          issue() {
+            local numero
+            numero=$(gh issue list --label "$2" --state open --json number --jq '.[0].number // empty')
+            if [ "$3" = true ]; then
+              if [ -n "$numero" ]; then
+                gh issue edit "$numero" --body-file "$4"
+              else
+                gh label create "$2" --color D93F0B --description 'Aperta e chiusa dal workflow Controlla dati' --force
+                gh issue create --title "$1" --label "$2" --body-file "$4"
+              fi
+            elif [ -n "$numero" ]; then
+              gh issue close "$numero" --comment "$5"
+            fi
+          }
+
+          issue 'Offerte da aggiornare' offerte-da-aggiornare \
+            "$(jq -r .offerte.daAggiornare <<< "$stato")" "$RUNNER_TEMP/offerte.md" \
+            "Catalogo aggiornato: $(jq -r .offerte.data <<< "$stato"), $(jq -r .offerte.giorni <<< "$stato") giorni rispetto a oggi."
+          issue 'PUN da aggiornare' pun-da-aggiornare \
+            "$(jq -r .pun.daAggiornare <<< "$stato")" "$RUNNER_TEMP/pun.md" \
+            "PUN aggiornato: $(jq -r .pun.mese <<< "$stato"), $(jq -r .pun.mesi <<< "$stato") mesi rispetto a oggi."

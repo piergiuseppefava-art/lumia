@@ -4,8 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Avvio manuale e dal workflow "Aggiorna offerte": le pull request aperte con il
-  # GITHUB_TOKEN non fanno partire la CI, l'avvio esplicito su quel ramo sì
+  # Avvio manuale da Actions (per esempio per rifare i controlli su un ramo)
   workflow_dispatch:
 
 permissions:

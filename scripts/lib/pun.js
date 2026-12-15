@@ -2,7 +2,7 @@
  * Età del PUN di riferimento (src/data/riferimenti.js), per la issue "PUN da aggiornare".
  *
  * Il PUN si aggiorna a mano: la media mensile esce nella newsletter del GME, in PDF, e i
- * dati grezzi richiedono una registrazione. Il workflow delle offerte apre una issue
+ * dati grezzi richiedono una registrazione. Il workflow "Controlla dati" apre una issue
  * quando il PUN ha più di 2 mesi rispetto a oggi e la chiude quando è stato aggiornato.
  */
 
@@ -38,8 +38,8 @@ export function corpoIssuePun(pun, oggi) {
     '2. aggiornare `PUN_RIFERIMENTO`, `PUN_MESE`, `PUN_FONTE`, `PUN_FONTE_URL` e `PUN_VERIFICATO` in `src/data/riferimenti.js`;',
     '3. `npm run check`, poi una pull request.',
     '',
-    `Tra un mese il test \`src/data/riferimenti.test.js\` fallirebbe con il catalogo nuovo (PUN più vecchio di 3 mesi rispetto alle offerte) e il workflow delle offerte non aprirebbe la pull request.`,
+    `Tra un mese il test \`src/data/riferimenti.test.js\` fallirebbe con il catalogo nuovo (PUN più vecchio di 3 mesi rispetto alle offerte) e \`npm run aggiorna-offerte\` si fermerebbe.`,
     '',
-    "Questa issue la apre e la aggiorna il workflow \"Aggiorna offerte\"; al primo giro dopo l'aggiornamento del PUN in `main` si chiude da sola.",
+    "Questa issue la apre e la aggiorna il workflow \"Controlla dati\"; al primo giro dopo l'aggiornamento del PUN in `main` si chiude da sola.",
   ].join('\n')
 }
