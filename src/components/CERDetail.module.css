@@ -491,3 +491,18 @@
   color: var(--amber);
   white-space: nowrap;
 }
+
+.etichettaEsempio {
+  margin: 0 0 1rem;
+  padding: 8px 12px;
+  border-left: 2px solid var(--amber);
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  color: var(--amber);
+}
+
+@media (max-width: 479px) {
+  .modalContent {
+    padding: 1rem;
+  }
+}

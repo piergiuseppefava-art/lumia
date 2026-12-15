@@ -69,6 +69,13 @@ const CASI = [
   { nome: 'CER', percorso: '/cer', inputs: INPUTS.conBox },
   { nome: 'ESG', percorso: '/esg', inputs: INPUTS.conBox },
   {
+    nome: 'CER, documento di esempio', percorso: '/cer', inputs: INPUTS.conBox,
+    apri: async (p, t) => {
+      await p.getByRole('group', { name: t.esempi.titoloCer }).getByRole('button', { name: t.cer.docs.checklistGSE }).click()
+      await p.getByRole('dialog').getByRole('heading', { level: 1 }).waitFor()
+    },
+  },
+  {
     nome: 'CER, modulo', percorso: '/cer', inputs: INPUTS.conBox,
     apri: async (p, t) => {
       await p.getByRole('button', { name: `+ ${t.cer.newCER}` }).click()
@@ -99,7 +106,8 @@ const CASI = [
  * spazio (l'area del testo, bordo destro meno padding, finisce prima dell'unità).
  */
 function misura() {
-  const main = document.querySelector('main')
+  // Con una finestra modale aperta si misura la finestra: copre la pagina per costruzione
+  const main = document.querySelector('main [role="dialog"][aria-modal="true"]') ?? document.querySelector('main')
   const larghezzaSchermo = document.documentElement.clientWidth
   const testoProprio = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
   const els = [...main.querySelectorAll('*')].filter((e) => {

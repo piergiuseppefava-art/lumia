@@ -110,3 +110,18 @@ describe('flusso 5: ESG', () => {
     expect(riquadroScore.textContent).toContain(`${calcolaScoreESG(salvate).total}/100`)
   })
 })
+
+describe('flusso 5: report ESG di esempio (modalità demo)', () => {
+  it('senza codice e senza questionario: il report di esempio si apre con la sua etichetta, senza chiamare l\'AI', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/esg', azienda: AZIENDA, codice: null })
+    await utente.click(await screen.findByRole('button', { name: T.it.esempi.vediReport }))
+    const finestra = await screen.findByRole('dialog', { name: T.it.esempi.titoloReport })
+    expect(within(finestra).getByText(T.it.esempi.etichetta('15/12/2026'))).toBeTruthy()
+    expect(await within(finestra).findByRole('heading', { level: 1, name: /Report ESG — Officina Rossi/ })).toBeTruthy()
+    expect(server.esempiServiti).toEqual(['/esempi/esg-report.md'])
+    expect(server.richieste).toEqual([])
+    // l'esempio non diventa il report dell'azienda
+    expect(JSON.parse(localStorage.getItem('eb_organization')).esg?.ultimoReport ?? null).toBeNull()
+  })
+})
+

@@ -1,0 +1,46 @@
+.esempi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 1rem;
+}
+
+.titolo {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--text3);
+}
+
+.pulsanti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pulsante {
+  padding: 6px 12px;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pulsante:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.pulsante:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.errore {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--red);
+}

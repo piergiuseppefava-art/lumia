@@ -18,3 +18,24 @@ test('bolletta di esempio: dati inventati letti senza AI, valori di esempio e in
   await expect(page.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
   await expect(page.getByLabel(t.accesso.etichetta)).toBeVisible()
 })
+
+test('documenti CER di esempio: si aprono dal file statico, con l\'etichetta', async ({ page }) => {
+  await conDati(page)
+  await page.goto('/cer')
+  const esempi = page.getByRole('group', { name: t.esempi.titoloCer })
+  await esempi.getByRole('button', { name: t.cer.docs.statuto }).click()
+  const finestra = page.getByRole('dialog', { name: t.cer.docs.statuto })
+  await expect(finestra.getByText(t.esempi.etichetta('15/12/2026'))).toBeVisible()
+  await expect(finestra.getByRole('heading', { level: 1 })).toContainText('STATUTO')
+  await page.keyboard.press('Escape')
+  await expect(finestra).toBeHidden()
+})
+
+test('report ESG di esempio: si apre dal file statico, con l\'etichetta', async ({ page }) => {
+  await conDati(page)
+  await page.goto('/esg')
+  await page.getByRole('button', { name: t.esempi.vediReport }).click()
+  const finestra = page.getByRole('dialog', { name: t.esempi.titoloReport })
+  await expect(finestra.getByText(t.esempi.etichetta('15/12/2026'))).toBeVisible()
+  await expect(finestra.getByRole('heading', { level: 1 })).toContainText('Officina Rossi')
+})

@@ -11,6 +11,8 @@
  * catalogo sono moduli con stato, e ogni test deve partire come un browser appena aperto.
  */
 import { vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { cwd } from 'node:process'
 import { render, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAiHandler } from '../../api/ai.js'
@@ -86,6 +88,7 @@ function serverSimulato() {
   const risposte = { 'bill-extract': [], 'cer-document': [], 'esg-report': [] }
   const limiti = createLimiti({ store: createMemoryStore() })
   const richieste = []
+  const esempiServiti = []
   let taskCorrente = null
   const handler = createAiHandler({
     getClient: () => ({
@@ -110,6 +113,13 @@ function serverSimulato() {
 
   async function fetchSimulato(url, init = {}) {
     const percorso = new URL(url, 'http://localhost').pathname
+    // Esempi della modalità demo: i file veri di public/esempi/, come li servirebbe il sito
+    if (percorso.startsWith('/esempi/') && /^\/esempi\/[a-zA-Z-]+\.md$/.test(percorso)) {
+      esempiServiti.push(percorso)
+      // dalla cartella del progetto: in jsdom new URL(…, import.meta.url) non dà un percorso di file
+      const testo = readFileSync(`${cwd()}/public${percorso}`, 'utf8')
+      return new Response(testo, { status: 200, headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
+    }
     if (percorso === '/data/offerte.json') {
       return new Response(JSON.stringify(CATALOGO_PROVA), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
@@ -131,7 +141,7 @@ function serverSimulato() {
     throw new Error(`Richiesta non prevista nel test: ${url}`)
   }
 
-  return { risposte, richieste, fetchSimulato }
+  return { risposte, richieste, esempiServiti, fetchSimulato }
 }
 
 /**

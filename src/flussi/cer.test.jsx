@@ -109,3 +109,21 @@ describe('flusso 6: CER', () => {
     expect(scheda.textContent).toContain(`4/4 ${t.docsLabel}`)
   })
 })
+
+describe('flusso 6: documenti CER di esempio (modalità demo)', () => {
+  it('senza codice e senza CER: ogni documento di esempio si apre con la sua etichetta, senza chiamare l\'AI', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/cer', azienda: AZIENDA, codice: null })
+    const esempi = await screen.findByRole('group', { name: T.it.esempi.titoloCer })
+    const titoli = { statuto: /STATUTO/, regolamento: /REGOLAMENTO/, letteraDistributore: /Lettera/, checklistGSE: /Checklist/ }
+    for (const [chiave, titolo] of Object.entries(titoli)) {
+      await utente.click(within(esempi).getByRole('button', { name: t.docs[chiave] }))
+      const finestra = await screen.findByRole('dialog', { name: t.docs[chiave] })
+      expect(within(finestra).getByText(T.it.esempi.etichetta('15/12/2026'))).toBeTruthy()
+      expect(await within(finestra).findByRole('heading', { level: 1, name: titolo })).toBeTruthy()
+      await utente.click(within(finestra).getByRole('button', { name: t.close }))
+    }
+    expect(server.esempiServiti).toHaveLength(4)
+    expect(server.richieste).toEqual([])
+  })
+})
+

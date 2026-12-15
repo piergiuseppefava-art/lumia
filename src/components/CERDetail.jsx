@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useOrganization } from '../store/organization.store'
 import { generateCerDocument } from '../services/ai'
 import AccessoAi from './AccessoAi'
 import { generatePDF, safeFilename } from '../utils/pdf'
 import { documentoCompleto, contaDocumentiCompleti, puoPassareInAttivazione } from '../domain/cer'
-import { useFocusTrap } from '../hooks/useFocusTrap'
-import MarkdownView from './MarkdownView'
+import DocumentPreview from './DocumentPreview'
+import EsempiCer from './EsempiAi'
 import ConfirmModal from './ConfirmModal'
 import styles from './CERDetail.module.css'
 
@@ -17,45 +17,6 @@ const DOCUMENTI = [
 ]
 
 const PREV_STATO = { in_attivazione: 'in_costituzione', attiva: 'in_attivazione' }
-
-function DocumentPreview({ title, content, onClose, onDownload, t }) {
-  const panelRef = useRef(null)
-  const titleId = useId()
-  useFocusTrap(panelRef, true)
-
-  useEffect(() => {
-    const handleKey = (e) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', handleKey)
-    return () => document.removeEventListener('keydown', handleKey)
-  }, [onClose])
-
-  return (
-    <div className={styles.modalOverlay} onClick={onClose}>
-      <div
-        ref={panelRef}
-        className={styles.modal}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className={styles.modalHeader}>
-          <h3 id={titleId}>{title}</h3>
-          <button className={styles.modalClose} onClick={onClose} aria-label={t.close}>×</button>
-        </div>
-        <div className={styles.modalContent}>
-          <MarkdownView content={content} />
-        </div>
-        <div className={styles.modalFooter}>
-          <button className={styles.downloadBtn} onClick={onDownload}>
-            ↓ {t.downloadPDF}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, lang }) {
   const [, store] = useOrganization()
@@ -216,6 +177,7 @@ export default function CERDetail({ cer, organizzazione, onBack, onDelete, t, la
         <div className={styles.cardTitle}>{t.docsTitle}</div>
         <h2 className={styles.h2}>{t.docsSubtitle}</h2>
         <AccessoAi lang={lang} />
+        <EsempiCer lang={lang} />
 
         <div className={styles.docsList}>
           {DOCUMENTI.map(doc => {
