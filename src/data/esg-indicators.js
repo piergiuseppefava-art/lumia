@@ -1,7 +1,8 @@
 /**
- * Indicatori ESG MEF-Banche
- * Set di 40 indicatori (più una domanda di contesto, G00) basato sulle linee guida del Ministero
- * dell'Economia e delle Finanze per la valutazione ESG delle PMI italiane.
+ * Indicatori ESG
+ * Set di 40 indicatori (più una domanda di contesto, G00) ispirato al Documento per il dialogo di
+ * sostenibilità tra PMI e banche del Ministero dell'Economia e delle Finanze. La corrispondenza
+ * uno a uno con gli indicatori del documento non è stata verificata (DECISIONI, riga 69).
  *
  * Ogni indicatore ha:
  * - id: codice univoco

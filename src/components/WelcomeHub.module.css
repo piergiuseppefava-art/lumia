@@ -91,6 +91,36 @@
   line-height: 1.6;
 }
 
+.statLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+/* Fonte e data sotto ogni cifra (src/data/cifre.js) */
+.statFonte {
+  margin-top: 0.6rem;
+  font-size: 11px;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  line-height: 1.6;
+}
+.statFonte a { color: var(--text2); text-decoration: underline; text-underline-offset: 2px; }
+.statFonte a:hover { color: var(--amber); }
+
+/* Riga secondaria sotto la fonte (es. CSRD nella cifra ESG) */
+.statNota {
+  margin-top: 0.5rem;
+  font-size: 11px;
+  color: var(--text3);
+  line-height: 1.5;
+}
+.statNota a { color: var(--text2); text-decoration: underline; text-underline-offset: 2px; }
+
 .cta {
   background: var(--amber);
   color: #0d0d0d;

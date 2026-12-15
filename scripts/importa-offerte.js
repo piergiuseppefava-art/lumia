@@ -3,6 +3,7 @@
  * Importa le offerte business dagli open data del Portale Offerte e genera:
  *   - public/data/offerte.json  catalogo usato dall'app (file statico, scaricato solo quando serve)
  *   - docs/import-offerte.md  report: file, SHA-256, conteggi per filtro, esclusioni
+ *   - src/data/offerte-sintesi.json  data e numero di offerte, per le cifre della home
  *
  * Uso:
  *   npm run importa-offerte                    file del giorno (data di Roma)
@@ -18,7 +19,7 @@ import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   selezionaMercatoLibero, selezionaPlacet, nomiFornitoriDaPlacet,
-  costruisciCatalogo, serializzaCatalogo, reportImportazione, sha256,
+  costruisciCatalogo, serializzaCatalogo, serializzaSintesi, reportImportazione, sha256,
 } from './lib/offerte-portale.js'
 import { FONTE_EVE, leggiVenditoriEve, unisciNomi } from './lib/venditori-eve.js'
 
@@ -65,6 +66,7 @@ async function main() {
 
   await writeFile(new URL('public/data/offerte.json', RADICE), serializzaCatalogo(catalogo))
   await writeFile(new URL('docs/import-offerte.md', RADICE), reportImportazione(catalogo, { ml, placet }))
+  await writeFile(new URL('src/data/offerte-sintesi.json', RADICE), serializzaSintesi(catalogo))
   console.log(`Importate ${catalogo.offerte.length} offerte (${ml.offerte.length} mercato libero, ${placet.offerte.length} PLACET); `
     + `escluse per plausibilità: ${ml.escluse.length + placet.escluse.length}. Report: docs/import-offerte.md`)
 }

@@ -369,6 +369,15 @@ export function serializzaCatalogo(catalogo) {
   return `{"fonte":${JSON.stringify(catalogo.fonte)},\n"offerte":[\n${righe.join(',\n')}\n]}\n`
 }
 
+/** Sintesi per la home (src/data/offerte-sintesi.json): data di importazione e numero di offerte. */
+export function sintesiCatalogo(catalogo) {
+  return { dataImportazione: catalogo.fonte.dataImportazione, offerte: catalogo.offerte.length }
+}
+
+export function serializzaSintesi(catalogo) {
+  return `${JSON.stringify(sintesiCatalogo(catalogo))}\n`
+}
+
 const cella = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\s+/g, ' ')
 
 export function reportImportazione(catalogo, { ml, placet }) {
