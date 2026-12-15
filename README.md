@@ -20,7 +20,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
-- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
+- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 2 chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette 5 di bolletta e 20 al giorno. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
 - **Perché.** Ogni chiamata all'AI ha un costo. La protezione principale è il codice di accesso, insieme al limite di spesa impostato sulla Console Anthropic; le quote giornaliere sono un freno in più ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (84 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (85 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -55,7 +55,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 **How to try it**
 - **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
-- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
+- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 2 AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows 5 bill readings and 20 calls a day. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
 - **Why.** Every AI call costs money. The main protection is the access code, together with the spending limit set in the Anthropic Console; the daily quotas are an extra brake ([Costi](#costi-dellai)).
 
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (84 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (85 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -139,7 +139,8 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
 - **Codice di accesso.** Il sito pubblico non chiama l'AI per i visitatori: l'AI vera richiede un codice, che chiedo di persona su LinkedIn. Il browser lo invia nell'header `X-Codice-Accesso` e lo tiene solo in `sessionStorage`; il server lo verifica a tempo costante (impronte SHA-256 confrontate con `timingSafeEqual`, sempre con tutti i codici). I codici stanno nella variabile `AI_CODICI_ACCESSO` su Vercel, mai nel repository; senza la variabile l'AI è spenta per tutti (503 `ai_disabled`). Senza codice o con un codice sbagliato la risposta è 401 (`access_required`, `access_invalid`), prima di chiamare il modello e di consumare le quote.
 - **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo.
-- **Quote giornaliere.** Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 20 chiamate in totale, bollette comprese. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
+- **Quota a vita per codice.** Ogni codice vale 2 chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme), configurabili con `AI_LIMITE_TOTALE_CODICE`. Non si azzera: un codice serve a provare l'AI vera una o due volte. Esaurita la quota la risposta è 429 `quota_code_exhausted`, senza `Retry-After`, e il messaggio invita a continuare con gli esempi o a chiedere un altro codice.
+- **Quote giornaliere.** Con la quota a vita a 2 contano solo se la si alza. Per codice: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG). Per il sito: 5 letture di bolletta e 20 chiamate in totale, bollette comprese. Il giorno è quello UTC: si azzerano a mezzanotte UTC. Ogni limite ha il suo codice d'errore (`quota_bills_code`, `quota_ai_code`, `quota_bills_site`, `quota_ai_site`) e un `Retry-After`; i valori si cambiano con variabili d'ambiente. Si conta solo una richiesta che arriva al modello, e una richiesta rifiutata non consuma nulla. I contatori stanno su Upstash Redis se è configurato, altrimenti in memoria (vedi sotto).
 - **Controllo dell'origine.** Sono accettate solo richieste `application/json` provenienti dal dominio dell'app.
 - **Errori senza dettagli interni.** Al client arrivano codici generici (`access_invalid`, `upstream_error`…), tradotti nell'interfaccia. Nei log del server finiscono stato, tipo dell'errore e id della richiesta ad Anthropic, mai il messaggio dell'errore, che potrebbe riportare parti della richiesta.
 - **Header HTTP di sicurezza.** Content Security Policy restrittiva (`script-src 'self'`, nessuna risorsa di terze parti), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
@@ -193,7 +194,7 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 |---|---|---|---|
 | Lighthouse 13.8, Performance | 99–100 | 99 | home, 3 esecuzioni per modalità (`npx lighthouse <url>`, con `--preset=desktop` per il desktop), sia su `vite preview` sia sul sito pubblico |
 | Lighthouse, Accessibilità · Best Practices · SEO | 100 · 100 · 100 | 100 · 100 · 100 | come sopra |
-| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | in CI a ogni modifica (`e2e/accessibilita.spec.js`): le 21 schermate dell'impaginazione, comprese bolletta di esempio, finestre degli esempi CER ed ESG e campo del codice, più 7 messaggi d'errore del codice e delle quote (bolletta, documenti CER, report ESG), a 390 e 1280 px, in italiano e in inglese (112 pagine) |
+| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | in CI a ogni modifica (`e2e/accessibilita.spec.js`): le 21 schermate dell'impaginazione, comprese bolletta di esempio, finestre degli esempi CER ed ESG e campo del codice, più 8 messaggi d'errore del codice e delle quote (bolletta, documenti CER, report ESG), a 390 e 1280 px, in italiano e in inglese (116 pagine) |
 
 - **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡, ×) e il testo sopra la griglia decorativa dello sfondo o su sfondi semitrasparenti. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1; nelle finestre dei documenti le citazioni hanno 4,93:1 e, nel dettaglio di una CER, il ✗ rosso dei documenti mancanti 4,82:1 (soglia AA 4,5:1).
 - **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera. Con le schermate nuove: il testo delle finestre dei documenti, che scorre, non si raggiungeva da tastiera quando il documento non ha link (ora è una regione con il nome del documento, raggiungibile con Tab), e il messaggio d'errore di un documento CER aveva contrasto 4,31:1 (ora 5,44:1).
@@ -238,6 +239,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 |---|---|---|
 | `ANTHROPIC_API_KEY` | sì (per l'AI) | Chiave API Claude |
 | `AI_CODICI_ACCESSO` | sì (per l'AI) | Codici di accesso all'AI vera, separati da virgola. Senza, l'AI è spenta per tutti |
+| `AI_LIMITE_TOTALE_CODICE` | no | Chiamate all'AI per codice, in tutto e senza azzeramento (default 2) |
 | `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
 | `AI_LIMITE_BOLLETTE_SITO` / `AI_LIMITE_TOTALE_SITO` | no | Tetti giornalieri del sito (default 5 e 20, bollette comprese nel totale) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Contatori dei limiti condivisi tra le istanze (altrimenti in memoria, per istanza) |
@@ -254,7 +256,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
 - codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono
-- quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
+- quota a vita per codice (2 chiamate in tutto, nessun azzeramento nemmeno dopo un mese, non consumata se la chiamata è fermata da un limite del sito); quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
 - esempi della demo: la bolletta di esempio coincide con ciò che restituirebbe il server (`validateBillExtraction`); i file degli esempi CER ed ESG ci sono tutti, sono scritti per i dati inventati e non contengono email, link, IBAN, partite IVA o telefoni
 - README: data del catalogo, numero di decisioni, peso del bundle (su una build vera), quote dell'AI e link LinkedIn restano allineati al codice
 - **flussi dell'utente** (`src/flussi/`): l'app vera in jsdom, guidata con clic e digitazione (Testing Library e user-event), con controlli su ciò che l'utente vede. L'AI è simulata solo al posto di Claude: le richieste passano dal vero handler di `/api/ai`, quindi anche dalla validazione del server. Flussi:
@@ -271,7 +273,7 @@ npm run test
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
 - impaginazione misurata (173 casi: 21 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo; con una finestra aperta (documento di esempio) si misura la finestra;
-- accessibilità (112) con axe-core, regole WCAG 2.0/2.1 A e AA: le stesse 21 schermate e 7 messaggi d'errore del codice e delle quote, a 390 e 1280 px, in italiano e in inglese (vedi [Qualità](#qualità));
+- accessibilità (116) con axe-core, regole WCAG 2.0/2.1 A e AA: le stesse 21 schermate e 8 messaggi d'errore del codice e delle quote, a 390 e 1280 px, in italiano e in inglese (vedi [Qualità](#qualità));
 - modalità demo (3): bolletta di esempio, documenti CER e report ESG di esempio, senza chiamate a `/api/ai`;
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP (17) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai` (senza codici configurati l'AI è spenta).
@@ -292,7 +294,7 @@ api/
   _lib/validate.js   validazione dei payload e dell'output del modello
   _lib/prompts.js    costruzione dei prompt (solo server-side)
   _lib/accesso.js    codici di accesso: lettura, confronto a tempo costante, impronta per i log
-  _lib/limiti.js     tentativi e quote giornaliere, su Upstash o in memoria
+  _lib/limiti.js     tentativi, quota a vita per codice e quote giornaliere, su Upstash o in memoria
 src/
   components/        UI dei tre moduli
   services/ai.js     client dell'endpoint AI con errori localizzati

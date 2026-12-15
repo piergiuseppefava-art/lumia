@@ -4,10 +4,12 @@ import { Redis } from '@upstash/redis'
  * Limiti dell'AI vera, che è accessibile solo con un codice (vedi accesso.js):
  *
  *  - tentativi: 5 codici sbagliati in 10 minuti dallo stesso IP bloccano l'IP per 1 ora;
+ *  - per codice, a vita: 2 chiamate in totale (bollette, documenti CER e report ESG insieme),
+ *    senza azzeramento: un codice serve a provare l'AI vera una o due volte;
  *  - per codice, al giorno: 5 letture di bolletta e 10 altre chiamate (documenti CER, report ESG);
  *  - per il sito, al giorno: 5 letture di bolletta e 20 chiamate in totale, bollette comprese.
  *
- * Il giorno è quello UTC: le quote si azzerano a mezzanotte UTC (l'1 o le 2 in Italia).
+ * Il giorno è quello UTC: le quote giornaliere si azzerano a mezzanotte UTC (l'1 o le 2 in Italia).
  * Le quote si consumano solo quando la richiesta sta per arrivare al modello: una richiesta
  * senza codice, con codice sbagliato o non valida non consuma nulla.
  *
@@ -30,6 +32,7 @@ function intero(valore, predefinito) {
 
 export function limitiDaEnv(env = process.env) {
   return {
+    totaleCodice: intero(env.AI_LIMITE_TOTALE_CODICE, 2),
     bolletteCodice: intero(env.AI_LIMITE_BOLLETTE_CODICE, 5),
     altreCodice: intero(env.AI_LIMITE_ALTRE_CODICE, 10),
     bolletteSito: intero(env.AI_LIMITE_BOLLETTE_SITO, 5),
@@ -71,7 +74,9 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
       const t = now()
       const g = giorno(t)
       const bolletta = task === 'bill-extract'
+      // [chiave, limite, codice d'errore, scadenza]: la quota a vita non scade mai (null)
       const passi = [
+        [`lumia:ai:codice:${id}:totale`, limiti.totaleCodice, 'quota_code_exhausted', null],
         bolletta
           ? [`lumia:ai:${g}:codice:${id}:bollette`, limiti.bolletteCodice, 'quota_bills_code']
           : [`lumia:ai:${g}:codice:${id}:altre`, limiti.altreCodice, 'quota_ai_code'],
@@ -79,12 +84,13 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
         [`lumia:ai:${g}:sito:totale`, limiti.totaleSito, 'quota_ai_site'],
       ]
       const presi = []
-      for (const [chiave, limite, code] of passi) {
+      for (const [chiave, limite, code, scadenza = 2 * GIORNO_MS] of passi) {
         presi.push(chiave)
-        // scadenza di 2 giorni: la chiave contiene già la data, basta che sparisca dopo
-        if (await store.incr(chiave, 2 * GIORNO_MS) > limite) {
+        // scadenza di 2 giorni per le quote del giorno: la chiave contiene già la data, basta che sparisca dopo
+        if (await store.incr(chiave, scadenza) > limite) {
           await Promise.all(presi.map((k) => store.decr(k)))
-          return { ok: false, code, retryAfterMs: finoAMezzanotte(t) }
+          // la quota a vita non si libera aspettando: nessun tempo di attesa
+          return scadenza === null ? { ok: false, code } : { ok: false, code, retryAfterMs: finoAMezzanotte(t) }
         }
       }
       return { ok: true }
@@ -112,7 +118,7 @@ export function createMemoryStore({ now = Date.now, maxChiavi = 10_000 } = {}) {
       const t = now()
       const voce = viva(chiave, t)
       if (voce) return ++voce.valore
-      voci.set(chiave, { valore: 1, scade: t + ttlMs })
+      voci.set(chiave, { valore: 1, scade: ttlMs === null ? Infinity : t + ttlMs }) // null: non scade
       pulisci(t)
       return 1
     },
@@ -138,6 +144,11 @@ export function createMemoryStore({ now = Date.now, maxChiavi = 10_000 } = {}) {
 export function storeUpstash(redis) {
   return {
     async incr(chiave, ttlMs) {
+      // ttlMs null: contatore senza scadenza (quota a vita del codice)
+      if (ttlMs === null) {
+        const [valore] = await redis.multi().incr(chiave).exec()
+        return valore
+      }
       // incremento e scadenza in un solo giro; NX: la scadenza si imposta solo la prima volta
       const [valore] = await redis.multi().incr(chiave).pexpire(chiave, ttlMs, 'NX').exec()
       return valore

@@ -11,7 +11,8 @@ function crea({ t0 = SERA, limiti = {} } = {}) {
   let t = t0
   const now = () => t
   const store = createMemoryStore({ now })
-  const lim = createLimiti({ store, limiti: { ...limitiDaEnv({}), ...limiti }, now })
+  // totaleCodice alto: questi test misurano gli altri limiti; la quota a vita ha i suoi test
+  const lim = createLimiti({ store, limiti: { ...limitiDaEnv({}), totaleCodice: 1000, ...limiti }, now })
   return { lim, store, avanza: (ms) => { t += ms } }
 }
 
@@ -107,6 +108,52 @@ describe('quote giornaliere', () => {
   })
 })
 
+describe('quota a vita per codice', () => {
+  it('predefinita: 2 chiamate per codice; si configura con AI_LIMITE_TOTALE_CODICE', () => {
+    expect(limitiDaEnv({}).totaleCodice).toBe(2)
+    expect(limitiDaEnv({ AI_LIMITE_TOTALE_CODICE: '1' }).totaleCodice).toBe(1)
+    expect(limitiDaEnv({ AI_LIMITE_TOTALE_CODICE: 'tante' }).totaleCodice).toBe(2)
+  })
+
+  it('2 chiamate in tutto tra bolletta, documenti CER e report ESG, poi quota_code_exhausted senza Retry-After', async () => {
+    const { lim } = crea({ limiti: { totaleCodice: 2 } })
+    expect((await lim.consuma('c1', 'bill-extract')).ok).toBe(true)
+    expect((await lim.consuma('c1', 'cer-document')).ok).toBe(true)
+    for (const task of ['esg-report', 'bill-extract', 'cer-document']) {
+      expect(await lim.consuma('c1', task)).toEqual({ ok: false, code: 'quota_code_exhausted' })
+    }
+    // un altro codice ha le sue 2
+    expect((await lim.consuma('c2', 'esg-report')).ok).toBe(true)
+  })
+
+  it('non si azzera a mezzanotte né dopo un mese', async () => {
+    const { lim, avanza } = crea({ limiti: { totaleCodice: 2 } })
+    await lim.consuma('c1', 'bill-extract')
+    await lim.consuma('c1', 'esg-report')
+    avanza(2 * ORA) // mezzanotte UTC
+    expect((await lim.consuma('c1', 'bill-extract')).code).toBe('quota_code_exhausted')
+    avanza(30 * GIORNO)
+    expect((await lim.consuma('c1', 'cer-document')).code).toBe('quota_code_exhausted')
+  })
+
+  it('una chiamata fermata da un limite del sito non consuma la quota a vita del codice', async () => {
+    const { lim, avanza } = crea({ limiti: { totaleCodice: 2, totaleSito: 1 } })
+    expect((await lim.consuma('c1', 'cer-document')).ok).toBe(true)
+    expect((await lim.consuma('c2', 'cer-document')).code).toBe('quota_ai_site')
+    avanza(2 * ORA) // nuovo giorno UTC: c2 ha ancora le sue 2
+    expect((await lim.consuma('c2', 'cer-document')).ok).toBe(true)
+    avanza(GIORNO)
+    expect((await lim.consuma('c2', 'cer-document')).ok).toBe(true)
+    avanza(GIORNO)
+    expect((await lim.consuma('c2', 'cer-document')).code).toBe('quota_code_exhausted')
+  })
+
+  it('con limite 0 il codice non può chiamare l\'AI', async () => {
+    const { lim } = crea({ limiti: { totaleCodice: 0 } })
+    expect((await lim.consuma('c1', 'esg-report')).code).toBe('quota_code_exhausted')
+  })
+})
+
 describe('createMemoryStore', () => {
   it('le chiavi scadono e quelle scadute si eliminano quando la mappa cresce troppo', async () => {
     let t = 0
@@ -165,6 +212,16 @@ describe('storeUpstash', () => {
     await store.imposta('b', 5, 3_600_000)
     expect(finto.comandi).toContainEqual(['set', { px: 3_600_000 }])
     expect(await store.leggi('b')).toBe(5)
+  })
+
+  it('la quota a vita non ha scadenza: nessun pexpire sulla sua chiave', async () => {
+    const finto = redisFinto()
+    const lim = createLimiti({ store: storeUpstash(finto.redis), limiti: { ...limitiDaEnv({}), totaleCodice: 2 }, now: () => SERA })
+    finto.comandi.length = 0
+    expect((await lim.consuma('c1', 'esg-report')).ok).toBe(true)
+    // 3 contatori (codice a vita, codice oggi, sito oggi), 2 scadenze: solo quelli del giorno
+    expect(finto.comandi.filter((c) => c === 'incr')).toHaveLength(3)
+    expect(finto.comandi.filter((c) => c === 'pexpire')).toHaveLength(2)
   })
 
   it('applica la stessa logica dei limiti', async () => {

@@ -70,8 +70,9 @@ describe('README: autore', () => {
 describe('README: limiti dell\'AI', () => {
   it('le quote citate sono i valori predefiniti del server', () => {
     const l = limitiDaEnv({})
-    expect(readme).toContain(`Ogni codice vale ${l.bolletteCodice} letture di bolletta e ${l.altreCodice} altre chiamate al giorno; il sito in tutto ne ammette ${l.bolletteSito} e ${l.totaleSito}.`)
-    expect(readme).toContain(`Each code allows ${l.bolletteCodice} bill readings and ${l.altreCodice} other calls a day; the whole site allows ${l.bolletteSito} and ${l.totaleSito}.`)
+    expect(readme).toContain(`Ogni codice vale ${l.totaleCodice} chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette ${l.bolletteSito} di bolletta e ${l.totaleSito} al giorno.`)
+    expect(readme).toContain(`Each code allows ${l.totaleCodice} AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows ${l.bolletteSito} bill readings and ${l.totaleSito} calls a day.`)
+    expect(readme).toContain(`Ogni codice vale ${l.totaleCodice} chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme)`)
     expect(readme).toContain(`Per codice: ${l.bolletteCodice} letture di bolletta e ${l.altreCodice} altre chiamate`)
     expect(readme).toContain(`Per il sito: ${l.bolletteSito} letture di bolletta e ${l.totaleSito} chiamate in totale`)
   })

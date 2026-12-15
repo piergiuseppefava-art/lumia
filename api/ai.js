@@ -216,7 +216,12 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
 
     // Quote: si consumano solo qui, quando la richiesta sta per arrivare al modello
     const quota = await limiti.consuma(traccia.codice, body.task)
-    if (!quota.ok) return fail(res, traccia, 429, quota.code, 'Limite giornaliero raggiunto', retryAfter(quota))
+    if (!quota.ok) {
+      // La quota a vita del codice non si libera aspettando: niente Retry-After
+      return quota.code === 'quota_code_exhausted'
+        ? fail(res, traccia, 429, quota.code, 'Il codice di accesso ha esaurito le chiamate all\'AI disponibili')
+        : fail(res, traccia, 429, quota.code, 'Limite giornaliero raggiunto', retryAfter(quota))
+    }
 
     const prompt = task.build(input)
     const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL

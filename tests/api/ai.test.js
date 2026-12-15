@@ -33,7 +33,9 @@ function mockClient(message) {
 }
 
 // Limiti veri, su un archivio in memoria nuovo per ogni handler
-const nuoviLimiti = (limiti = {}) => createLimiti({ store: createMemoryStore(), limiti: { ...limitiDaEnv({}), ...limiti } })
+// totaleCodice alto: i test dei singoli controlli chiamano il modello più volte con lo stesso
+// codice; la quota a vita per codice ha i suoi test
+const nuoviLimiti = (limiti = {}) => createLimiti({ store: createMemoryStore(), limiti: { ...limitiDaEnv({}), totaleCodice: 1000, ...limiti } })
 const textMessage = (text, stop_reason = 'end_turn') => ({ content: [{ type: 'text', text }], stop_reason })
 // Risposta dell'estrazione bolletta: i dati arrivano come input dello strumento, già in JSON
 const toolMessage = (input, stop_reason = 'tool_use') => ({
@@ -421,6 +423,18 @@ describe('codice di accesso: l\'AI vera solo su richiesta', () => {
       expect(secondi).toBeLessThanOrEqual(24 * 60 * 60)
       expect(stream).toHaveBeenCalledTimes(1)
     }
+  })
+
+  it('quota a vita del codice esaurita: 429 quota_code_exhausted, senza Retry-After, il modello non viene chiamato', async () => {
+    const { handler, stream } = makeHandler({ message: toolMessage({ f1: 100, f2: 50, f3: 25 }), limiti: nuoviLimiti({ totaleCodice: 2 }) })
+    expect((await chiama(handler, { body: BILL })).status).toBe(200)
+    expect((await chiama(handler, { body: CER })).status).toBe(200)
+    const res = await chiama(handler, { body: { task: 'esg-report', payload: { org: validOrg, answers: { G12: false } } } })
+    expect([res.status, res.body.error.code]).toEqual([429, 'quota_code_exhausted'])
+    expect(res.headers['Retry-After']).toBeUndefined()
+    expect(stream).toHaveBeenCalledTimes(2)
+    // l'altro codice ha ancora le sue
+    expect((await chiama(handler, { body: CER, codice: ALTRO_CODICE })).status).toBe(200)
   })
 
   it('una richiesta non valida o senza chiave API non consuma quote', async () => {

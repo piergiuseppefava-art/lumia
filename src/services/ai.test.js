@@ -113,7 +113,7 @@ describe('client AI: codice di accesso', () => {
   })
 
   it('ogni errore del server legato all\'accesso ha un messaggio suo, in italiano e in inglese', () => {
-    const codici = ['ai_disabled', 'access_required', 'access_invalid', 'too_many_attempts', 'quota_bills_code', 'quota_ai_code', 'quota_bills_site', 'quota_ai_site']
+    const codici = ['ai_disabled', 'access_required', 'access_invalid', 'too_many_attempts', 'quota_code_exhausted', 'quota_bills_code', 'quota_ai_code', 'quota_bills_site', 'quota_ai_site']
     for (const lang of ['it', 'en']) {
       const messaggi = codici.map((c) => T[lang].aiErrors[c])
       expect(messaggi.every(Boolean)).toBe(true)

@@ -16,7 +16,7 @@ import { cwd } from 'node:process'
 import { render, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createAiHandler } from '../../api/ai.js'
-import { createLimiti, createMemoryStore } from '../../api/_lib/limiti.js'
+import { createLimiti, createMemoryStore, limitiDaEnv } from '../../api/_lib/limiti.js'
 
 export const ORIGINE_APP = 'https://lumia-energy.vercel.app'
 /** Codice di accesso finto, configurato solo nel server simulato dei test. */
@@ -86,7 +86,9 @@ export const troncata = (testo) => ({ testoTroncato: testo })
 
 function serverSimulato() {
   const risposte = { 'bill-extract': [], 'cer-document': [], 'esg-report': [] }
-  const limiti = createLimiti({ store: createMemoryStore() })
+  // Quota a vita del codice alta: un flusso genera più di 2 documenti con lo stesso codice.
+  // La quota a vita ha i suoi test in tests/api/limiti.test.js e tests/api/ai.test.js
+  const limiti = createLimiti({ store: createMemoryStore(), limiti: { ...limitiDaEnv({}), totaleCodice: 1000 } })
   const richieste = []
   const esempiServiti = []
   let taskCorrente = null
