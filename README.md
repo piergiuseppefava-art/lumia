@@ -169,7 +169,9 @@ src/
   store/             persistenza in localStorage (persistito.js, sincronizzata tra schede), versione dei dati
                      e aggiornamenti (archivio.js), stato dell'organizzazione
   router/            indirizzi delle pagine (rotte.js, funzioni pure) e History API (navigazione.js)
-  domain/            regole di business pure: consumo annuo, scoring ESG (usate anche dal server)
+  domain/            regole di business pure: consumo annuo, confronto col PUN, prezzo e quota fissa
+                     dalla bolletta (energia.js), scoring ESG (usate anche dal server); stato del
+                     calcolatore: valori di esempio e da inserire (stato-calcolatore.js)
   data/              PUN e fattore di emissione, indicatori ESG con le soglie
   utils/             calcoli, validazione, backup, PDF
 public/data/         offerte.json, generato dallo script e scaricato dall'app con fetch

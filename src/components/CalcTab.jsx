@@ -1,8 +1,6 @@
 import { useId, useState } from 'react'
-import {
-  annualizzaConsumo, campiDaInserire, campiDiEsempio, confrontoConPun, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio,
-  MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE,
-} from '../domain/energia'
+import { annualizzaConsumo, confrontoConPun, MESI_INDICABILI, FATTORE_PERDITE_BT, TIPI_CLIENTE } from '../domain/energia'
+import { campiDaInserire, campiDiEsempio, conValoreInserito, fontePrezzo, inputsDaBolletta, origineQuotaFissa, senzaEsempio } from '../domain/stato-calcolatore'
 import { fmt, fmtSign, monthLabel, prezzoNelCampo } from '../utils/calc'
 import { FATTORE_EMISSIONI, PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE_URL } from '../data/riferimenti'
 import BollettaUpload from './BollettaUpload'

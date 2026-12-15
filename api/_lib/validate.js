@@ -9,9 +9,7 @@
 import { ESG_INDICATORS } from '../../src/data/esg-indicators.js'
 import { isValidPartitaIva, normalizePartitaIva } from '../../src/utils/validation.js'
 import { BILL_MEDIA_TYPES, MAX_BILL_BYTES } from '../../src/utils/limiti-bolletta.js'
-import {
-  giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta,
-} from '../../src/domain/energia.js'
+import { giorniPeriodo, TIPI_CONSUMO_ANNUO, TIPI_CLIENTE, prezzoEnergiaDaBolletta, quotaFissaAnnuaDaBolletta } from '../../src/domain/energia.js'
 
 export class ValidationError extends Error {
   constructor(message) {

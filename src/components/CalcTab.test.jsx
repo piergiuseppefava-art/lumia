@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server'
 import CalcTab from './CalcTab'
 import { T } from '../i18n'
 import { fmt, monthLabel } from '../utils/calc'
-import { INPUTS_INIZIALI } from '../domain/energia'
+import { INPUTS_INIZIALI } from '../domain/stato-calcolatore'
 
 const testo = (html) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ')
 const t = T.it

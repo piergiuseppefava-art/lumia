@@ -17,7 +17,7 @@
  * dispositivo con un'app più recente): non si toccano, l'app lavora in sola lettura.
  */
 
-import { migraConsumoDichiarato } from '../domain/energia.js'
+import { migraConsumoDichiarato } from '../domain/stato-calcolatore.js'
 
 export const VERSIONE_DATI = 7
 export const CHIAVE_VERSIONE = 'eb_versione'

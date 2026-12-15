@@ -7,7 +7,7 @@
  * I componenti lo leggono con useOrganization (useSyncExternalStore).
  */
 
-import { aggiornaConsumoDichiarato } from '../domain/energia'
+import { aggiornaConsumoDichiarato } from '../domain/stato-calcolatore'
 import { creaValorePersistito, useValorePersistito } from './persistito'
 
 const STORAGE_KEY = 'eb_organization'

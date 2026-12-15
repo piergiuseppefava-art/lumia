@@ -7,7 +7,7 @@
  */
 
 import { ESG_INDICATORS } from '../data/esg-indicators'
-import { CAMPI_DA_BOLLETTA, CAMPI_ESEMPIO, FONTI_CONSUMO_DICHIARATO, ORIGINI_QUOTA_FISSA, VALORI_ESEMPIO } from '../domain/energia'
+import { CAMPI_DA_BOLLETTA, CAMPI_ESEMPIO, FONTI_CONSUMO_DICHIARATO, ORIGINI_QUOTA_FISSA, VALORI_ESEMPIO } from '../domain/stato-calcolatore'
 import { VERSIONE_DATI, CHIAVI_DATI, aggiornaDati } from '../store/archivio'
 
 export const MAX_BACKUP_BYTES = 2 * 1024 * 1024

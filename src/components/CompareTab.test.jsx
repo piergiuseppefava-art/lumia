@@ -99,7 +99,7 @@ describe('valori del contratto da inserire dopo una bolletta nuova', () => {
   })
 })
 
-const { INPUTS_INIZIALI } = await import('../domain/energia')
+const { INPUTS_INIZIALI } = await import('../domain/stato-calcolatore')
 
 describe('valori di esempio: nessun verdetto sul contratto', () => {
   const nomi = `${t.compare.nomiCampi.consumoAnnuo}, ${t.compare.nomiCampi.prezzoAttuale}, ${t.compare.nomiCampi.quotaFissaAttuale}`

@@ -3,7 +3,8 @@ import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { fmt } from '../utils/calc'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
 import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, oggiIso } from '../domain/offerte'
-import { campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
+import { campiDaInserire, campiDiEsempio } from '../domain/stato-calcolatore'
 import styles from './AlertContratto.module.css'
 
 export default function AlertContratto({ inputs, t }) {

@@ -6,7 +6,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import { avviaApp, chiudiApp, AZIENDA } from './ambiente.testutil'
-import { INPUTS_INIZIALI } from '../domain/energia'
+import { INPUTS_INIZIALI } from '../domain/stato-calcolatore'
 import { creaVoceStorico } from '../domain/storico'
 import { PUN_RIFERIMENTO } from '../data/riferimenti'
 import { T } from '../i18n'

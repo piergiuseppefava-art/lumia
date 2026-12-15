@@ -3,7 +3,7 @@ import { risolviRotta, percorsoDopoOnboarding, percorsoServizio, percorsoSottoSc
 import { naviga, usePosizione, useTitoloEFocus } from './router/navigazione'
 import { useStorage } from './hooks/useStorage'
 import { creaVoceStorico, registraNelloStorico } from './domain/storico'
-import { INPUTS_INIZIALI, campiDaInserire, campiDiEsempio } from './domain/energia'
+import { INPUTS_INIZIALI, campiDaInserire, campiDiEsempio } from './domain/stato-calcolatore'
 import { PUN_RIFERIMENTO } from './data/riferimenti'
 import { T } from './i18n'
 import { useOrganization } from './store/organization.store'
