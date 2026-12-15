@@ -18,11 +18,16 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 |---|---|---|
 | ![Classifica delle offerte](docs/img/offerte-desktop.jpg) | ![Risultati del calcolatore sul telefono](docs/img/calcolatore-telefono.jpg) | ![Profilo ESG](docs/img/esg-desktop.jpg) |
 
+**Come provarlo**
+- **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
+- **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Ogni codice vale 5 letture di bolletta e 10 altre chiamate al giorno; il sito in tutto ne ammette 5 e 20.
+- **Perché.** Ogni chiamata all'AI ha un costo: con i codici e i tetti del sito la spesa massima di un giorno è fissata, qualunque sia il traffico ([Sicurezza](#sicurezza)).
+
 **Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
 
 **Punti tecnici**
 - **Risposta dell'AI in formato garantito.** La bolletta si legge con uno strumento (tool use) con schema, e il server valida ogni campo prima che arrivi al browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [test](tests/api/ai.test.js).
-- **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, limiti per IP e giornalieri, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
+- **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, codice di accesso verificato solo sul server, quote per codice e per il sito, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
 - **Test sui flussi veri.** L'app viene guidata con clic e digitazione, con l'AI simulata dietro il vero handler del server ([`src/flussi/`](src/flussi)). In più l'impaginazione è misurata nel browser a quattro larghezze e in due lingue ([`e2e/`](e2e)).
 - **Accessibilità e prestazioni misurate** il 15/12/2026 con Lighthouse e axe, con il metodo per ripeterle ([Qualità](#qualità)).
 - **Dati aperti con fonte e data.** Offerte dal Portale Offerte (ARERA / Acquirente Unico) e PUN dal GME, citati in pagina, aggiornati con un comando ([Fonte dati](#fonte-dati)).
@@ -30,6 +35,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 **Limiti noti**
 - Versione dimostrativa: Lumia non è un consulente energetico.
 - La lettura della bolletta è sperimentale: i dati estratti vanno verificati sulla bolletta.
+- La demo usa dati inventati: la bolletta, la CER e l'azienda degli esempi non esistono, e gli esempi generati dall'AI non sono stati verificati da un legale.
 - Le offerte si aggiornano a mano, perché il Portale Offerte non consente il download dai server di GitHub.
 - I documenti della CER e il report ESG generati dall'AI sono solo in italiano.
 - Non ci sono account: i dati restano nel browser.
@@ -47,11 +53,16 @@ Author: Piergiuseppe Fava · [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO)
 
 Upload your company's electricity bill (PDF or photo). The AI reads consumption and price, and Lumia compares them with the PUN wholesale price and with the business offers on the Italian Portale Offerte (catalogue of 14/12/2026), showing how much you could save. It also helps set up a Renewable Energy Community and measure the company's ESG profile for the bank.
 
+**How to try it**
+- **Demo for everyone, at no cost.** The public site does not call the AI for visitors. "Try the sample bill" loads an invented bill, read without AI; the sample CER documents and ESG report were generated once by the AI for invented data. The calculator, offers, history, CER procedure and ESG questionnaire work without AI.
+- **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](INCOLLA-QUI-IL-LINK-DEL-TUO-PROFILO). Each code allows 5 bill readings and 10 other calls a day; the whole site allows 5 and 20.
+- **Why.** Every AI call costs money: with codes and site-wide caps, the maximum daily spend is fixed whatever the traffic ([Sicurezza](#sicurezza)).
+
 **Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
 
 **Technical highlights**
 - **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
-- **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, per-IP and daily limits, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
+- **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, an access code checked only on the server, per-code and site-wide quotas, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
 - **Tests on real user flows.** The app is driven by clicks and typing, with the AI simulated behind the real server handler ([`src/flussi/`](src/flussi)). On top of that, the layout is measured in the browser at four widths and in two languages ([`e2e/`](e2e)).
 - **Accessibility and performance measured** on 15/12/2026 with Lighthouse and axe, with the method to repeat them ([Qualità](#qualità)).
 - **Open data with source and date.** Offers from Portale Offerte (ARERA / Acquirente Unico) and the PUN from GME, cited on the page and updated with one command ([Fonte dati](#fonte-dati)).
@@ -59,6 +70,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 **Known limits**
 - Demo version: Lumia is not an energy advisor.
 - Bill reading is experimental: check the extracted data against the bill.
+- The demo uses invented data: the sample bill, CER and company do not exist, and the AI-generated examples have not been checked by a lawyer.
 - Offers are updated by hand, because Portale Offerte does not allow downloads from GitHub's servers.
 - The AI-generated CER documents and ESG report are in Italian only.
 - There are no accounts: data stays in the browser.

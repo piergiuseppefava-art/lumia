@@ -11,6 +11,7 @@ import { gzipSync } from 'node:zlib'
 import { build } from 'vite'
 import sintesi from '../src/data/offerte-sintesi.json'
 import { AUTORE, LINK_LINKEDIN } from '../src/data/autore.js'
+import { limitiDaEnv } from '../api/_lib/limiti.js'
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 const decisioni = readFileSync(new URL('../docs/DECISIONI.md', import.meta.url), 'utf8')
@@ -63,6 +64,16 @@ describe('README: autore', () => {
     // tutti i link LinkedIn del README sono quello dell'app (chi lo cambia ne aggiorna uno solo)
     const link = [...readme.matchAll(/\[LinkedIn\]\(([^)]+)\)/g)].map((m) => m[1])
     expect(new Set(link)).toEqual(new Set([LINK_LINKEDIN]))
+  })
+})
+
+describe('README: limiti dell\'AI', () => {
+  it('le quote citate sono i valori predefiniti del server', () => {
+    const l = limitiDaEnv({})
+    expect(readme).toContain(`Ogni codice vale ${l.bolletteCodice} letture di bolletta e ${l.altreCodice} altre chiamate al giorno; il sito in tutto ne ammette ${l.bolletteSito} e ${l.totaleSito}.`)
+    expect(readme).toContain(`Each code allows ${l.bolletteCodice} bill readings and ${l.altreCodice} other calls a day; the whole site allows ${l.bolletteSito} and ${l.totaleSito}.`)
+    expect(readme).toContain(`Per codice: ${l.bolletteCodice} letture di bolletta e ${l.altreCodice} altre chiamate`)
+    expect(readme).toContain(`Per il sito: ${l.bolletteSito} letture di bolletta e ${l.totaleSito} chiamate in totale`)
   })
 })
 
