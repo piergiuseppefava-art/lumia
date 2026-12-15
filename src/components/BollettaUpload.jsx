@@ -42,12 +42,6 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
     }
   }
 
-  const dropzoneLabel = stato === 'caricamento'
-    ? t.loading
-    : stato === 'successo'
-      ? t.another
-      : t.label
-
   return (
     <div className={styles.wrap}>
       <div
@@ -57,7 +51,8 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
         onClick={() => stato !== 'caricamento' && inputRef.current.click()}
         role="button"
         tabIndex={0}
-        aria-label={dropzoneLabel}
+        // Nessun aria-label: il nome è il testo che si vede nella zona (WCAG 2.5.3),
+        // così chi usa i comandi vocali può pronunciarlo. Le icone sono nascoste.
         aria-busy={stato === 'caricamento'}
         onKeyDown={handleDropzoneKeyDown}
       >
@@ -75,21 +70,21 @@ export default function BollettaUpload({ onDatiEstratti, t, lang }) {
         />
         {stato === 'idle' && (
           <>
-            <div className={styles.icon}>⤓</div>
+            <div className={styles.icon} aria-hidden="true">⤓</div>
             <div className={styles.label}>{t.label}</div>
             <div className={styles.sub}>{t.sub}</div>
           </>
         )}
         {stato === 'caricamento' && (
           <>
-            <div className={styles.spinner} />
+            <div className={styles.spinner} aria-hidden="true" />
             <div className={styles.label}>{t.loading}</div>
             <div className={styles.sub}>{t.loadingSub}</div>
           </>
         )}
         {stato === 'successo' && datiEstratti && (
           <>
-            <div className={`${styles.icon} ${styles.verde}`}>✓</div>
+            <div className={`${styles.icon} ${styles.verde}`} aria-hidden="true">✓</div>
             <div className={`${styles.label} ${styles.verde}`}>
               {t.success(datiEstratti.fornitore, datiEstratti.periodo)}
             </div>

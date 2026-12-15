@@ -49,6 +49,8 @@ describe('flusso 3: storico', () => {
     expect(testoRiga(riga)).toBe(`${monthLabel()}38.3004.902,40 €${fmt(aPun)} €${fmtSign(4902.4 - aPun)} €`)
     expect(screen.getByText(t.history.ultimaSub(monthLabel()))).toBeTruthy()
     expect(screen.getByText(t.history.variazioneNd)).toBeTruthy()
+    // la tabella scorre in orizzontale sul telefono: si raggiunge con il tasto Tab per farla scorrere
+    expect(screen.getByRole('region', { name: t.history.tableTitle }).tabIndex).toBe(0)
   })
 
   it('salvare di nuovo nello stesso mese aggiorna la voce, e la variazione è rispetto al mese prima', async () => {

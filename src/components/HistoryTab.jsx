@@ -83,8 +83,9 @@ export default function HistoryTab({ history, onClear, t }) {
       </div>
       )}
 
-      <div className={styles.tableCard}>
-        <div className={styles.cardTitle}>{t.tableTitle}</div>
+      {/* Sul telefono la tabella scorre in orizzontale: regione con nome, raggiungibile con Tab */}
+      <div className={styles.tableCard} role="region" aria-labelledby="storico-tabella" tabIndex={0}>
+        <div id="storico-tabella" className={styles.cardTitle}>{t.tableTitle}</div>
         <div className={styles.tableHead}>
           <span>{t.mese}</span><span>{t.kwh}</span><span>{t.attuale}</span><span>{t.pun}</span><span>{t.diff}</span>
         </div>

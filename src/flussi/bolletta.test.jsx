@@ -81,3 +81,20 @@ describe('flusso 1: caricare una bolletta', () => {
     expect(screen.getAllByText(t.calc.valoreEsempio).length).toBeGreaterThan(0)
   })
 })
+
+describe('zona di caricamento: il nome accessibile è il testo che si vede', () => {
+  // WCAG 2.5.3: chi usa i comandi vocali pronuncia ciò che legge sul pulsante
+  const nome = (el) => el.textContent.replace(/\s+/g, ' ').trim()
+  it('prima e dopo la lettura il nome comprende tutto il testo visibile, senza aria-label', async () => {
+    const { utente, server } = await avviaApp({ percorso: '/consumi/calcolo', azienda: AZIENDA })
+    const zona = screen.getByRole('button', { name: new RegExp(`^${t.upload.label}`) })
+    expect(zona.hasAttribute('aria-label')).toBe(false)
+    expect(nome(zona)).toContain(t.upload.sub)
+
+    server.risposte['bill-extract'].push(ESTRAZIONE_B)
+    await caricaBolletta(utente)
+    const dopo = await screen.findByRole('button', { name: new RegExp(t.upload.another.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+    expect(dopo.hasAttribute('aria-label')).toBe(false)
+    expect(nome(dopo)).toContain('F1:')
+  })
+})
