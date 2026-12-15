@@ -1,7 +1,8 @@
-# Controlli visivi manuali
+# Controlli visivi
 
-Controlli dell'aspetto delle pagine che non sono in CI.
-Lo script (Playwright, fuori dal repository) si rilancia a ogni modifica di layout. Il motivo è spiegato in fondo. Ogni controllo indica che cosa si guarda, come lo si fa e com'è andato.
+Controlli dell'aspetto delle pagine. Ogni controllo indica che cosa si guarda, come lo si fa e com'è andato.
+
+**Dal 15/12/2026 il controllo è automatico:** `e2e/impaginazione.spec.js`, nella suite Playwright (`npm run e2e`), gira in CI in un job separato. Le due sezioni qui sotto descrivono come è nato, quando era uno script manuale fuori dal repository. La misura è la stessa, vedi l'ultima sezione.
 
 ## Calcolatore: testi di aiuto e campi (14/12/2026)
 
@@ -80,8 +81,13 @@ Undici casi, ciascuno a 390 e a 1280 px:
 
 La tabella dello storico a 390 px si scorre in orizzontale (`overflow-x: auto`): è voluto, non è una sovrapposizione.
 
-## Perché non in CI
+## In CI dal 15/12/2026
 
-- Gli screenshot confrontati pixel per pixel cambiano con il sistema operativo, i font e la versione del browser: in CI darebbero falsi allarmi.
-- Il controllo delle sovrapposizioni è più stabile, ma richiede Playwright e Chromium come nuova dipendenza, cosa che il piano di lavoro evita se non è indispensabile.
-- Le regole che hanno causato il difetto ora sono scritte in modo da non poterlo ripetere: nessun margine negativo e spazio tra i campi da un solo contenitore.
+Lo script è diventato `e2e/impaginazione.spec.js` (DECISIONI, riga 68): stessi undici casi, a 390 e 1280 px, stessa misura. Un test per caso e larghezza: 22 test.
+
+- **Misure, non immagini.** Gli screenshot confrontati pixel per pixel cambiano con il sistema operativo, i font e la versione del browser (Mac in locale, Linux in CI): darebbero falsi allarmi. Una sovrapposizione misurata è un difetto ovunque. Lo screenshot si salva solo se un test fallisce, insieme alla traccia, come artefatto della CI.
+- **Pagina ferma prima di misurare:** font caricati, rete ferma, nessuna animazione CSS in corso (il browser chiede movimento ridotto). Nessuna attesa a tempo.
+- **Una pagina vuota non passa:** ogni schermata deve avere almeno 5 elementi misurati.
+- **Controprova:** togliendo la sola correzione delle barre (ca46c65), 6 test falliscono con «"kWh/anno" esce dal riquadro (53 > 24 px)»; togliendo anche il padding dei campi, falliscono 8 test, con le unità sotto i numeri.
+
+Da eseguire in locale: `npm run e2e` (tutta la suite) oppure `npx playwright test e2e/impaginazione.spec.js`.

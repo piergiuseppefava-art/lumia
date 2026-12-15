@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
+import { configDefaults } from 'vitest/config'
 import { rispostaServer } from './src/router/rotte.js'
 
 /**
@@ -87,8 +88,12 @@ export default defineConfig(({ mode }) => {
   // Rende disponibili le variabili di .env.local (anche senza prefisso VITE_)
   // solo al codice server-side caricato dal middleware, mai al bundle client
   const env = loadEnv(mode, process.cwd(), '')
-  for (const key of ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'AI_DAILY_LIMIT']) {
-    if (env[key] && !process.env[key]) process.env[key] = env[key]
+  const CHIAVI_SERVER = ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'AI_DAILY_LIMIT']
+  for (const key of CHIAVI_SERVER) {
+    // Modalità e2e (test Playwright): il server non riceve chiavi, nemmeno dalla shell.
+    // /api/ai risponde "non configurato" e nessun test può chiamare Claude o Upstash
+    if (mode === 'e2e') delete process.env[key]
+    else if (env[key] && !process.env[key]) process.env[key] = env[key]
   }
 
   return {
@@ -98,6 +103,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'node',
+      // e2e/ contiene i test Playwright (npm run e2e), che girano in un browser vero
+      exclude: [...configDefaults.exclude, 'e2e/**'],
     },
   }
 })

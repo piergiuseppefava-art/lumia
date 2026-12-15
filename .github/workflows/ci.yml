@@ -38,3 +38,54 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Test nel browser (Playwright): impaginazione misurata, avanti/indietro con il focus,
+  # stati HTTP di vite preview. Job separato: un errore qui non nasconde quelli sopra.
+  # Nessun retry (playwright.config.js): un test fragile deve fallire subito.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Il browser dipende dalla versione esatta di Playwright: la cache si rinnova solo
+      # quando la versione cambia in package-lock.json
+      - name: Versione di Playwright
+        id: playwright
+        run: echo "versione=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache del browser
+        id: cache-browser
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.versione }}
+
+      - name: Chromium (non in cache)
+        if: steps.cache-browser.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Librerie di sistema per Chromium (browser in cache)
+        if: steps.cache-browser.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Test nel browser
+        run: npm run e2e
+
+      - name: Rapporto e tracce dei test falliti
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

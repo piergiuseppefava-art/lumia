@@ -76,7 +76,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 
 - **Lighthouse** (produzione): Performance 90+ su mobile e 99 su desktop, Accessibilità 100, Best Practices 100, SEO 100
 - **Accessibilità** verificata con axe-core (WCAG 2.1 AA) su tutte le schermate: landmark, etichette dei campi, contrasto, navigazione da tastiera e focus nelle finestre modali
-- **Layout responsive** controllato fino a 390 px di larghezza; controlli visivi manuali (sovrapposizioni di testi e campi) in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md)
+- **Layout responsive** controllato fino a 390 px di larghezza; sovrapposizioni di testi e campi misurate in CI a 390 e 1280 px (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
 
@@ -138,6 +138,17 @@ I test coprono la logica di business e la sicurezza dell'API:
 
 ```bash
 npm run test
+```
+
+**Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
+- impaginazione misurata, a 390 e 1280 px: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro;
+- avanti/indietro del browser, con indirizzo, titolo della scheda e focus sul titolo della pagina;
+- stati HTTP della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai`.
+
+Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi: nessun test può chiamare Claude.
+
+```bash
+npm run e2e
 ```
 
 ## Struttura
