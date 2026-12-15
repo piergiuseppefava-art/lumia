@@ -23,6 +23,7 @@
 
 .campo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   flex: 0 1 auto;
@@ -43,3 +44,9 @@
   font: inherit;
   font-size: 12px;
 }
+
+/* L'etichetta resta su una riga; se non c'è spazio è il campo ad andare sotto */
+.campo span {
+  white-space: nowrap;
+}
+
