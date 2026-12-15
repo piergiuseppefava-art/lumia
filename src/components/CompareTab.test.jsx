@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { T } from '../i18n'
 
@@ -118,3 +118,22 @@ describe('valori di esempio: nessun verdetto sul contratto', () => {
     expect(avviso).not.toContain(t.alert.optimal)
   })
 })
+
+describe('avviso sul catalogo vecchio', () => {
+  const inputs = { consumoAnnuo: 15000, prezzoAttuale: 0.25, quotaFissaAttuale: 145.2, tipoCliente: 'altri_usi', potenzaImpegnata: null }
+  const scheda = (lang) => testo(renderToString(<CompareTab inputs={inputs} t={T[lang].compare} tPremium={T[lang].premium} />))
+  afterEach(() => vi.useRealTimers())
+
+  it('fino a 14 giorni dalla data di importazione nessun avviso', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) })
+    expect(scheda('it')).not.toContain(t.compare.catalogoVecchio('14/12/2026', 14))
+    expect(scheda('it')).not.toMatch(/giorni fa/)
+  })
+
+  it('dal quindicesimo giorno l\'avviso con la data, in italiano e in inglese', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 29, 12) })
+    expect(scheda('it')).toContain(t.compare.catalogoVecchio('14/12/2026', 15))
+    expect(scheda('en')).toContain(T.en.compare.catalogoVecchio('14/12/2026', 15))
+  })
+})
+

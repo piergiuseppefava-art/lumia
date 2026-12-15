@@ -70,6 +70,19 @@ export function oggiIso(data = new Date()) {
   return `${data.getFullYear()}-${due(data.getMonth() + 1)}-${due(data.getDate())}`
 }
 
+/** Oltre questo numero di giorni la pagina Offerte avvisa che il catalogo è vecchio. */
+export const GIORNI_CATALOGO_AGGIORNATO = 14
+
+/** Giorni interi tra due date AAAA-MM-GG (in UTC: il cambio dell'ora legale non conta). */
+export function giorniDalCatalogo(dataImportazione, oggi) {
+  const giorno = (iso) => Date.UTC(...iso.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)))
+  return Math.round((giorno(oggi) - giorno(dataImportazione)) / 86_400_000)
+}
+
+export function catalogoDaAggiornare(dataImportazione, oggi) {
+  return giorniDalCatalogo(dataImportazione, oggi) > GIORNI_CATALOGO_AGGIORNATO
+}
+
 /**
  * Perché un'offerta non è sottoscrivibile dall'utente, oppure null.
  * La potenza si controlla solo se nota (estratta dalla bolletta o inserita).

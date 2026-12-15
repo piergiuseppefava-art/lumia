@@ -25,6 +25,19 @@
 .sourceBanner a { color: var(--amber); text-decoration: none; font-weight: 700; }
 .sourceBanner a:hover { text-decoration: underline; }
 
+/* Catalogo con più di 14 giorni: avviso visibile con la data (DECISIONI, riga 70) */
+.avvisoCatalogo {
+  grid-column: 1 / -1;
+  margin: 0;
+  background: rgba(231, 76, 60, 0.08);
+  border: 1px solid rgba(231, 76, 60, 0.35);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
 .left, .right { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 
 .card {

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { fmt, dataIt } from '../utils/calc'
 import { PUN_RIFERIMENTO, PUN_MESE, PUN_FONTE, PUN_FONTE_URL } from '../data/riferimenti'
 import { useCatalogoOfferte } from '../hooks/useCatalogoOfferte'
-import { classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
+import { catalogoDaAggiornare, classificaOfferte, confrontoContrattoAttuale, etichettaOfferta, giorniDalCatalogo, notaPotenza, oggiIso, punDiPareggio } from '../domain/offerte'
 import { FATTORE_PERDITE_BT, campiDaInserire, campiDiEsempio, confrontoOfferteApplicabile, statoTipoCliente } from '../domain/energia'
 import GreenBadge from './GreenBadge'
 import PremiumVerde from './PremiumVerde'
@@ -173,6 +173,12 @@ export default function CompareTab({ inputs, t, tPremium, lang = 'it' }) {
         {t.punDel(PUN_MESE)}{' '}
         (<a href={PUN_FONTE_URL} target="_blank" rel="noopener noreferrer">GME</a>)
       </div>
+
+      {catalogo && catalogoDaAggiornare(catalogo.fonte.dataImportazione, oggiIso()) && (
+        <p className={styles.avvisoCatalogo}>
+          {t.catalogoVecchio(dataIt(catalogo.fonte.dataImportazione), giorniDalCatalogo(catalogo.fonte.dataImportazione, oggiIso()))}
+        </p>
+      )}
 
       <div className={styles.left}>
         <div className={styles.card}>
