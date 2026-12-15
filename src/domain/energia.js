@@ -1,7 +1,21 @@
+// @ts-check
 /**
  * Regole di dominio sui consumi elettrici. Funzioni pure: nessun accesso a
  * React, localStorage o rete, così sono testabili e usate sia dal client sia
  * dal server (api/_lib/validate.js).
+ */
+
+/**
+ * I consumi della bolletta, come li restituisce validateBillExtraction.
+ * @typedef {{f1:number,f2:number,f3:number,dataInizio?:string|null,dataFine?:string|null,
+ *          consumoAnnuo?:number|null,consumoAnnuoF1?:number|null,consumoAnnuoF2?:number|null,
+ *          consumoAnnuoF3?:number|null,consumoAnnuoTipo?:string|null}} ConsumiBolletta
+ */
+/**
+ * Il consumo annuo e la sua fonte (vedi annualizzaConsumo).
+ * @typedef {{totale:number,f1:number|null,f2:number|null,f3:number|null,
+ *            fonte:'bolletta_annuo'|'periodo'|'utente',stimato:boolean,
+ *            giorni?:number,mesi?:number}} ConsumoAnnuo
  */
 
 /**
@@ -27,7 +41,11 @@ const MS_GIORNO = 24 * 60 * 60 * 1000
 /** Natura del "consumo annuo" letto in bolletta (Bolletta 2.0 ARERA). */
 export const TIPI_CONSUMO_ANNUO = ['ultimi_12_mesi', 'da_inizio_fornitura']
 
-/** Data ISO AAAA-MM-GG esistente in calendario → millisecondi UTC, altrimenti null. */
+/**
+ * Data ISO AAAA-MM-GG esistente in calendario → millisecondi UTC, altrimenti null.
+ * @param {unknown} value
+ * @returns {number | null}
+ */
 function parseData(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
   const [y, m, d] = value.split('-').map(Number)
@@ -42,6 +60,9 @@ function parseData(value) {
  * Giorni del periodo fatturato, primo e ultimo giorno inclusi
  * (1–31 marzo = 31 giorni). null se le date mancano, non esistono,
  * sono invertite o danno un periodo fuori da [GIORNI_PERIODO_MIN, GIORNI_PERIODO_MAX].
+ * @param {unknown} dataInizio
+ * @param {unknown} dataFine
+ * @returns {number | null}
  */
 export function giorniPeriodo(dataInizio, dataFine) {
   const inizio = parseData(dataInizio)
@@ -52,14 +73,24 @@ export function giorniPeriodo(dataInizio, dataFine) {
   return giorni
 }
 
+/** @param {unknown} v @returns {v is number} */
 const isKwh = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
 
+/**
+ * Le tre fasce moltiplicate per lo stesso fattore, con il totale.
+ * @param {{ f1: number, f2: number, f3: number }} fasce
+ * @param {number} fattore
+ */
 function scalaFasce({ f1, f2, f3 }, fattore) {
   const a = { f1: f1 * fattore, f2: f2 * fattore, f3: f3 * fattore }
   return { ...a, totale: a.f1 + a.f2 + a.f3 }
 }
 
-/** Fonte 1: il consumo annuo stampato in bolletta, se affidabile. */
+/**
+ * Fonte 1: il consumo annuo stampato in bolletta, se affidabile.
+ * @param {ConsumiBolletta} b
+ * @returns {ConsumoAnnuo | null}
+ */
 function daConsumoAnnuoStampato(b) {
   // "Consumo da inizio fornitura" copre meno di 12 mesi: non è un dato annuo
   if (b.consumoAnnuoTipo !== 'ultimi_12_mesi' || !isKwh(b.consumoAnnuo) || b.consumoAnnuo === 0) return null
@@ -89,13 +120,9 @@ function daConsumoAnnuoStampato(b) {
  * Restituisce null quando nessuna fonte è disponibile: in quel caso l'interfaccia
  * chiede all'utente quanti mesi copre la bolletta. Nessuna ipotesi automatica.
  *
- * @param {{f1:number,f2:number,f3:number,dataInizio?:string|null,dataFine?:string|null,
- *          consumoAnnuo?:number|null,consumoAnnuoF1?:number|null,consumoAnnuoF2?:number|null,
- *          consumoAnnuoF3?:number|null,consumoAnnuoTipo?:string|null}} bolletta
+ * @param {ConsumiBolletta | null | undefined} bolletta
  * @param {{mesiIndicati?: number}} [opzioni]
- * @returns {{totale:number,f1:number|null,f2:number|null,f3:number|null,
- *            fonte:'bolletta_annuo'|'periodo'|'utente',stimato:boolean,
- *            giorni?:number,mesi?:number} | null}
+ * @returns {ConsumoAnnuo | null}
  */
 export function annualizzaConsumo(bolletta, { mesiIndicati } = {}) {
   if (!bolletta || ![bolletta.f1, bolletta.f2, bolletta.f3].every(isKwh)) return null
@@ -125,6 +152,10 @@ export function annualizzaConsumo(bolletta, { mesiIndicati } = {}) {
  * base: PUN × (1 + perdite).
  * La quota fissa del contratto attuale viene restituita a parte, esclusa dal confronto.
  * Il risparmio rispetto a offerte reali (energia + quota fissa) è nel confronto offerte.
+ * @param {{ consumoAnnuo: number, prezzoAttuale: number, quotaFissaAttuale?: number }} inputs kWh, €/kWh, €/anno
+ * @param {number} pun €/kWh
+ * @param {number} [perdite] fattore di perdita (λ)
+ * @returns {{ costoEnergiaAttuale: number, costoEnergiaPun: number, differenza: number, quotaFissaEsclusa: number }} € all'anno
  */
 export function confrontoConPun({ consumoAnnuo, prezzoAttuale, quotaFissaAttuale = 0 }, pun, perdite = FATTORE_PERDITE_BT) {
   const costoEnergiaAttuale = consumoAnnuo * prezzoAttuale
@@ -148,6 +179,8 @@ export const SOGLIA_VERDETTO_PUN_EURO = 70
  * Verdetto del confronto con il PUN, dalla differenza annua (confrontoConPun().differenza):
  * 'sopra' (costa più del PUN), 'sotto' (costa meno) o 'in_linea' (entro la soglia, o
  * differenza che non è un numero finito).
+ * @param {number} delta € all'anno
+ * @returns {'sopra' | 'sotto' | 'in_linea'}
  */
 export function verdettoPun(delta) {
   if (!Number.isFinite(delta) || Math.abs(delta) < SOGLIA_VERDETTO_PUN_EURO) return 'in_linea'
@@ -160,6 +193,8 @@ export const TIPI_CLIENTE = ['domestico', 'altri_usi']
 /**
  * Le offerte del catalogo sono offerte business (BT altri usi): per un cliente domestico
  * il confronto non è applicabile. Se il tipo non è noto il confronto resta disponibile.
+ * @param {string | null | undefined} tipoCliente
+ * @returns {boolean}
  */
 export function confrontoOfferteApplicabile(tipoCliente) {
   return tipoCliente !== 'domestico'
@@ -185,11 +220,30 @@ export function confrontoOfferteApplicabile(tipoCliente) {
  */
 export const TOLLERANZA_COERENZA_PREZZO = 0.001 // €/kWh: arrotondamenti delle righe in bolletta
 
+/**
+ * @typedef {object} RighePrezzo righe di prezzo lette in bolletta (€/kWh, € per le voci *Euro)
+ * @property {number | null} [prezzoContratto]
+ * @property {number | null} [perditeRete]
+ * @property {number | null} [dispacciamento]
+ * @property {number | null} [spesaVendita]
+ * @property {Array<{ kwh: number, euro: number }> | null} [righeEnergia]
+ * @property {boolean | null} [righeEnergiaPerditeIncluse]
+ * @property {number | null} [materiaEnergiaEuro]
+ * @property {number | null} [quotaFissaPeriodoEuro]
+ * @property {number | null} [dispacciamentoEuro]
+ */
+
+/**
+ * @param {RighePrezzo} [righe]
+ * @returns {{ prezzo: number | null, fonte: 'box' | 'vendita_meno_dispacciamento' | 'righe_dettaglio' | null, coerente: boolean | null }}
+ */
 export function prezzoEnergiaDaBolletta({
   prezzoContratto, perditeRete, dispacciamento, spesaVendita,
   righeEnergia, righeEnergiaPerditeIncluse, materiaEnergiaEuro, quotaFissaPeriodoEuro, dispacciamentoEuro,
 } = {}) {
+  /** @param {unknown} v @returns {v is number} */
   const ok = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
+  /** @param {number} a @param {number} b */
   const vicini = (a, b) => Math.abs(a - b) <= TOLLERANZA_COERENZA_PREZZO
   const kwhRighe = Array.isArray(righeEnergia) ? righeEnergia.reduce((s, r) => s + r.kwh, 0) : 0
   if (ok(prezzoContratto) && prezzoContratto > 0 && ok(perditeRete)) {
@@ -211,17 +265,27 @@ export function prezzoEnergiaDaBolletta({
   return { prezzo: null, fonte: null, coerente: null }
 }
 
-/** Quota fissa di vendita in €/anno a partire dal valore stampato e dalla sua unità. */
+/** @type {Record<string, number>} */
 const FATTORI_QUOTA = { anno: 1, mese: 12, giorno: GIORNI_ANNO }
 export const UNITA_QUOTA_FISSA = Object.keys(FATTORI_QUOTA)
 
+/**
+ * Quota fissa di vendita in €/anno a partire dal valore stampato e dalla sua unità.
+ * @param {unknown} valore
+ * @param {string | null | undefined} unita 'anno' | 'mese' | 'giorno'
+ * @returns {number | null}
+ */
 export function quotaFissaAnnuaDaBolletta(valore, unita) {
   if (typeof valore !== 'number' || !Number.isFinite(valore) || valore < 0) return null
   if (!UNITA_QUOTA_FISSA.includes(unita)) return null
   return valore * FATTORI_QUOTA[unita]
 }
 
-/** 'domestico' | 'business' | 'non_verificato' (tipo non letto dalla bolletta né indicato). */
+/**
+ * 'domestico' | 'business' | 'non_verificato' (tipo non letto dalla bolletta né indicato).
+ * @param {string | null | undefined} tipoCliente
+ * @returns {'domestico' | 'business' | 'non_verificato'}
+ */
 export function statoTipoCliente(tipoCliente) {
   if (tipoCliente === 'domestico') return 'domestico'
   if (tipoCliente === 'altri_usi') return 'business'

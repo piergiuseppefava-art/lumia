@@ -29,6 +29,31 @@
 /** La domanda di contesto: non è uno dei 40 indicatori, decide solo quali altre domande si applicano. */
 export const DOMANDA_DI_CONTESTO = 'G00'
 
+/**
+ * Come la risposta diventa punti; punti e perDipendenti solo con il metodo 'curva'.
+ * @typedef {object} Scoring
+ * @property {'curva' | 'trasparenza' | 'scala' | 'contesto'} metodo
+ * @property {Array<[number, number]>} [punti]
+ * @property {number} [perDipendenti]
+ */
+/**
+ * Un indicatore ESG (campi descritti sopra).
+ * @typedef {object} Indicatore
+ * @property {string} id
+ * @property {'E' | 'S' | 'G'} category
+ * @property {string} question
+ * @property {'boolean' | 'number' | 'select' | 'percentage'} type
+ * @property {string[]} [options]
+ * @property {number} weight
+ * @property {string} [autoFrom]
+ * @property {string} [unit]
+ * @property {'higher' | 'lower' | 'target' | 'none'} [direction]
+ * @property {Scoring} [scoring]
+ * @property {Record<string, string | boolean>} [nonApplicabileSe]
+ * @property {boolean} [invertScore]
+ */
+
+/** @type {Indicatore[]} */
 export const ESG_INDICATORS = [
   // ============================================
   // ENVIRONMENTAL (15 indicatori)
@@ -391,10 +416,20 @@ export const ESG_INDICATORS = [
   },
 ]
 
+/**
+ * @param {string} classe classe ESG, da A a E
+ * @returns {string} colore CSS
+ */
 export function getColorByClass(classe) {
-  return { A: '#2ecc71', B: '#7ed957', C: '#e8a020', D: '#e67e22', E: '#e74c3c' }[classe] || '#888'
+  /** @type {Record<string, string>} */
+  const colori = { A: '#2ecc71', B: '#7ed957', C: '#e8a020', D: '#e67e22', E: '#e74c3c' }
+  return colori[classe] || '#888'
 }
 
+/**
+ * @param {number} score da 0 a 100
+ * @returns {string} colore CSS
+ */
 export function getColorByScore(score) {
   if (score >= 75) return '#2ecc71'
   if (score >= 55) return '#e8a020'

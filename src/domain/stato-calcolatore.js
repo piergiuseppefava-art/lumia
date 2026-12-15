@@ -1,9 +1,40 @@
+// @ts-check
 /**
  * Stato del calcolatore e del consumo salvato nel profilo: valori di esempio,
  * valori da inserire, aggiornamenti dopo una bolletta o un inserimento a mano.
  * Funzioni pure come quelle di energia.js, ma descrivono lo stato dei dati
  * dell'utente, non le regole dell'energia: queste restano in energia.js.
  */
+
+/** @typedef {import('./energia.js').ConsumoAnnuo} ConsumoAnnuo */
+/**
+ * Il consumo annuo salvato nel profilo dell'azienda.
+ * @typedef {object} ConsumoDichiarato
+ * @property {number | null} [consumoAnnuoDichiarato] kWh
+ * @property {string | null} [fonteConsumoAnnuo] una di FONTI_CONSUMO_DICHIARATO
+ * @property {boolean} [consumoDaVerificare]
+ */
+/**
+ * I dati del calcolatore (campi descritti in INPUTS_INIZIALI).
+ * @typedef {object} InputsCalcolatore
+ * @property {number | null} consumoAnnuo kWh
+ * @property {number | null} prezzoAttuale €/kWh
+ * @property {number | null} quotaFissaAttuale €/anno
+ * @property {string[]} [valoriEsempio]
+ * @property {boolean} fasceAvanzate
+ * @property {number | null} f1
+ * @property {number | null} f2
+ * @property {number | null} f3
+ * @property {string | null} quotaFissaOrigine
+ * @property {string} numeroPod
+ * @property {number | null} potenzaImpegnata kW
+ * @property {{ fonte: string, giorni?: number | null, mesi?: number | null } | null} fonteConsumo
+ * @property {string | null} tipoCliente
+ * @property {{ fonte: string | null, coerente: boolean | null, prezzoContratto?: number | null,
+ *              perditeRete?: number | null, spesaVendita?: number | null } | null} prezzoBolletta
+ * @property {string[]} [daInserire]
+ */
+/** @typedef {'confrontoPun' | 'confrontoOfferte'} Risultato */
 
 /** Fonti possibili del consumo annuo salvato nel profilo: quelle di annualizzaConsumo più l'inserimento a mano. */
 export const FONTI_CONSUMO_DICHIARATO = ['bolletta_annuo', 'periodo', 'utente', 'manuale']
@@ -13,6 +44,8 @@ export const FONTI_CONSUMO_DICHIARATO = ['bolletta_annuo', 'periodo', 'utente', 
  * del dato, il consumo di una bolletta (di solito un mese) veniva salvato come
  * annuo: un valore senza fonte è quindi "da verificare" finché l'utente non
  * ricarica la bolletta o lo conferma. Idempotente.
+ * @param {ConsumoDichiarato} [stato]
+ * @returns {ConsumoDichiarato}
  */
 export function migraConsumoDichiarato({ consumoAnnuoDichiarato = null, fonteConsumoAnnuo, consumoDaVerificare } = {}) {
   const fonte = FONTI_CONSUMO_DICHIARATO.includes(fonteConsumoAnnuo) ? fonteConsumoAnnuo : null
@@ -30,6 +63,9 @@ export function migraConsumoDichiarato({ consumoAnnuoDichiarato = null, fonteCon
  * - { tipo: 'conferma' }: l'utente conferma il valore salvato;
  * - { tipo: 'salvataggio', kwh, fonte }: salvataggio dal calcolatore (fonte null se inserito a mano).
  * Salvare di nuovo lo stesso valore da verificare non vale come conferma.
+ * @param {ConsumoDichiarato} stato
+ * @param {{ tipo: 'bolletta' | 'conferma' | 'salvataggio', kwh?: number, fonte?: string | null }} evento
+ * @returns {ConsumoDichiarato}
  */
 export function aggiornaConsumoDichiarato(stato, evento) {
   const attuale = migraConsumoDichiarato(stato)
@@ -60,7 +96,10 @@ export const CAMPI_ESEMPIO = Object.keys(VALORI_ESEMPIO)
 /** Origine della quota fissa quando non è un esempio. */
 export const ORIGINI_QUOTA_FISSA = ['utente', 'bolletta', 'da_inserire']
 
-/** Dati del calcolatore al primo avvio (e dopo "cancella tutto"). */
+/**
+ * Dati del calcolatore al primo avvio (e dopo "cancella tutto").
+ * @type {InputsCalcolatore}
+ */
 export const INPUTS_INIZIALI = {
   ...VALORI_ESEMPIO,
   valoriEsempio: CAMPI_ESEMPIO,
@@ -75,9 +114,16 @@ export const INPUTS_INIZIALI = {
   daInserire: [],         // valori non letti dall'ultima bolletta: vedi inputsDaBolletta
 }
 
+/** @param {Partial<InputsCalcolatore>} inputs @param {string} campo */
 const eEsempio = (inputs, campo) => (inputs.valoriEsempio ?? []).includes(campo)
 
-/** Il valore non è più un esempio (l'utente l'ha scritto). */
+/**
+ * Il valore non è più un esempio (l'utente l'ha scritto).
+ * @template {Partial<InputsCalcolatore>} T
+ * @param {T} inputs
+ * @param {string} campo
+ * @returns {T}
+ */
 export function senzaEsempio(inputs, campo) {
   return Array.isArray(inputs.valoriEsempio)
     ? { ...inputs, valoriEsempio: inputs.valoriEsempio.filter((c) => c !== campo) }
@@ -89,6 +135,8 @@ export function senzaEsempio(inputs, campo) {
  * (prezzoEnergiaDaBolletta: 'box' | 'vendita_meno_dispacciamento' | 'righe_dettaglio'),
  * null se la bolletta non lo riporta, 'esempio' finché è il valore di esempio, altrimenti
  * 'utente' (conValoreInserito azzera prezzoBolletta quando l'utente scrive il prezzo).
+ * @param {Partial<InputsCalcolatore>} inputs
+ * @returns {string | null}
  */
 export function fontePrezzo(inputs) {
   if (eEsempio(inputs, 'prezzoAttuale')) return 'esempio'
@@ -99,6 +147,8 @@ export function fontePrezzo(inputs) {
  * Da dove viene la quota fissa del contratto attuale: 'esempio' | 'utente' | 'bolletta' |
  * 'da_inserire'. I dati salvati prima la ricevono dagli aggiornamenti 4 → 5 e 6 → 7
  * (src/store/archivio.js).
+ * @param {Partial<InputsCalcolatore>} inputs
+ * @returns {string}
  */
 export function origineQuotaFissa(inputs) {
   if (eEsempio(inputs, 'quotaFissaAttuale')) return 'esempio'
@@ -115,6 +165,7 @@ export const CAMPI_DA_BOLLETTA = ['prezzoAttuale', 'quotaFissaAttuale', 'potenza
 /**
  * Risultati e valori da cui dipendono. Finché uno di questi è da inserire il risultato non
  * si mostra; finché uno è un valore di esempio si mostrano i numeri ma nessun verdetto.
+ * @type {Record<Risultato, string[]>}
  */
 export const CAMPI_RICHIESTI = {
   // costo attuale e differenza col PUN: solo energia, la quota fissa è esclusa
@@ -123,13 +174,23 @@ export const CAMPI_RICHIESTI = {
   confrontoOfferte: ['consumoAnnuo', 'prezzoAttuale', 'quotaFissaAttuale', 'potenzaImpegnata', 'tipoCliente'],
 }
 
-/** I valori da inserire che servono a un risultato ('confrontoPun' | 'confrontoOfferte'). */
+/**
+ * I valori da inserire che servono a un risultato ('confrontoPun' | 'confrontoOfferte').
+ * @param {Partial<InputsCalcolatore>} inputs
+ * @param {Risultato} risultato
+ * @returns {string[]}
+ */
 export function campiDaInserire(inputs, risultato) {
   const mancanti = inputs.daInserire ?? []
   return CAMPI_RICHIESTI[risultato].filter((campo) => mancanti.includes(campo))
 }
 
-/** I valori di esempio che entrano in un risultato ('confrontoPun' | 'confrontoOfferte'). */
+/**
+ * I valori di esempio che entrano in un risultato ('confrontoPun' | 'confrontoOfferte').
+ * @param {Partial<InputsCalcolatore>} inputs
+ * @param {Risultato} risultato
+ * @returns {string[]}
+ */
 export function campiDiEsempio(inputs, risultato) {
   return CAMPI_RICHIESTI[risultato].filter((campo) => eEsempio(inputs, campo))
 }
@@ -137,7 +198,13 @@ export function campiDiEsempio(inputs, risultato) {
 /** Senza prezzo né quota fissa non si calcola niente: cancellarli li rende di nuovo da inserire. */
 const SEMPRE_NECESSARI = ['prezzoAttuale', 'quotaFissaAttuale']
 
-/** Un valore inserito (o cancellato, null) dall'utente. */
+/**
+ * Un valore inserito (o cancellato, null) dall'utente.
+ * @param {InputsCalcolatore} inputs
+ * @param {string} campo
+ * @param {unknown} valore
+ * @returns {InputsCalcolatore}
+ */
 export function conValoreInserito(inputs, campo, valore) {
   const altri = (inputs.daInserire ?? []).filter((c) => c !== campo)
   const daInserire = valore === null && SEMPRE_NECESSARI.includes(campo) ? [...altri, campo] : altri
@@ -156,9 +223,16 @@ export function conValoreInserito(inputs, campo, valore) {
  * Tutto ciò che viene dalla bolletta viene sostituito: con il valore letto, oppure con
  * null e il campo in `daInserire`. Fasce annue assenti: null (non si inventano e non
  * restano quelle della bolletta precedente).
+ * @param {InputsCalcolatore} precedenti
+ * @param {{ pc?: number | null, pcFonte?: string | null, pcCoerente?: boolean | null,
+ *           quotaFissaAnnua?: number | null, potenzaImpegnata?: number | null, tipoCliente?: string | null,
+ *           prezzoContratto?: number | null, perditeRete?: number | null, spesaVendita?: number | null }} dati
+ * @param {ConsumoAnnuo} annuo
+ * @returns {InputsCalcolatore}
  */
 export function inputsDaBolletta(precedenti, dati, annuo) {
   const quota = dati.quotaFissaAnnua != null ? Math.round(dati.quotaFissaAnnua * 100) / 100 : null
+  /** @type {Record<string, number | string | null>} */
   const valori = {
     prezzoAttuale: dati.pc ?? null,
     quotaFissaAttuale: quota,

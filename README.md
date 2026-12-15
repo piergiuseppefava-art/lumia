@@ -23,7 +23,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 - **AI vera su richiesta.** Per leggere una propria bolletta o generare documenti serve un codice di accesso, che do su [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Ogni codice vale 2 chiamate all'AI in tutto, tra bolletta, documenti CER e report ESG, e non si ricarica; il sito in tutto ne ammette 5 al giorno. Il file della bolletta va all'API di Anthropic solo per essere letto: il sito non lo salva e non lo registra nei log, e i dati estratti restano nel browser ([Privacy](#privacy-della-bolletta)).
 - **Perché.** Ogni chiamata all'AI ha un costo. Il tetto rigido è il limite di spesa mensile impostato sulla Console Anthropic; codice di accesso, 2 chiamate per codice e 5 al giorno per il sito tengono la spesa al minimo ([Costi](#costi-dellai)).
 
-**Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions.
+**Stack:** React 19 + Vite, funzione serverless Vercel con la Claude API, Vitest + Testing Library, Playwright, GitHub Actions; tipi JSDoc del dominio e del server controllati da `tsc` (il codice resta JavaScript).
 
 **Punti tecnici**
 - **Risposta dell'AI in formato garantito.** La bolletta si legge con uno strumento (tool use) con schema, e il server valida ogni campo prima che arrivi al browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [test](tests/api/ai.test.js).
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (96 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (97 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -58,7 +58,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 - **Real AI on request.** Reading your own bill or generating documents needs an access code, which I give on [LinkedIn](https://www.linkedin.com/in/piergiuseppe-fava-647347314). Each code allows 2 AI calls in total, across bills, CER documents and ESG reports, and is not refilled; the whole site allows 5 calls a day. The bill file is sent to the Anthropic API only to be read: this site does not store it or write it to its logs, and the extracted data stays in the browser ([Privacy](#privacy-della-bolletta)).
 - **Why.** Every AI call costs money. The hard cap is the monthly spending limit set in the Anthropic Console; the access code, 2 calls per code and 5 a day for the site keep spending to a minimum ([Costi](#costi-dellai)).
 
-**Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions. Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
+**Stack:** React 19 + Vite, a Vercel serverless function calling the Claude API, Vitest + Testing Library, Playwright, GitHub Actions; JSDoc types in the domain and server code checked by `tsc` (the code stays JavaScript). Initial JavaScript bundle of about 102 kB compressed; the rest (charts, Markdown, PDF) loads only when needed.
 
 **Technical highlights**
 - **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (96 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (97 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -215,6 +215,7 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 - **jsPDF**: export PDF di documenti e report
 - **react-markdown**: rendering dei contenuti generati
 - **Vitest + ESLint**: test e lint bloccanti in CI (GitHub Actions)
+- **TypeScript** (solo sviluppo, solo come controllo): `tsc` verifica i tipi scritti in JSDoc in `src/domain/` e `api/_lib/`; il codice resta JavaScript
 - **Playwright + axe-core** (solo sviluppo): test nel browser, impaginazione e accessibilità
 
 ## Avvio in locale
@@ -232,9 +233,10 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | `npm run dev` | Dev server con API locale |
 | `npm run test` | Test (Vitest) |
 | `npm run lint` | ESLint, zero warning ammessi |
+| `npm run typecheck` | Controllo dei tipi JSDoc (`// @ts-check`) in `src/domain/` e `api/_lib/` con `tsc` |
 | `npm run build` | Build di produzione |
 | `npm run preview` | Serve la build con gli stessi header di sicurezza della produzione, gli indirizzi delle pagine e `/api/ai` |
-| `npm run check` | Lint + test + build, come in CI |
+| `npm run check` | Lint + controllo dei tipi + test + build, come in CI |
 | `npm run importa-offerte` | Rigenera il catalogo offerte dai dati aperti del giorno (vedi Fonte dati) |
 | `npm run aggiorna-offerte` | Importa, esegue tutti i controlli e crea il ramo `dati/offerte-AAAA-MM-GG` per la pull request |
 
@@ -260,6 +262,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
 - validazione della Partita IVA con cifra di controllo
+- tipi: ogni file di `src/domain/` e `api/_lib/` inizia con `// @ts-check` e ha JSDoc completi, controllati da `tsc` con `noImplicitAny` (`npm run typecheck`, anche in CI); un test verifica che il controllo non venga tolto da file, script o CI
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
 - codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono

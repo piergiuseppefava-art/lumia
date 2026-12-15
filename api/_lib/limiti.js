@@ -1,3 +1,4 @@
+// @ts-check
 import { Redis } from '@upstash/redis'
 
 /**
@@ -26,11 +27,38 @@ import { Redis } from '@upstash/redis'
 const MINUTO = 60 * 1000
 const GIORNO_MS = 24 * 60 * MINUTO
 
+/**
+ * L'archivio dei contatori: in memoria (createMemoryStore) o su Upstash (storeUpstash).
+ * @typedef {object} Archivio
+ * @property {(chiave: string, ttlMs: number | null) => Promise<number>} incr incrementa e restituisce il valore; ttlMs null: nessuna scadenza
+ * @property {(chiave: string) => Promise<unknown>} decr
+ * @property {(chiave: string) => Promise<unknown>} leggi il valore, o null
+ * @property {(chiave: string, valore: number, ttlMs: number) => Promise<unknown>} imposta
+ * @property {(chiave: string) => Promise<unknown>} elimina
+ */
+
+/** @typedef {ReturnType<typeof limitiDaEnv>} Limiti */
+
+/**
+ * Esito di consuma: la quota presa (con la funzione che la restituisce) o il limite che la blocca.
+ * @typedef {{ ok: true, restituisci: () => Promise<void> } | { ok: false, code: string, retryAfterMs?: number }} EsitoQuota
+ */
+
+/**
+ * Un intero non negativo da una variabile d'ambiente, altrimenti il predefinito.
+ * @param {string | undefined} valore
+ * @param {number} predefinito
+ * @returns {number}
+ */
 function intero(valore, predefinito) {
   const n = Number(valore)
   return valore !== undefined && valore !== '' && Number.isInteger(n) && n >= 0 ? n : predefinito
 }
 
+/**
+ * I limiti, dalle variabili d'ambiente AI_LIMITE_* (valori non validi: il predefinito).
+ * @param {Record<string, string | undefined>} [env]
+ */
 export function limitiDaEnv(env = process.env) {
   return {
     totaleCodice: intero(env.AI_LIMITE_TOTALE_CODICE, 2),
@@ -47,20 +75,31 @@ export function limitiDaEnv(env = process.env) {
 /**
  * La logica dei limiti, separata dall'archivio dei contatori (memoria o Upstash) per
  * poterla testare con lo stesso codice in entrambi i casi.
+ * @param {{ store: Archivio, limiti?: Limiti, now?: () => number }} opzioni
  */
 export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) {
+  /** @param {number} t */
   const giorno = (t) => new Date(t).toISOString().slice(0, 10)
+  /** @param {number} t */
   const finoAMezzanotte = (t) => (Math.floor(t / GIORNO_MS) + 1) * GIORNO_MS - t
 
   return {
-    /** L'IP è bloccato per troppi codici sbagliati? */
+    /**
+     * L'IP è bloccato per troppi codici sbagliati?
+     * @param {string} ip
+     * @returns {Promise<{ ok: true } | { ok: false, retryAfterMs: number }>}
+     */
     async bloccato(ip) {
       const t = now()
       const scade = Number(await store.leggi(`lumia:ai:blocco:${ip}`))
       return scade > t ? { ok: false, retryAfterMs: scade - t } : { ok: true }
     },
 
-    /** Registra un codice sbagliato; al quinto nella finestra blocca l'IP. */
+    /**
+     * Registra un codice sbagliato; al quinto nella finestra blocca l'IP.
+     * @param {string} ip
+     * @returns {Promise<{ bloccato: boolean }>}
+     */
     async codiceSbagliato(ip) {
       const chiave = `lumia:ai:errori:${ip}`
       const errori = await store.incr(chiave, limiti.finestraTentativiMs)
@@ -74,20 +113,26 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
      * Consuma le quote per una chiamata al modello, o dice quale limite la blocca.
      * Con { ok: true } arriva restituisci(), da chiamare solo se il modello non è stato
      * chiamato davvero (vedi api/ai.js).
+     * @param {string} id impronta del codice di accesso (idCodice)
+     * @param {string} task 'bill-extract' | 'cer-document' | 'esg-report'
+     * @returns {Promise<EsitoQuota>}
      */
     async consuma(id, task) {
       const t = now()
       const g = giorno(t)
       const bolletta = task === 'bill-extract'
       // [chiave, limite, codice d'errore, scadenza]: la quota a vita non scade mai (null)
+      /** @typedef {[string, number, string, (number | null)?]} Passo */
+      /** @type {Passo[]} */
       const passi = [
         [`lumia:ai:codice:${id}:totale`, limiti.totaleCodice, 'quota_code_exhausted', null],
         bolletta
           ? [`lumia:ai:${g}:codice:${id}:bollette`, limiti.bolletteCodice, 'quota_bills_code']
           : [`lumia:ai:${g}:codice:${id}:altre`, limiti.altreCodice, 'quota_ai_code'],
-        ...(bolletta ? [[`lumia:ai:${g}:sito:bollette`, limiti.bolletteSito, 'quota_bills_site']] : []),
+        ...(bolletta ? /** @type {Passo[]} */ ([[`lumia:ai:${g}:sito:bollette`, limiti.bolletteSito, 'quota_bills_site']]) : []),
         [`lumia:ai:${g}:sito:totale`, limiti.totaleSito, 'quota_ai_site'],
       ]
+      /** @type {string[]} */
       const presi = []
       for (const [chiave, limite, code, scadenza = 2 * GIORNO_MS] of passi) {
         presi.push(chiave)
@@ -114,14 +159,19 @@ export function createLimiti({ store, limiti = limitiDaEnv(), now = Date.now }) 
 /**
  * Contatori in memoria con scadenza. La mappa non cresce senza limite: oltre maxChiavi si
  * eliminano le chiavi scadute, mai quelle ancora valide (un IP bloccato resta bloccato).
+ * @param {{ now?: () => number, maxChiavi?: number }} [opzioni]
+ * @returns {Archivio & { dimensione: () => number }}
  */
 export function createMemoryStore({ now = Date.now, maxChiavi = 10_000 } = {}) {
-  const voci = new Map() // chiave → { valore, scade }
+  /** @type {Map<string, { valore: number, scade: number }>} */
+  const voci = new Map()
+  /** @param {string} chiave @param {number} t */
   const viva = (chiave, t) => {
     const voce = voci.get(chiave)
     if (voce && voce.scade <= t) { voci.delete(chiave); return undefined }
     return voce
   }
+  /** @param {number} t */
   const pulisci = (t) => { if (voci.size > maxChiavi) for (const [k, v] of voci) if (v.scade <= t) voci.delete(k) }
 
   return {
@@ -153,18 +203,22 @@ export function createMemoryStore({ now = Date.now, maxChiavi = 10_000 } = {}) {
   }
 }
 
-/** Gli stessi contatori su Upstash Redis, condivisi tra tutte le istanze. */
+/**
+ * Gli stessi contatori su Upstash Redis, condivisi tra tutte le istanze.
+ * @param {Redis} redis
+ * @returns {Archivio}
+ */
 export function storeUpstash(redis) {
   return {
     async incr(chiave, ttlMs) {
       // ttlMs null: contatore senza scadenza (quota a vita del codice)
       if (ttlMs === null) {
         const [valore] = await redis.multi().incr(chiave).exec()
-        return valore
+        return /** @type {number} */ (valore)
       }
       // incremento e scadenza in un solo giro; NX: la scadenza si imposta solo la prima volta
       const [valore] = await redis.multi().incr(chiave).pexpire(chiave, ttlMs, 'NX').exec()
-      return valore
+      return /** @type {number} */ (valore)
     },
     decr: (chiave) => redis.decr(chiave),
     leggi: (chiave) => redis.get(chiave),
@@ -184,36 +238,49 @@ export class LimitiNonDisponibili extends Error {
   }
 }
 
+/** @type {Array<keyof Archivio>} */
 const METODI = ['incr', 'decr', 'leggi', 'imposta', 'elimina']
 
-/** Nel log va solo il tipo di errore: URL e token non finiscono mai nei log. */
+/**
+ * Nel log va solo il tipo di errore: URL e token non finiscono mai nei log.
+ * @param {any} err
+ */
 function registraGuasto(err) {
   const causa = err?.cause?.code ?? err?.name
   console.error('[limiti] Upstash non raggiungibile', causa ? `(${causa})` : '')
 }
 
-/** Sviluppo locale: se Upstash non risponde si ripiega sui contatori in memoria. */
+/**
+ * Sviluppo locale: se Upstash non risponde si ripiega sui contatori in memoria.
+ * @param {Archivio} primario
+ * @param {Archivio} ripiego
+ * @returns {Archivio}
+ */
 function conRipiego(primario, ripiego) {
-  return Object.fromEntries(METODI.map((metodo) => [metodo, async (...args) => {
+  return /** @type {Archivio} */ (Object.fromEntries(METODI.map((metodo) => [metodo, async (/** @type {any[]} */ ...args) => {
     try {
-      return await primario[metodo](...args)
+      return await /** @type {Function} */ (primario[metodo])(...args)
     } catch (err) {
       registraGuasto(err)
-      return ripiego[metodo](...args)
+      return /** @type {Function} */ (ripiego[metodo])(...args)
     }
-  }]))
+  }])))
 }
 
-/** Produzione: se Upstash non risponde nessun ripiego, la chiamata si ferma. */
+/**
+ * Produzione: se Upstash non risponde nessun ripiego, la chiamata si ferma.
+ * @param {Archivio} primario
+ * @returns {Archivio}
+ */
 function senzaRipiego(primario) {
-  return Object.fromEntries(METODI.map((metodo) => [metodo, async (...args) => {
+  return /** @type {Archivio} */ (Object.fromEntries(METODI.map((metodo) => [metodo, async (/** @type {any[]} */ ...args) => {
     try {
-      return await primario[metodo](...args)
+      return await /** @type {Function} */ (primario[metodo])(...args)
     } catch (err) {
       registraGuasto(err)
       throw new LimitiNonDisponibili()
     }
-  }]))
+  }])))
 }
 
 /**
@@ -221,6 +288,9 @@ function senzaRipiego(primario) {
  * ripiego: contatori in memoria valgono per istanza e si azzerano a ogni riavvio, quindi
  * non garantiscono i tetti di spesa. Fuori produzione Upstash se configurato, con ripiego
  * in memoria, altrimenti la memoria.
+ * @param {Record<string, string | undefined>} [env]
+ * @param {(opzioni: { url: string, token: string }) => Redis} [creaRedis]
+ * @returns {Archivio}
  */
 export function scegliArchivio(env = process.env, creaRedis = (opzioni) => new Redis(opzioni)) {
   const produzione = env.VERCEL_ENV === 'production'
@@ -236,8 +306,14 @@ export function scegliArchivio(env = process.env, creaRedis = (opzioni) => new R
   return createMemoryStore()
 }
 
+/** @type {ReturnType<typeof createLimiti> | null} */
 let limitiCondivisi = null
 
+/**
+ * I limiti condivisi dall'istanza della funzione; lancia LimitiNonDisponibili in produzione
+ * senza Upstash.
+ * @param {Record<string, string | undefined>} [env]
+ */
 export function getLimiti(env = process.env) {
   limitiCondivisi ??= createLimiti({ store: scegliArchivio(env), limiti: limitiDaEnv(env) })
   return limitiCondivisi

@@ -1,5 +1,7 @@
 /**
  * Normalizza una Partita IVA: rimuove spazi e l'eventuale prefisso "IT".
+ * @param {unknown} piva
+ * @returns {string}
  */
 export function normalizePartitaIva(piva) {
   return String(piva ?? '').replace(/\s+/g, '').toUpperCase().replace(/^IT/, '')
@@ -8,6 +10,8 @@ export function normalizePartitaIva(piva) {
 /**
  * Valida una Partita IVA italiana: 11 cifre con cifra di controllo corretta
  * (algoritmo di Luhn come da DPR 633/1972, art. 35).
+ * @param {unknown} piva
+ * @returns {boolean}
  */
 export function isValidPartitaIva(piva) {
   const digits = normalizePartitaIva(piva)

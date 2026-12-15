@@ -1,3 +1,4 @@
+// @ts-check
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 /**
@@ -13,10 +14,16 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 export const HEADER_CODICE = 'x-codice-accesso'
 const MAX_LUNGHEZZA = 200
 
+/**
+ * I codici validi, dalla variabile AI_CODICI_ACCESSO (separati da virgola, spazi tolti).
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string[]}
+ */
 export function leggiCodici(env = process.env) {
   return (env.AI_CODICI_ACCESSO ?? '').split(',').map((c) => c.trim()).filter(Boolean)
 }
 
+/** @param {string} testo */
 const impronta = (testo) => createHash('sha256').update(testo, 'utf8').digest()
 
 /**
@@ -26,6 +33,9 @@ const impronta = (testo) => createHash('sha256').update(testo, 'utf8').digest()
  * timingSafeEqual non dipende dalla lunghezza del codice) con TUTTI i codici, senza
  * fermarsi al primo uguale. Il tempo di risposta non dice quanti caratteri sono giusti
  * né quale codice è stato trovato.
+ * @param {unknown} candidato il valore dell'header, come arriva dal client
+ * @param {string[]} codici i codici validi (leggiCodici)
+ * @returns {string | null}
  */
 export function verificaCodice(candidato, codici) {
   if (typeof candidato !== 'string' || candidato === '' || candidato.length > MAX_LUNGHEZZA) return null
@@ -42,6 +52,8 @@ export function verificaCodice(candidato, codici) {
  * Identificativo del codice per log e contatori: i primi 8 caratteri esadecimali
  * dell'impronta SHA-256. Distingue i codici tra loro ma non permette di risalire al
  * codice, a patto che sia lungo e casuale (vedi README per come generarlo).
+ * @param {string} codice
+ * @returns {string}
  */
 export function idCodice(codice) {
   return createHash('sha256').update(codice, 'utf8').digest('hex').slice(0, 8)
