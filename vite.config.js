@@ -88,7 +88,7 @@ export default defineConfig(({ mode }) => {
   // Rende disponibili le variabili di .env.local (anche senza prefisso VITE_)
   // solo al codice server-side caricato dal middleware, mai al bundle client
   const env = loadEnv(mode, process.cwd(), '')
-  const CHIAVI_SERVER = ['ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
+  const CHIAVI_SERVER = ['AI_ATTIVA', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN',
     'AI_CODICI_ACCESSO', 'AI_LIMITE_TOTALE_CODICE', 'AI_LIMITE_BOLLETTE_CODICE', 'AI_LIMITE_ALTRE_CODICE', 'AI_LIMITE_BOLLETTE_SITO', 'AI_LIMITE_TOTALE_SITO']
   for (const key of CHIAVI_SERVER) {
     // Modalità e2e (test Playwright): il server non riceve chiavi, nemmeno dalla shell.
@@ -96,6 +96,10 @@ export default defineConfig(({ mode }) => {
     if (mode === 'e2e') delete process.env[key]
     else if (env[key] && !process.env[key]) process.env[key] = env[key]
   }
+  // In e2e l'interruttore è acceso, così i test misurano i controlli dell'endpoint (405, 403,
+  // 415, 400) e la risposta senza codici configurati (503 ai_disabled). Senza chiave API
+  // né codici di accesso, il modello resta comunque irraggiungibile
+  if (mode === 'e2e') process.env.AI_ATTIVA = 'true'
 
   return {
     plugins: [localApi(), instradamentoProduzione()],

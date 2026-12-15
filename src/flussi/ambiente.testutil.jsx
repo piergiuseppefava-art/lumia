@@ -110,7 +110,7 @@ function serverSimulato() {
       },
     }),
     getLimiti: () => limiti,
-    env: { VERCEL_ENV: 'production', AI_CODICI_ACCESSO: CODICE_PROVA },
+    env: { VERCEL_ENV: 'production', AI_ATTIVA: 'true', AI_CODICI_ACCESSO: CODICE_PROVA },
   })
 
   async function fetchSimulato(url, init = {}) {

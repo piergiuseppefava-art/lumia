@@ -23,7 +23,7 @@ const handler = createAiHandler({
   getClient: () => client,
   getLimiti: () => createLimiti({ store: createMemoryStore() }),
   // ambiente di sviluppo: origine locale ammessa, codici di accesso solo per questo script
-  env: { ...process.env, VERCEL_ENV: 'development', AI_CODICI_ACCESSO: 'genera-esempi-locale' },
+  env: { ...process.env, VERCEL_ENV: 'development', AI_ATTIVA: 'true', AI_CODICI_ACCESSO: 'genera-esempi-locale' },
 })
 
 async function chiama(task, payload) {

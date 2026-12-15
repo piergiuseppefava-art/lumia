@@ -10,7 +10,7 @@ const ORIGIN = 'https://lumia-energy.vercel.app'
 // Codici finti, solo per i test: quelli veri stanno nella variabile d'ambiente su Vercel
 const CODICE = 'codice-di-prova-1'
 const ALTRO_CODICE = 'codice-di-prova-2'
-const PROD_ENV = { VERCEL_ENV: 'production', AI_CODICI_ACCESSO: `${CODICE},${ALTRO_CODICE}` }
+const PROD_ENV = { VERCEL_ENV: 'production', AI_ATTIVA: 'true', AI_CODICI_ACCESSO: `${CODICE},${ALTRO_CODICE}` }
 
 function mockRes() {
   const res = { status: null, headers: {}, body: null, headersSent: false }
@@ -65,6 +65,55 @@ function makeHandler({ message = textMessage('ok'), limiti = nuoviLimiti(), env 
   })
   return { handler, stream: mocked.stream, limiti }
 }
+
+describe('interruttore AI_ATTIVA', () => {
+  const CER = { task: 'cer-document', payload: { docType: 'statuto', cer: validCer, org: validOrg } }
+  const silenzia = () => {
+    const spie = ['log', 'warn', 'error'].map((m) => vi.spyOn(console, m).mockImplementation(() => {}))
+    return () => spie.forEach((s) => s.mockRestore())
+  }
+
+  it('se AI_ATTIVA non vale esattamente "true": 503 ai_disabled prima di qualunque altro controllo', async () => {
+    const valori = [undefined, '', 'false', 'TRUE', 'True', '1', 'yes', ' true', 'true ']
+    for (const AI_ATTIVA of valori) {
+      const env = { ...PROD_ENV, AI_ATTIVA }
+      const { handler, stream, limiti } = makeHandler({ env })
+      const consuma = vi.spyOn(limiti, 'consuma')
+      // richiesta valida, e richieste che altrimenti darebbero 405, 403, 415, 400, 401
+      const richieste = [
+        {}, { method: 'GET' }, { origin: 'https://evil.example' }, { contentType: 'text/plain' },
+        { body: { task: 'altro' } }, { codice: null }, { codice: 'codice-di-prova-9' },
+      ]
+      for (const r of richieste) {
+        const res = mockRes()
+        const ripristina = silenzia()
+        try { await handler(mockReq({ body: CER, ...r }), res) } finally { ripristina() }
+        expect([res.status, res.body.error.code], `AI_ATTIVA=${JSON.stringify(AI_ATTIVA)}`).toEqual([503, 'ai_disabled'])
+      }
+      expect(stream).not.toHaveBeenCalled()
+      expect(consuma).not.toHaveBeenCalled()
+    }
+  })
+
+  it('nessun limite viene letto o contato: un codice sbagliato con l\'AI spenta non avvicina il blocco dell\'IP', async () => {
+    const { handler, limiti } = makeHandler({ env: { ...PROD_ENV, AI_ATTIVA: 'false' } })
+    const sbagliato = vi.spyOn(limiti, 'codiceSbagliato')
+    const bloccato = vi.spyOn(limiti, 'bloccato')
+    const ripristina = silenzia()
+    try { await handler(mockReq({ body: CER, codice: 'codice-di-prova-9' }), mockRes()) } finally { ripristina() }
+    expect(sbagliato).not.toHaveBeenCalled()
+    expect(bloccato).not.toHaveBeenCalled()
+  })
+
+  it('con AI_ATTIVA "true" la richiesta arriva al modello', async () => {
+    const { handler, stream } = makeHandler()
+    const res = mockRes()
+    const ripristina = silenzia()
+    try { await handler(mockReq({ body: CER }), res) } finally { ripristina() }
+    expect(res.status).toBe(200)
+    expect(stream).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('POST /api/ai — controlli di accesso', () => {
   it('rifiuta metodi diversi da POST', async () => {
@@ -357,7 +406,7 @@ describe('codice di accesso: l\'AI vera solo su richiesta', () => {
   }
 
   it('senza AI_CODICI_ACCESSO l\'AI è spenta per tutti: 503 ai_disabled, nessuna chiamata al modello', async () => {
-    const { handler, stream } = makeHandler({ env: { VERCEL_ENV: 'production' } })
+    const { handler, stream } = makeHandler({ env: { VERCEL_ENV: 'production', AI_ATTIVA: 'true' } })
     const res = await chiama(handler, { body: CER })
     expect([res.status, res.body.error.code]).toEqual([503, 'ai_disabled'])
     expect(stream).not.toHaveBeenCalled()

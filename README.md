@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (87 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (88 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (87 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (88 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -137,6 +137,7 @@ L'AI è il punto più sensibile perché ogni chiamata ha un costo, quindi l'endp
 - **Niente proxy aperto.** Il browser non può inviare prompt, system prompt, strumenti o modello. Accetta solo tre task con payload validati campo per campo (tipi, lunghezze, enum, CAP e provincia, base64 del file).
 - **Score calcolato dal server.** Per il report ESG lo score viene ricalcolato sul server a partire dalle risposte, e il testo delle domande viene dal catalogo del server, mai dal client.
 - **Mitigazione del prompt injection.** I dati dell'utente sono ripuliti e racchiusi in un blocco delimitato che il system prompt indica di trattare solo come dati. Anche l'output del modello sulla bolletta viene validato prima di arrivare al client.
+- **Interruttore `AI_ATTIVA`.** L'AI vera è accesa solo se la variabile `AI_ATTIVA` vale esattamente `true`. In ogni altro caso (assente, `TRUE`, `1`, con spazi) `/api/ai` risponde 503 `ai_disabled` prima di qualunque altro controllo: non legge il codice, non tocca i contatori, non chiama il modello. Per spegnere l'AI basta cambiare la variabile su Vercel e rifare il deploy.
 - **Codice di accesso.** Il sito pubblico non chiama l'AI per i visitatori: l'AI vera richiede un codice, che chiedo di persona su LinkedIn. Il browser lo invia nell'header `X-Codice-Accesso` e lo tiene solo in `sessionStorage`; il server lo verifica a tempo costante (impronte SHA-256 confrontate con `timingSafeEqual`, sempre con tutti i codici). I codici stanno nella variabile `AI_CODICI_ACCESSO` su Vercel, mai nel repository; senza la variabile l'AI è spenta per tutti (503 `ai_disabled`). Senza codice o con un codice sbagliato la risposta è 401 (`access_required`, `access_invalid`), prima di chiamare il modello e di consumare le quote.
 - **Tentativi limitati.** 5 codici sbagliati in 10 minuti dallo stesso IP lo bloccano per un'ora (429 `too_many_attempts`). Una richiesta senza codice non conta come tentativo.
 - **Quota a vita per codice.** Ogni codice vale 2 chiamate all'AI in tutto (bolletta, documenti CER e report ESG insieme), configurabili con `AI_LIMITE_TOTALE_CODICE`. Non si azzera: un codice serve a provare l'AI vera una o due volte. Esaurita la quota la risposta è 429 `quota_code_exhausted`, senza `Retry-After`, e il messaggio invita a continuare con gli esempi o a chiedere un altro codice.
@@ -238,6 +239,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 | Variabile | Obbligatoria | Descrizione |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | sì (per l'AI) | Chiave API Claude |
+| `AI_ATTIVA` | sì (per l'AI) | Interruttore: l'AI vera è accesa solo con il valore esatto `true`; altrimenti 503 `ai_disabled` |
 | `AI_CODICI_ACCESSO` | sì (per l'AI) | Codici di accesso all'AI vera, separati da virgola. Senza, l'AI è spenta per tutti |
 | `AI_LIMITE_TOTALE_CODICE` | no | Chiamate all'AI per codice, in tutto e senza azzeramento (default 2) |
 | `AI_LIMITE_BOLLETTE_CODICE` / `AI_LIMITE_ALTRE_CODICE` | no | Quote giornaliere per codice (default 5 e 10) |
@@ -256,6 +258,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 - import dei backup (dati malformati, chiavi sconosciute, tentativi di prototype pollution)
 - endpoint `/api/ai`: origine, metodo, content type, task non ammessi, errori upstream non esposti, modello e limiti imposti dal server
 - codice di accesso: senza codice o con codice sbagliato nessuna chiamata al modello (401), blocco dopo 5 errori, codice valido accettato, nessun codice nei log; controprova: togliendo la verifica i test falliscono
+- interruttore `AI_ATTIVA`: con qualunque valore diverso da `true` (anche `TRUE`, `1`, con spazi) 503 `ai_disabled` prima di ogni altro controllo, anche per metodo, origine o codice sbagliati; nessun limite letto o contato
 - fail-closed: in produzione senza Upstash, o con Upstash che non risponde, 503 `ai_disabled` e nessuna chiamata al modello (nemmeno dopo molte richieste); in sviluppo locale contatori in memoria e ripiego in memoria se Upstash non risponde; URL e token di Upstash mai nei log
 - quota a vita per codice (2 chiamate in tutto, nessun azzeramento nemmeno dopo un mese, non consumata se la chiamata è fermata da un limite del sito); quote per codice e del sito, ciascuna con il suo codice d'errore, azzerate a mezzanotte UTC, nessun consumo per le richieste rifiutate; stessa logica in memoria e su Upstash
 - esempi della demo: la bolletta di esempio coincide con ciò che restituirebbe il server (`validateBillExtraction`); i file degli esempi CER ed ESG ci sono tutti, sono scritti per i dati inventati e non contengono email, link, IBAN, partite IVA o telefoni
@@ -279,7 +282,7 @@ npm run test
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP (17) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai` (senza codici configurati l'AI è spenta).
 
-Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi né codici di accesso: nessun test può chiamare Claude, e ogni chiamata a `/api/ai` che una pagina facesse senza motivo fa fallire il test.
+Girano in un job separato della CI, senza retry. Il server di prova parte in modalità e2e, senza chiavi né codici di accesso e con l'interruttore `AI_ATTIVA` acceso, per misurare i controlli dell'endpoint: nessun test può chiamare Claude, e ogni chiamata a `/api/ai` che una pagina facesse senza motivo fa fallire il test.
 
 ```bash
 npm run e2e

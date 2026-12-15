@@ -17,8 +17,9 @@ import { BILL_TOOL, buildBillPrompt, buildCerPrompt, buildEsgPrompt } from './_l
  * di token sono decisi qui. In questo modo la chiave Anthropic non può essere
  * usata come proxy generico verso il modello.
  *
- * L'AI vera richiede un codice di accesso (header x-codice-accesso), verificato solo
- * qui prima di chiamare il modello e di consumare le quote. Il sito pubblico, senza
+ * L'AI vera è accesa solo se AI_ATTIVA vale esattamente 'true' e richiede un codice di
+ * accesso (header x-codice-accesso), verificato solo qui prima di chiamare il modello e di
+ * consumare le quote. Il sito pubblico, senza
  * codice, funziona in modalità demo e non chiama questo endpoint.
  *
  * Body: { task: 'bill-extract' | 'cer-document' | 'esg-report', payload: {...} }
@@ -168,6 +169,10 @@ export function createAiHandler({ getClient, getLimiti, env = process.env }) {
   }
 
   async function gestisci(req, res, traccia) {
+    // Interruttore generale: l'AI vera è accesa solo con AI_ATTIVA esattamente 'true'.
+    // Viene prima di tutto: con l'AI spenta non si leggono nemmeno codici e contatori
+    if (env.AI_ATTIVA !== 'true') return fail(res, traccia, 503, 'ai_disabled', 'Funzioni AI non attive su questo sito')
+
     if (req.method !== 'POST') {
       return fail(res, traccia, 405, 'method_not_allowed', 'Metodo non consentito', { Allow: 'POST' })
     }
