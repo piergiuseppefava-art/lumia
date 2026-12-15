@@ -125,5 +125,16 @@ describe('flusso 6: documenti CER di esempio (modalità demo)', () => {
     expect(server.esempiServiti).toHaveLength(4)
     expect(server.richieste).toEqual([])
   })
+
+  it('il testo della finestra, che scorre, si raggiunge con Tab e ha il nome del documento', async () => {
+    // Un documento senza link non ha niente di focalizzabile: senza tabIndex non si scorre da tastiera (axe)
+    const { utente } = await avviaApp({ percorso: '/cer', azienda: AZIENDA, codice: null })
+    const esempi = await screen.findByRole('group', { name: T.it.esempi.titoloCer })
+    await utente.click(within(esempi).getByRole('button', { name: t.docs.statuto }))
+    const finestra = await screen.findByRole('dialog', { name: t.docs.statuto })
+    const testo = within(finestra).getByRole('region', { name: t.docs.statuto })
+    expect(testo.tabIndex).toBe(0)
+    expect(testo.contains(await within(finestra).findByRole('heading', { level: 1 }))).toBe(true)
+  })
 })
 

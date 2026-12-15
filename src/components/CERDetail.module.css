@@ -205,7 +205,8 @@
 .docError {
   background: rgba(231, 76, 60, 0.06);
   border: 1px solid rgba(231, 76, 60, 0.15);
-  color: var(--red);
+  /* Sul riquadro del documento var(--red) dava contrasto 4,31:1 (axe); questo 5,44:1 (AA 4,5:1) */
+  color: #ef6b5d;
   padding: 8px 12px;
   border-radius: var(--radius);
   font-size: 11px;

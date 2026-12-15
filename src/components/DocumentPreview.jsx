@@ -34,7 +34,8 @@ export default function DocumentPreview({ title, content, onClose, onDownload, e
           <h3 id={titleId}>{title}</h3>
           <button className={styles.modalClose} onClick={onClose} aria-label={t.close}>×</button>
         </div>
-        <div className={styles.modalContent}>
+        {/* Il testo scorre: regione con il nome del documento, raggiungibile con Tab anche senza link (WCAG 2.1.1) */}
+        <div className={styles.modalContent} role="region" aria-labelledby={titleId} tabIndex={0}>
           {etichetta && <p className={styles.etichettaEsempio} role="note">{etichetta}</p>}
           <MarkdownView content={content} />
         </div>

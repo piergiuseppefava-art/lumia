@@ -29,7 +29,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 - **Risposta dell'AI in formato garantito.** La bolletta si legge con uno strumento (tool use) con schema, e il server valida ogni campo prima che arrivi al browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [test](tests/api/ai.test.js).
 - **Endpoint AI chiuso.** Il browser non può inviare prompt né scegliere il modello: tre task con dati validati, codice di accesso verificato solo sul server, quote per codice e per il sito, CSP restrittiva, log senza dati dell'utente ([Sicurezza](#sicurezza)).
 - **Test sui flussi veri.** L'app viene guidata con clic e digitazione, con l'AI simulata dietro il vero handler del server ([`src/flussi/`](src/flussi)). In più l'impaginazione è misurata nel browser a quattro larghezze e in due lingue ([`e2e/`](e2e)).
-- **Accessibilità e prestazioni misurate** il 15/12/2026 con Lighthouse e axe, con il metodo per ripeterle ([Qualità](#qualità)).
+- **Accessibilità e prestazioni misurate:** axe controlla in CI ogni schermata e i messaggi d'errore (WCAG 2.1 AA, 0 violazioni); Lighthouse misurato il 15/12/2026, con il metodo per ripeterlo ([Qualità](#qualità)).
 - **Dati aperti con fonte e data.** Offerte dal Portale Offerte (ARERA / Acquirente Unico) e PUN dal GME, citati in pagina, aggiornati con un comando ([Fonte dati](#fonte-dati)).
 
 **Limiti noti**
@@ -43,7 +43,7 @@ Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e p
 
 ### Come è stato sviluppato
 
-Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (83 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
+Il codice l'ha scritto Claude Code, l'assistente di programmazione di Anthropic, sotto la mia direzione. Una revisione tecnica, anch'essa fatta con un assistente AI, ha indicato i problemi da correggere e il metodo di lavoro (test che fallisce prima della correzione, poi controprova). Io ho deciso cosa costruire e per chi, ho scelto tra le alternative proposte (84 decisioni in [docs/DECISIONI.md](docs/DECISIONI.md)) e ho verificato il risultato di persona: su una bolletta reale, su bollette di prova e dal telefono, trovando errori che i test non vedevano.
 
 ## In English
 
@@ -64,7 +64,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 - **AI output in a guaranteed format.** The bill is read through a tool with a schema (tool use), and the server validates every field before it reaches the browser: [`api/_lib/prompts.js`](api/_lib/prompts.js), [`api/_lib/validate.js`](api/_lib/validate.js), [tests](tests/api/ai.test.js).
 - **Closed AI endpoint.** The browser cannot send prompts or pick the model: three tasks with validated data, an access code checked only on the server, per-code and site-wide quotas, a strict CSP, logs with no user data ([Sicurezza](#sicurezza)).
 - **Tests on real user flows.** The app is driven by clicks and typing, with the AI simulated behind the real server handler ([`src/flussi/`](src/flussi)). On top of that, the layout is measured in the browser at four widths and in two languages ([`e2e/`](e2e)).
-- **Accessibility and performance measured** on 15/12/2026 with Lighthouse and axe, with the method to repeat them ([Qualità](#qualità)).
+- **Accessibility and performance measured:** axe checks every screen and the error messages in CI (WCAG 2.1 AA, 0 violations); Lighthouse measured on 15/12/2026, with the method to repeat it ([Qualità](#qualità)).
 - **Open data with source and date.** Offers from Portale Offerte (ARERA / Acquirente Unico) and the PUN from GME, cited on the page and updated with one command ([Fonte dati](#fonte-dati)).
 
 **Known limits**
@@ -78,7 +78,7 @@ Upload your company's electricity bill (PDF or photo). The AI reads consumption 
 
 ### How it was built
 
-The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (83 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
+The code was written by Claude Code, Anthropic's coding assistant, under my direction. A technical review, also done with an AI assistant, identified the problems to fix and the working method (a test that fails before the fix, then a counter-check). I decided what to build and for whom, chose between the proposed alternatives (84 decisions in [docs/DECISIONI.md](docs/DECISIONI.md)) and checked the result myself: on a real bill, on test bills and on my phone, finding bugs that the tests did not catch.
 
 ## Funzionalità
 
@@ -193,11 +193,11 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 |---|---|---|---|
 | Lighthouse 13.8, Performance | 99–100 | 99 | home, 3 esecuzioni per modalità (`npx lighthouse <url>`, con `--preset=desktop` per il desktop), sia su `vite preview` sia sul sito pubblico |
 | Lighthouse, Accessibilità · Best Practices · SEO | 100 · 100 · 100 | 100 · 100 · 100 | come sopra |
-| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | le 18 schermate che `e2e/impaginazione.spec.js` aveva il 15/12/2026, a 390 e 1280 px, in italiano e in inglese (72 pagine) |
+| axe-core 4.14.1, regole WCAG 2.0/2.1 A e AA | 0 violazioni | 0 violazioni | in CI a ogni modifica (`e2e/accessibilita.spec.js`): le 21 schermate dell'impaginazione, comprese bolletta di esempio, finestre degli esempi CER ed ESG e campo del codice, più 7 messaggi d'errore del codice e delle quote (bolletta, documenti CER, report ESG), a 390 e 1280 px, in italiano e in inglese (112 pagine) |
 
-- **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡) e il testo sopra la griglia decorativa dello sfondo. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1 (soglia AA 4,5:1).
-- **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera.
-- **Non misurato.** Lighthouse sulle altre schermate; axe sulle schermate aggiunte dopo la misura (bolletta di esempio, finestra di un documento di esempio, campo del codice di accesso); lettori di schermo reali (VoiceOver, NVDA).
+- **Cosa axe non decide da solo.** Segnala come "da verificare" i simboli senza testo (☰, ⚡, ×) e il testo sopra la griglia decorativa dello sfondo o su sfondi semitrasparenti. Calcolato a mano nel caso peggiore, con il testo sopra una linea della griglia, il contrasto più basso è 4,76:1; nelle finestre dei documenti le citazioni hanno 4,93:1 e, nel dettaglio di una CER, il ✗ rosso dei documenti mancanti 4,82:1 (soglia AA 4,5:1).
+- **Corretto con questa misura.** I pulsanti della lingua e la zona di caricamento avevano un nome accessibile diverso dal testo visibile (WCAG 2.5.3), e la tabella dello storico, che sul telefono scorre in orizzontale, non si raggiungeva da tastiera. Con le schermate nuove: il testo delle finestre dei documenti, che scorre, non si raggiungeva da tastiera quando il documento non ha link (ora è una regione con il nome del documento, raggiungibile con Tab), e il messaggio d'errore di un documento CER aveva contrasto 4,31:1 (ora 5,44:1).
+- **Non misurato.** Lighthouse sulle altre schermate; lettori di schermo reali (VoiceOver, NVDA).
 - **Layout responsive** controllato fino a 340 px di larghezza; sovrapposizioni e testi fuori dallo schermo misurati in CI a 340, 360, 390 e 1280 px, in italiano e in inglese (`e2e/impaginazione.spec.js`, storia in [docs/CONTROLLI-VISIVI.md](docs/CONTROLLI-VISIVI.md))
 
 ## Stack tecnico
@@ -209,6 +209,7 @@ Misure del 15/12/2026, ripetibili con i comandi indicati:
 - **jsPDF**: export PDF di documenti e report
 - **react-markdown**: rendering dei contenuti generati
 - **Vitest + ESLint**: test e lint bloccanti in CI (GitHub Actions)
+- **Playwright + axe-core** (solo sviluppo): test nel browser, impaginazione e accessibilità
 
 ## Avvio in locale
 
@@ -245,7 +246,7 @@ In sviluppo il dev server di Vite esegue anche la funzione `/api/ai`, quindi non
 
 ## Test
 
-**560 test** in 49 file (Vitest), più **188 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
+**566 test** in 49 file (Vitest), più **308 test nel browser** (Playwright), tutti bloccanti in CI. I test coprono la logica di business e la sicurezza dell'API:
 
 - calcolo dei costi delle offerte (fisse, indicizzate, PLACET), offerte applicabili (scadenza, consumo, potenza), varianti, filtri e prime 20, formattazione numerica, scoring ESG (inclusi valori fuori intervallo)
 - importazione delle offerte: parser XML e CSV, un caso per ogni filtro di selezione e per i limiti di plausibilità, su un estratto reale dei file del Portale Offerte (`tests/fixtures/`)
@@ -269,7 +270,8 @@ npm run test
 ```
 
 **Test nel browser** (`e2e/`, Playwright con Chromium), per ciò che jsdom non vede:
-- impaginazione misurata (165 casi: 20 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo; con una finestra aperta (documento di esempio) si misura la finestra;
+- impaginazione misurata (173 casi: 21 schermate × 4 larghezze × 2 lingue, più 5 sulla scheda offerta: una colonna sotto i 480 px), a 340, 360, 390 e 1280 px, in italiano e in inglese: nessun testo o campo sovrapposto, nessun testo fuori dal riquadro o dallo schermo; con una finestra aperta (documento di esempio) si misura la finestra;
+- accessibilità (112) con axe-core, regole WCAG 2.0/2.1 A e AA: le stesse 21 schermate e 7 messaggi d'errore del codice e delle quote, a 390 e 1280 px, in italiano e in inglese (vedi [Qualità](#qualità));
 - modalità demo (3): bolletta di esempio, documenti CER e report ESG di esempio, senza chiamate a `/api/ai`;
 - avanti/indietro del browser (3), con indirizzo, titolo della scheda e focus sul titolo della pagina;
 - stati HTTP (17) della build servita da `vite preview`, con le regole di `vercel.json`: pagine, 404 vera, barra finale, header di sicurezza, `/api/ai` (senza codici configurati l'AI è spenta).
