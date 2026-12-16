@@ -86,9 +86,8 @@ elif [ "$PRONTA" = "503 ai_disabled" ]; then
   echo
   echo "AI_ATTIVA è a posto, ma l'AI si spegne più avanti. Due cause possibili:"
   echo " - AI_CODICI_ACCESSO vuota o assente per questo ambiente;"
-  echo " - in produzione, Upstash: UPSTASH_REDIS_REST_URL e UPSTASH_REDIS_REST_TOKEN mancano (se"
-  echo "   l'integrazione le ha chiamate KV_REST_API_URL e KV_REST_API_TOKEN, il codice non le legge)"
-  echo "   oppure Upstash non risponde."
+  echo " - in produzione, Upstash: manca una coppia completa tra UPSTASH_REDIS_REST_URL/_TOKEN"
+  echo "   e KV_REST_API_URL/_TOKEN, oppure Upstash non risponde."
   echo "Nei log di Vercel della funzione /api/ai: \"[limiti] Upstash non configurato\" o"
   echo "\"[limiti] Upstash non raggiungibile\" indicano Upstash; nessuna delle due, i codici."
   echo "Dopo aver cambiato una variabile serve un nuovo deploy."
