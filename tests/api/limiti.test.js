@@ -245,6 +245,37 @@ describe('storeUpstash', () => {
   })
 })
 
+describe('nomi delle variabili di Upstash: UPSTASH_REDIS_REST_* oppure KV_REST_API_*', () => {
+  const UPSTASH = { UPSTASH_REDIS_REST_URL: 'https://upstash.example', UPSTASH_REDIS_REST_TOKEN: 'token-upstash' }
+  // L'integrazione di Vercel può crearle con questi nomi
+  const KV = { KV_REST_API_URL: 'https://kv.example', KV_REST_API_TOKEN: 'token-kv' }
+  const conRedisFinto = (env) => {
+    const crea = vi.fn(() => ({}))
+    scegliArchivio(env, crea)
+    return crea
+  }
+
+  it('in produzione con le sole KV_REST_API_*: usa Upstash con quelle (niente 503)', () => {
+    const crea = conRedisFinto({ VERCEL_ENV: 'production', ...KV })
+    expect(crea).toHaveBeenCalledWith({ url: 'https://kv.example', token: 'token-kv' })
+  })
+
+  it('con entrambe le coppie vince UPSTASH_REDIS_REST_*', () => {
+    const crea = conRedisFinto({ VERCEL_ENV: 'production', ...UPSTASH, ...KV })
+    expect(crea).toHaveBeenCalledWith({ url: 'https://upstash.example', token: 'token-upstash' })
+  })
+
+  it('le coppie non si mescolano: indirizzo di una e token dell\'altra non bastano', () => {
+    const errore = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const crea = vi.fn(() => ({}))
+      const env = { VERCEL_ENV: 'production', UPSTASH_REDIS_REST_URL: UPSTASH.UPSTASH_REDIS_REST_URL, KV_REST_API_TOKEN: KV.KV_REST_API_TOKEN }
+      expect(() => scegliArchivio(env, crea)).toThrow(LimitiNonDisponibili)
+      expect(crea).not.toHaveBeenCalled()
+    } finally { errore.mockRestore() }
+  })
+})
+
 describe('fail-closed: in produzione senza contatori condivisi l\'AI si spegne', () => {
   const UPSTASH = { UPSTASH_REDIS_REST_URL: 'https://upstash.example', UPSTASH_REDIS_REST_TOKEN: 'token-finto' }
   // Un Redis che non risponde: ogni comando fallisce come un fetch senza rete

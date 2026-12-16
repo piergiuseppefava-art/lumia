@@ -279,6 +279,23 @@ function senzaRipiego(primario) {
 }
 
 /**
+ * Indirizzo e token di Upstash: UPSTASH_REDIS_REST_URL e _TOKEN oppure, se mancano,
+ * KV_REST_API_URL e _TOKEN (i nomi che può usare l'integrazione di Vercel). Sempre una
+ * coppia completa: indirizzo di una e token dell'altra potrebbero essere di database diversi.
+ * @param {Record<string, string | undefined>} env
+ * @returns {{ url: string, token: string } | null}
+ */
+function credenzialiUpstash(env) {
+  for (const [url, token] of [
+    [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN],
+    [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
+  ]) {
+    if (url && token) return { url, token }
+  }
+  return null
+}
+
+/**
  * L'archivio dei contatori. In produzione (VERCEL_ENV 'production') solo Upstash, senza
  * ripiego: contatori in memoria valgono per istanza e si azzerano a ogni riavvio, quindi
  * non garantiscono i tetti di spesa. Fuori produzione Upstash se configurato, con ripiego
@@ -289,9 +306,9 @@ function senzaRipiego(primario) {
  */
 export function scegliArchivio(env = process.env, creaRedis = (opzioni) => new Redis(opzioni)) {
   const produzione = env.VERCEL_ENV === 'production'
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token } = env
-  if (url && token) {
-    const upstash = storeUpstash(creaRedis({ url, token }))
+  const credenziali = credenzialiUpstash(env)
+  if (credenziali) {
+    const upstash = storeUpstash(creaRedis(credenziali))
     return produzione ? senzaRipiego(upstash) : conRipiego(upstash, createMemoryStore())
   }
   if (produzione) {
