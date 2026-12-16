@@ -10,13 +10,11 @@ Autore: Piergiuseppe Fava · [LinkedIn](https://www.linkedin.com/in/piergiuseppe
 
 Carichi la bolletta della luce dell'azienda (PDF o foto). L'AI legge consumi e prezzo, Lumia li confronta con il PUN e con le offerte business del Portale Offerte (catalogo del 14/12/2026) e mostra quanto potresti risparmiare. Aiuta anche a costituire una Comunità Energetica Rinnovabile e a misurare il profilo ESG da presentare in banca.
 
-![Dalla bolletta di esempio alle offerte](docs/img/demo.gif)
 
-*Quello che vede un visitatore: la bolletta di esempio, letta senza AI, e le offerte. Dati inventati.*
 
-| Offerte | Calcolatore, telefono | Profilo ESG |
-|---|---|---|
-| ![Classifica delle offerte](docs/img/offerte-desktop.jpg) | ![Risultati del calcolatore sul telefono](docs/img/calcolatore-telefono.jpg) | ![Profilo ESG](docs/img/esg-desktop.jpg) |
+https://github.com/user-attachments/assets/a1496890-0da3-47a7-b37c-6c2730b062e5
+
+
 
 **Come provarlo**
 - **Demo per tutti, senza costi.** Il sito pubblico non chiama l'AI per i visitatori. "Prova con la bolletta di esempio" carica una bolletta inventata, letta senza AI; i documenti della CER e il report ESG di esempio sono stati generati una volta dall'AI per dati inventati. Calcolatore, offerte, storico, procedura CER e questionario ESG funzionano senza AI.
